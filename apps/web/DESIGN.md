@@ -11,8 +11,10 @@ colors:
   raised-hi: "#1a4278"
   raised-lo: "#0c2447"
   screen: "#0a1628"
-  glass: "rgb(12 26 47 / 0.78)"
-  glass-edge: "rgb(79 216 255 / 0.36)"
+  glass: "rgb(19 35 58 / 0.82)"
+  glass-edge: "#2b4466"
+  steel: "#33527a"
+  steel-hi: "#3a5a84"
   rim: "rgb(79 216 255 / 0.22)"
   rim-strong: "rgb(79 216 255 / 0.5)"
   cy: "#4fd8ff"
@@ -78,11 +80,11 @@ typography:
     lineHeight: 1.05
     fontFeature: "tnum"
   button:
-    fontFamily: "Oxanium, Saira Condensed, system-ui, sans-serif"
-    fontSize: "15px"
+    fontFamily: "Saira Condensed, Saira, system-ui, sans-serif"
+    fontSize: "16px"
     fontWeight: 700
     lineHeight: 1.4
-    letterSpacing: "0.08em"
+    letterSpacing: "0.06em"
   label:
     fontFamily: "Oxanium, Saira Condensed, system-ui, sans-serif"
     fontSize: "12px"
@@ -115,13 +117,13 @@ spacing:
   page-inline: "32px"
 components:
   button:
-    backgroundColor: "#14396a"
+    backgroundColor: "#1a2f4f"
     textColor: "{colors.ink}"
     typography: "{typography.button}"
     padding: "8px 18px"
     height: "40px"
   button-hover:
-    backgroundColor: "#1a4f92"
+    backgroundColor: "#213b62"
     textColor: "{colors.cy-hi}"
   button-primary:
     backgroundColor: "{colors.gold}"
@@ -158,9 +160,9 @@ components:
     textColor: "{colors.cy}"
     typography: "{typography.label}"
   menu-button:
-    backgroundColor: "rgb(20 44 80 / 0.86)"
+    backgroundColor: "{colors.glass}"
     textColor: "{colors.ink}"
-    padding: "4px"
+    padding: "0 10px"
   member:
     backgroundColor: "{colors.stock}"
     textColor: "{colors.stock-ink}"
@@ -194,15 +196,15 @@ components:
 
 **Creative North Star: "Holo"**
 
-O jogo é uma mesa de projeção num quarto escuro. A batalha corre num palco de luz no centro (a "Mesa"), que no PC continua 100px por baixo da mão; a equipe em jogo fica na frente do jogador como três retângulos de retrato, cada um sobre um disco de luz; e toda ferramenta (placa do jogador, menu, incubadora, chat) é uma placa de vidro marinho em volta do campo, que começa na borda de cima. Do pé do palco se abre um chão projetado, com grade em perspectiva e um horizonte ciano, sem borda visível, e fios de dados em SVG correm das bordas da página, pelos vãos entre o logo, a placa, o menu, o chat e Editar/Trocar, até o palco. A tela nunca rola: o que o jogador abre flutua numa janela sobre o centro, presa ao botão de onde veio, e a batalha continua rodando por baixo.
+O jogo é uma mesa de projeção num quarto escuro. A batalha corre num palco de luz no centro (a "Mesa"), que no PC continua 100px por baixo da mão; a equipe em jogo fica na frente do jogador como três retângulos de retrato, cada um sobre um disco de luz; e toda ferramenta (placa do jogador, menu, incubadora, chat) é uma placa de vidro marinho em volta do campo, no desenho da ficha de referência ("Arquivo"), que começa na borda de cima. Do pé do palco se abre um chão projetado, com grade em perspectiva e um horizonte ciano, sem borda visível, e fios de dados em SVG correm das bordas da página, pelos vãos entre o logo, a placa, o menu, o chat e Editar/Trocar, até o palco. A tela nunca rola: o que o jogador abre flutua numa janela sobre o centro, presa ao botão de onde veio, e a batalha continua rodando por baixo.
 
-A interface é marinho e ciano; o verde é do mundo (mapas e cenário) e não da interface. Os painéis são vidro escuro com dois cantos cortados a 45°, fio ciano e colchetes nos cantos; os botões são teclas cortadas acesas por um fio ciano. Os objetos que representam Digimon continuam de papel claro, emoldurados pela cor da afinidade. Um único dourado marca a ação principal, o que acabou de ser ganho, os selos e o escolhido. Oxanium dá a voz dos títulos e botões; Saira Condensed fica com nomes e números; Saira com as frases.
+A interface é marinho e ciano; o verde é do mundo (mapas e cenário) e não da interface. Os painéis são vidro escuro com os cantos de cima à direita e de baixo à esquerda cortados a 45°, filete de aço e uma aba ciano curta no topo; os botões são placas do mesmo corte, com a aba que se estica no hover. Os objetos que representam Digimon continuam de papel claro, emoldurados pela cor da afinidade. Um único dourado marca a ação principal, o que acabou de ser ganho, os selos e o escolhido. Oxanium dá a voz dos títulos; Saira Condensed fica com botões, portas do menu, nomes e números; Saira com as frases.
 
 O visual anterior, "A Mesa" (feltro de ardósia, cantos macios, só Saira), vive na branch `archive/visual-a-mesa`. O jogo também recusa o vocabulário de jogo de cartas: os retângulos mostram Digimon, e o jogo não é um jogo de cartas.
 
 **Key Characteristics:**
 - Fundo marinho do topo (`#081325`) ao `void`, com grade ciano a 3,5% a cada 32px e um brilho ciano no pé, fixo na rolagem.
-- Placas de vidro (`glass`, desfoque de 5px) com cantos cortados por `clip-path`, a linha da diagonal pintada como camada de fundo e colchetes ciano.
+- Placas de vidro (`glass`, desfoque de 5px) com cantos cortados por `clip-path`, filete de aço (`glass-edge`), a linha da diagonal pintada como camada de fundo e a aba ciano de 34 × 3px no topo, à esquerda.
 - Ciano para fio, rótulo, foco de campo e luz projetada; dourado só para ação principal, ganho novo, selo e escolha.
 - Retângulos de Digimon na moldura pintada da sua afinidade, sobre discos de luz ciano.
 - Tela sem rolagem; menus abrem numa janela flutuante ao lado do menu enquanto a batalha segue viva por baixo.
@@ -214,11 +216,11 @@ O visual anterior, "A Mesa" (feltro de ardósia, cantos macios, só Saira), vive
 Marinho em degraus tonais, ciano digital para fios e luz, papel claro para os Digimon, um dourado de ação e quatro cores de afinidade que só emolduram.
 
 ### Primary
-- **Ciano** (`cy`): o fio da interface. Colchetes de painel, janela e palco, título de painel, sublinhado de 36 × 3px sob o nome do mapa, barra acesa de 64 × 3px sob o título da janela, aro do botão no hover, borda do campo de texto em foco (com halo de 3px a 18%), anel de XP da placa, nós e fios do fundo. **Ciano Claro** (`cy-hi`): texto de hover, valor dos bits, pulso dos fios. **Ciano Fundo** (`cy-deep`): reserva para traços sobre fundo claro.
-- **Vidro** (`glass`) e **Borda de Vidro** (`glass-edge`): fundo e fio das placas (painel, botão de menu).
+- **Ciano** (`cy`): o fio da interface. Aba de painel, porta, botão, janela e palco, marcas de registro da incubadora, título de painel, barra acesa de 64 × 3px sob o título da janela, aro do botão no hover, borda do campo de texto em foco (com halo de 3px a 18%), anel de XP da placa, nós e fios do fundo. **Ciano Claro** (`cy-hi`): texto de hover, valor dos bits, pulso dos fios. **Ciano Fundo** (`cy-deep`): reserva para traços sobre fundo claro.
+- **Vidro** (`glass`) e **Borda de Vidro** (`glass-edge`, o aço): fundo e filete das placas (painel, porta do menu). **Aço** (`steel`) é o filete do botão; **Aço Claro** (`steel-hi`), o do palco e da janela.
 
 ### Secondary
-- **Dourado** (`gold`): botão principal (degradê `gold-hi` → `gold` → `#d8a514`, fio interno `#fff2bf`), ganho da sessão, selos (grade do ovo, slot de skill, "Em breve" do chat, nível da placa), ponto de novidade do menu (losango de 10px com brilho), botão de menu aberto (fio dourado sobre fundo `#3a3311`), seleção de texto, `accent-color`, miolo do checkbox. Marca o escolhido por fio ou sublinhado, nunca enchendo a superfície. **Dourado Claro** (`gold-hi`), **Dourado Fundo** (`gold-deep`) e **Tinta no Dourado** (`ink-on-gold`) mantêm os papéis de topo/hover, borda e texto.
+- **Dourado** (`gold`): botão principal (degradê `gold-hi` → `gold`, filete `#fff0b0`, aba `ink-on-gold`), ganho da sessão, selos (grade do ovo, slot de skill, "Em breve" do chat, nível da placa), ponto de novidade do menu (losango de 10px com brilho), porta de menu aberta (filete e aba dourados sobre fundo `#3a3311`), seleção de texto, `accent-color`, miolo do checkbox. Marca o escolhido por fio ou sublinhado, nunca enchendo a superfície. **Dourado Claro** (`gold-hi`), **Dourado Fundo** (`gold-deep`) e **Tinta no Dourado** (`ink-on-gold`) mantêm os papéis de topo/hover, borda e texto.
 - **Afinidades** (`vaccine`, `data`, `virus`, `free`), tiradas das molduras pintadas (`apps/web/public/frames/`) e escurecidas até o branco ler sobre elas: selo de nível, fundo do retrato, moldura e campo do ladrilho, palco da ficha, faixa do tamanho, losango e filtro de afinidade, e nada mais.
 
 ### Tertiary
@@ -243,7 +245,7 @@ Marinho em degraus tonais, ciano digital para fios e luz, papel claro para os Di
 ### Named Rules
 **The Gold Marks Rule.** O dourado só marca ação principal, ganho novo, selo e a escolha feita. No máximo um botão dourado por painel: o que faz o jogo avançar (Editar na mão; Trocar é secundário). Botão secundário nunca é dourado.
 
-**The Cyan Wire Rule.** Ciano é fio e luz: traço, colchete, rótulo, foco, projeção. Não enche superfície e não marca escolha; escolha é dourado.
+**The Cyan Wire Rule.** Ciano é fio e luz: traço, aba, marca, rótulo, foco, projeção. Não enche superfície e não marca escolha; escolha é dourado.
 
 **The World Is Green Rule.** Verde mora nos mapas e no cenário. A interface é marinho e ciano.
 
@@ -257,7 +259,7 @@ Marinho em degraus tonais, ciano digital para fios e luz, papel claro para os Di
 **Head Font:** Saira Condensed 700 e 800
 **Body Font:** Saira 400 e 600; 900 itálica só no Letreiro
 
-**Character:** Três vozes auto-hospedadas por `@fontsource`. Oxanium, geométrica e digital, é a voz da interface: todo h1–h3, título de janela e de painel, botão, botão de menu, apelido e valor dos bits. Saira Condensed, densa, segura nomes de Digimon, números tabulares e tudo que precisa caber num leque de 176px ou numa linha estreita (no celular o menu e o nome do mapa voltam a ela). Saira normal fica para as frases.
+**Character:** Três vozes auto-hospedadas por `@fontsource`. Oxanium, geométrica e digital, é a voz dos títulos: todo h1–h3, título de janela e de painel, apelido e valor dos bits. Saira Condensed, densa, segura botões, portas do menu, nomes de Digimon, números tabulares e tudo que precisa caber num leque de 176px ou numa linha estreita (no celular o nome do mapa volta a ela). Saira normal fica para as frases.
 
 ### Hierarchy
 - **Display** (Saira Condensed 800, 56px, 0.06em, maiúsculas): o carimbo; 28px no desfecho do ovo.
@@ -265,12 +267,12 @@ Marinho em degraus tonais, ciano digital para fios e luz, papel claro para os Di
 - **Headline** (Oxanium 700, 26px, 0.04em, maiúsculas): título da janela flutuante; nome do mapa sobre o campo em 28px 800 (Saira Condensed 22px no celular); 22px no chat; 40px no nome da conta e do Tamer.
 - **Title** (Saira Condensed 800, 18px, maiúsculas): nome de Digimon e de grupo em lista; Oxanium 700 de 19–22px nos títulos de bloco (`screen-block-head`, cartões).
 - **Numeric** (Saira Condensed 800, 24px, tabular): contadores; os bits da placa em Oxanium 700 de 20px `cy-hi` com brilho ciano; apelido em Oxanium 21px.
-- **Button** (Oxanium 700, 15px, 0.08em, maiúsculas): 13px no pequeno e no botão de menu; 17px com 0.1em em Editar e Trocar (15px no celular).
+- **Button** (Saira Condensed 700, 16px, 0.06em, maiúsculas): 14px no pequeno; 16px com 0.04em nas portas do menu (12px no celular); 19px com 0.08em em Editar e Trocar (16px no celular).
 - **Label** (Oxanium 700, 12px, 0.18em, maiúsculas, `cy`): título de painel; selos em Oxanium 10px.
 - **Body** (Saira 400, 15px, 1.4) e **Caption** (Saira 600, 13px): frases, chips, avisos.
 
 ### Named Rules
-**The Three Voices Rule.** Oxanium para interface (título, botão, rótulo); Saira Condensed para nome e número; Saira para frase. Nenhuma outra família entra. O 900 itálico da Saira é do Letreiro e de mais nada.
+**The Three Voices Rule.** Oxanium para título e rótulo; Saira Condensed para botão, nome e número; Saira para frase. Nenhuma outra família entra. O 900 itálico da Saira é do Letreiro e de mais nada.
 
 **The Tabular Rule.** Todo número que muda (recursos, HP, XP, totais, atributos) usa algarismos tabulares.
 
@@ -298,7 +300,7 @@ Profundidade por luz, não por relevo. As placas são vidro plano, separadas do 
 
 ### Shadow Vocabulary
 - **Janela flutuante** (`0 24px 60px rgb(0 0 0 / 0.55)`); **menu da placa** (`0 18px 40px` a 55%); **espiada** (`0 16px 36px` a 50% mais `0 0 18px` ciano a 12%).
-- **Tecla** (sem sombra externa): `inset 0 0 0 1.5px` ciano a 70% e `inset 0 0 22px` ciano a 14%; hover `inset 0 -3px 0 cy`; apertada `inset 0 4px 12px` preto a 50% e desce 2px.
+- **Botão** (sem sombra externa nem brilho): só o filete interno de 1px na cor da borda (`--edge`); apertado escurece a face e desce 1px.
 - **Brilho ciano** (`box-shadow`/`drop-shadow` de 4 a 18px em `cy`): horizonte, nós, pulsos, barra acesa sob o título, disco da mão, anel de XP.
 - **Objeto na mão** (`0 14px 26px rgb(0 0 0 / 0.45)`) e **ícone pintado** (`drop-shadow(0 3px 2px rgb(0 0 0 / 0.3))`).
 - **Sombra no campo** (no canvas): a sombra do artista de cada Digimon, preta a 60%, e uma elipse a 50% sob os pés.
@@ -308,25 +310,25 @@ Profundidade por luz, não por relevo. As placas são vidro plano, separadas do 
 
 ## Shapes
 
-Cortes, não curvas. Toda placa da interface tem dois cantos opostos (em cima à esquerda, embaixo à direita) cortados a 45° por `clip-path`, com a diagonal pintada como camada de fundo da cor da borda: 5px em chips e selos, 6px no botão pequeno e nas portas do menu da placa, 7px no encaixe dos bits e no menu do celular, 8px nos botões e nos blocos de dentro das janelas (o grupo `:is(...)` no fim de `layout.css`), 10px em painel e botão de menu, 12px em Editar e Trocar, 16px na janela flutuante e no palco. Colchetes ciano (16px em painel, 22px em janela) marcam os outros dois cantos. Onde não há corte, o raio caiu para 1px em barras, 2px em campo e checkbox, 3px em selos e etiquetas, 4px em linhas, cartões e placas; redondo só em medalhão e disco de luz. Os retângulos de Digimon da mão e da ficha não têm borda de CSS, a moldura é a imagem pintada; os ladrilhos levam a moldura chanfrada de 3px na cor da afinidade. Espaço vago é tracejado de 2px em `rim-strong`. Só o carimbo é inclinado, em −6°.
+Cortes, não curvas. Toda placa da interface tem dois cantos opostos (em cima à direita, embaixo à esquerda) cortados a 45° por `clip-path`, com a diagonal pintada como camada de fundo da cor da borda: 5px em chips e selos, 6px no botão pequeno e nas portas do menu da placa, 7px no encaixe dos bits e no menu do celular, 8px nos botões e nos blocos de dentro das janelas (o grupo `:is(...)` no fim de `layout.css`), 10px em painel, porta do menu e Editar e Trocar, 16px na janela flutuante e no palco. Uma aba ciano de 3px marca o topo, à esquerda: 34px em painel e botão, 60px no palco e na janela; a do botão e a da porta se esticam no hover. A incubadora marca o ovo com quatro cantos de registro de 18px. Onde não há corte, o raio caiu para 1px em barras, 2px em campo e checkbox, 3px em selos e etiquetas, 4px em linhas, cartões e placas; redondo só em medalhão e disco de luz. Os retângulos de Digimon da mão e da ficha não têm borda de CSS, a moldura é a imagem pintada; os ladrilhos levam a moldura chanfrada de 3px na cor da afinidade. Espaço vago é tracejado de 2px em `rim-strong`. Só o carimbo é inclinado, em −6°.
 
 ## Components
 
 ### Buttons
-Teclas cortadas, em Oxanium caixa alta.
-- **Shape:** corte de 8px (`--k`), sem borda de CSS: o fio ciano de 1,5px é sombra interna, onde o corte não o alcança. Altura mínima de 40px.
-- **Padrão:** degradê `#14396a` → `#0c2447`, texto `ink`; hover clareia (`#1a4f92` → `#10306a`), acende o fio, ganha o sublinhado ciano de 3px e texto `cy-hi`; ao apertar afunda 2px. Transições de 120 a 160ms.
-- **Primário:** degradê dourado com fio `#fff2bf` e base escura de 3px, texto `ink-on-gold`; hover mais claro com fio branco.
-- **Pequeno:** 32px, corte de 6px, 13px. **Quieto:** marinho a 40% com aro `rim`. **Perigo:** ver Tertiary. **Desabilitado:** 40% de opacidade.
-- **Ações da mão:** Editar é primário (dourado) e Trocar secundário; 60px (44px no celular), corte de 12px (9px no celular), o ícone pintado num encaixe hexagonal de 40px (ciano a 16%; escuro no dourado) e um ">>" no fim, em `cy` ou `ink-on-gold`.
-- **Foco:** contorno de 2px em `--focus` (`gold`; branco no primário), por dentro da tecla (−5px).
+Placas cortadas com aba, em Saira Condensed caixa alta.
+- **Shape:** corte de 8px (`--k`), sem borda de CSS: o filete de 1px é sombra interna e as diagonais do corte são pintadas no fundo. A aba de 34 × 3px fica a 12px da esquerda. Altura mínima de 40px. Borda, face e aba são variáveis (`--edge`, `--face`, `--tab`), e a variante troca só elas.
+- **Padrão:** face `#1a2f4f` → `#142641`, filete `steel`, texto `ink`; no hover o filete vira `cy`, a face clareia (`#213b62` → `#1a3153`), o texto vira `cy-hi` e a aba corre a largura toda em 160ms (`--tab-w`, registrada com `@property`); apertado, face `#0f1e34` e desce 1px.
+- **Primário:** face `gold-hi` → `gold`, filete `#fff0b0`, aba e texto `ink-on-gold`; hover mais claro (`#fff0b0` → `gold-hi`).
+- **Pequeno:** 32px, corte de 6px, 14px, aba de 20px. **Quieto:** marinho a 40% com filete `glass-edge`. **Perigo:** ver Tertiary. **Desabilitado:** 40% de opacidade.
+- **Ações da mão:** Editar é primário (dourado) e Trocar secundário; 60px (44px no celular), corte de 10px (8px no celular), o ícone pintado de 36px solto e um "›" de 24px no fim, em `cy` ou `ink-on-gold`.
+- **Foco:** contorno de 2px em `--focus` (`gold`; `ink-on-gold` no primário), por dentro do botão (−5px).
 
 ### Chips
 - **Style:** placa cortada de 5px, marinho a 40% com aro `rim`, Caption em `ink-dim`; só para filtro e escolha. Hover acende o aro e o texto em ciano.
 - **State:** ativo (`chip-on` ou `aria-pressed`) ganha fundo dourado a 12%, aro `gold` e texto `gold-hi`.
 
 ### Cards / Containers
-- **Painel:** vidro `glass` com desfoque de 5px, borda `glass-edge`, corte de 10px e colchetes ciano de 16px nos outros cantos; a pele mora no `::before`, para o que abre do painel não ser cortado. Título em Label ciano.
+- **Painel:** vidro `glass` com desfoque de 5px, filete `glass-edge`, corte de 10px e a aba ciano de 34px no topo (`--tick: transparent` tira a aba); a pele mora no `::before`, para o que abre do painel não ser cortado. Título em Label ciano.
 - **Blocos de janela** (`screen-block`, cartões de mapa, ovo, poção, conta, Tamer, admin, entrada, criação): fundo próprio, raio zero e corte de 8px.
 - **Linha de lista:** aro `rim`, raio de 4px, branco a 4%; aro dourado para o escolhido.
 - **Ficha:** ver "Equipe e ficha"; mantém o próprio ciano (`#5fd0ff`) e painel `#0e1f3a`.
@@ -339,10 +341,10 @@ Teclas cortadas, em Oxanium caixa alta.
 - **Erro:** texto `danger`; o aviso sobre o campo é uma placa de borda `danger` e fundo vinho escuro.
 
 ### Navigation
-- **Menu:** portas de vidro (degradê marinho a 86%, desfoque, corte de 10px com diagonais pintadas), ícone pintado sobre o rótulo em Oxanium 13px. Hover acende a borda em `cy`, clareia o fundo e o texto vira `cy-hi`; apertado desce 1px. O aberto ganha borda `gold`, fundo `#3a3311` com brilho dourado no pé e texto `gold-hi`. Novidade é um losango `gold` de 10px com brilho.
+- **Menu:** portas de vidro (`glass`, desfoque, corte de 10px com diagonais pintadas, aba ciano de 34px), ícone pintado à esquerda do rótulo em Saira Condensed 16px; a última porta, sozinha na linha, ocupa as duas colunas. Hover acende o filete em ciano a 70%, clareia o fundo, estica a aba para 60px e o texto vira `cy-hi`; apertado desce 1px. A aberta ganha filete e aba `gold`, fundo `#3a3311` com brilho dourado no pé e texto `gold-hi`; o contador das Hunts fica no alto à direita. Novidade é um losango `gold` de 10px com brilho.
 - **Opções:** a engrenagem da placa abre o menu (marinho a 97%, borda `rim-strong`, corte de 10px) com Conta, Créditos, Admin (só em desenvolvimento) e Sair; cada porta cortada a 6px acende ciano a 12% com um fio de 2px à esquerda.
 - **Abas do painel:** ícone pintado de 30px e nome; a aberta ganha texto `ink` e sublinhado `gold` de 3px.
-- **Celular:** a fileira de botões de 58px no rodapé, corte de 7px, rótulos em Saira Condensed 12px.
+- **Celular:** a fileira de botões de 58px no rodapé, corte de 7px, ícone sobre o rótulo em Saira Condensed 12px e a aba de 18px centrada (30px no hover e na aberta).
 
 ### A mão (leque da equipe)
 A assinatura do mundo. Três retângulos retos lado a lado, sem se sobrepor, cada um com até 176px de largura (um terço da faixa menos os vãos de 10px) na proporção da moldura, 975 × 1448, cada um de pé num disco de luz (elipse com fio ciano a 85% e brilho) sob uma coluna ciano desfocada; com o ponteiro ou o foco, o retângulo sobe 12px (180ms, `ease-out` da casa) e o disco fica. Cada retângulo é a moldura pintada da afinidade (`/frames/<afinidade>.webp`, do kit da ficha do game design, com o selo da afinidade no canto de cima à direita e sombra própria) sobre a janela: o fundo radial do branco para a afinidade, o selo de nível na cor da afinidade no canto de cima à esquerda, o retrato de 104px e, numa faixa de papel, os medidores de HP e XP (barras de 6px) com ATK, SKI e DEF embaixo. No pé da moldura, o emblema do elemento no encaixe quadrado e o nome em maiúsculas brancas na placa escura, em até duas linhas. As fontes de dentro crescem com a largura do retângulo. Digimon caído fica cinza a 60%. Espaço vazio é um retângulo tracejado, marinho a 70%, com "Vago" em `cy` na mesma proporção. No celular: até 128px de largura, 6px de vão, retrato reduzido a 66% a partir dos pés.
@@ -362,7 +364,7 @@ Os bits são o único contador à vista: uma linha da placa do jogador, com a mo
 O retrato da conta (o Tamer ativo de pé, enquanto o jogador não escolhe outro Tamer ou um Digimon da coleção, que entra em busto) fica animado num medalhão redondo de 84px com o chão do mapa que a equipe farma por trás, escurecido nas bordas. O medalhão é um botão: abre a escolha do retrato na tela da conta, uma grade de medalhões de 72px em que o escolhido leva aro `gold`. Em volta do medalhão, um anel de 4px em `cy` (com brilho ciano) enche com a experiência da conta, e embaixo dele um selo dourado cortado a 5px (degradê `gold-hi` → `gold`, texto `ink-on-gold`) carimba o nível ("Nv 100"). Ao lado, o apelido (Oxanium 700, 21px), o Tamer com o nível dele e "N% para o nível X", os dois em Caption `ink-dim`; a passiva não se repete aqui, mora na tela de Tamers. Fecha com os bits num encaixe de vidro (marinho a 85%, aro `rim`, corte de 7px): moeda, valor em Oxanium `cy-hi` com brilho e o rótulo "Bits" à direita; o valor sobe contando até o novo total, como os ganhos no topo do campo, sem número flutuando. A engrenagem é só o ícone pintado (30px, com sombra), sem fundo nem aro, no canto de cima; cresce no hover e gira 60° aberta; o menu dela abre sobre a placa (ver Navigation), e cada porta tem o ícone pintado (40px), o nome em Condensed 17px e uma linha em Caption do que faz. Sair fica por último, separado por um filete, em `danger`. No celular o medalhão cai para 46px, sem a frase do Tamer e do XP.
 
 ### Incubadora
-Uma cúpula de vidro turquesa com o ovo pintado da linha, que balança de tempos em tempos (2,6s), a gema da grade no alto à direita, o nome e o tempo que falta em Condensed e a barra de progresso dourada. Vazia, a cúpula fica tracejada com um ovo cinza, e o clique abre os Ovos.
+Quatro cantos de registro ciano de 18px (até 160px) em volta do ovo pintado da linha, com um brilho ciano por trás; que balança de tempos em tempos (2,6s), a gema da grade no alto à direita, o nome e o tempo que falta em Condensed e a barra de progresso dourada. Vazia, os cantos guardam um ovo cinza, acendem em `cy-hi` no hover, e o clique abre os Ovos.
 
 ### Cartões de mapa
 Cada mapa é um cartão com o próprio chão da batalha em `cover`, escurecido em cima e embaixo: nome Display de 28px e, logo abaixo, a faixa de nível como placa de trilha (um traço `gold` e "Nv. 1–5" em Condensed espaçado, sem pílula). No canto de cima, o que o mapa rende, mostrado como o próprio saque: os frascos de DNA das linhas dos inimigos, ou o chip e a proteção na Caverna. Os inimigos ficam animados de pé sobre sombras e os chefes à direita, cada um com a própria aura roxa contornando o sprite e respirando devagar; não há pílula "Chefe" nem mancha no chão. No PC os cartões dividem a altura da janela. O cartão inteiro é o botão de viagem; o rodapé diz "Clique para levar a equipe" e "Ir para cá →" em `gold-hi`. Onde a equipe está ganha aro `gold` e ponto verde pulsando; bloqueado fica cinza, os Digimon viram silhuetas e o rodapé traz o cadeado e quantos níveis faltam. Dois por linha no PC, um no celular.
@@ -424,7 +426,7 @@ Janela flutuante, só em desenvolvimento. Cinco abas, cada uma mostrando primeir
 Página própria em `/privacidade`, aberta sem sessão: o logo e "Voltar ao jogo" no topo, título Display, a frase de abertura e, em até 760px, a tabela do que guardamos (dado, para quê, até quando) num painel de aro `rim`, seguida de cookies, compartilhamento e direitos.
 
 ### Janela flutuante
-Vidro opaco `screen` com fio ciano a 45%, corte de 16px com as diagonais pintadas, colchetes ciano de 22px nos outros cantos, grade ciano a 2,5% a cada 32px, sombra funda e o bico na borda esquerda. Cabeçalho com ícone pintado, título Headline, fio ciano a 22% embaixo com 64px aceso sob o título, e botão de fechar de 40px; os blocos de dentro levam corte de 8px; o miolo rola.
+Vidro opaco `screen` com filete `steel-hi`, corte de 16px com as diagonais pintadas, aba ciano de 60px no topo, grade ciano a 2,5% a cada 32px, sombra funda e o bico na borda esquerda. Cabeçalho com ícone pintado, título Headline, fio ciano a 22% embaixo com 64px aceso sob o título, e botão de fechar de 40px; os blocos de dentro levam corte de 8px; o miolo rola.
 
 ### Carimbo
 O resultado de um relatório é carimbado na mesa: Display em caixa alta dentro de uma borda de 4px da cor do texto, cantos de 10px, inclinado em −6°, entrando de 160% de escala em 220ms. Vitória em `gold`, derrota em `hp-low`, impasse em `ink-dim`. Fica até o jogador seguir. Vale para o relatório da Hunt e o desfecho do ovo; o resultado de uma batalha sobre o campo é o Letreiro.
@@ -488,7 +490,7 @@ Duas famílias, por papel. **Ícones pintados** (`/icons/*.webp`, de `assets/ico
 - **Do** abrir todo menu na janela flutuante sobre o centro, do mesmo tamanho para toda tela, com o bico no botão de origem.
 - **Do** emoldurar todo Digimon mostrado como objeto (mão, coleção, ficha) na cor da afinidade: vaccine, data, virus, free.
 - **Do** reservar o dourado para ação principal, ganho novo, selo e a marca do escolhido; um botão dourado por painel ou por linha.
-- **Do** usar Oxanium para título, botão e rótulo, Saira Condensed tabular para nome e número, e Saira para frases.
+- **Do** usar Oxanium para título e rótulo, Saira Condensed para botão e porta e tabular para nome e número, e Saira para frases.
 - **Do** cortar os cantos de toda placa nova a 45° com `clip-path` e a diagonal pintada, no `--k` da escala (5 a 16px); raio, quando houver, até 4px.
 - **Do** dar brilho ciano só ao que é luz, e sombra preta difusa só ao que se ergue sobre a mesa.
 - **Do** marcar espaço vago com borda tracejada de 2px em `rim-strong`.

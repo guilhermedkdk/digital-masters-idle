@@ -1,5 +1,21 @@
 # Decisões e aprendizados
 
+### 2026-12-18 — Holo + Arquivo: as placas da ficha de referência sobre a sala da Holo
+
+**Escolha do responsável:** depois de ver a Holo no jogo, ele pediu as placas e os botões da direção
+C (Arquivo) sobre o fundo da Holo. Desenhada como "D · Holo + Arquivo" no canvas da identidade e
+aprovada como estava. Fica da Holo o fundo (chão projetado, fios de dados, discos sob a mão) e os
+títulos em Oxanium; vêm da Arquivo o corte (em cima à direita e embaixo à esquerda), o filete de aço,
+a aba ciano curta no topo, as portas com ícone ao lado do nome, o "›" simples e os cantos de
+registro da incubadora.
+**Provisório, meu:** as placas da Arquivo ficaram vidro a 82% (eram chapadas) para os fios passarem
+por trás; botões e portas em Saira Condensed, títulos em Oxanium; a mão sem a inclinação da
+prancheta da Arquivo.
+**Armadilha:** a aba do botão se estica no hover pela largura de uma camada de fundo. Largura de
+`background-size` só anima com a variável registrada (`@property --tab-w` em `index.css`); sem o
+registro ela salta. Variante de botão troca `--edge`, `--face` e `--tab`, nunca `background` inteiro,
+ou perde a aba e as diagonais do corte.
+
 ### 2026-12-18 — Identidade Holo: a mesa sem borda, o fundo atrás da raiz e o vidro no ::before
 
 **Escolha do responsável:** entre três direções desenhadas no Claude Design, ele escolheu Holo:

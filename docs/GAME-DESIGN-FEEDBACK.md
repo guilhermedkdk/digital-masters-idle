@@ -575,8 +575,8 @@ Cada item segue este formato:
 
 - **Origem:** identidade Holo (`feat/holo-identity`), 2026-12-18, escolha do responsável.
 - **O que acontece:** o jogo trocou o cinza-ardósia por uma identidade própria: interface em
-  marinho (`#0c1a2e`) com ciano digital (`#4fd8ff`), cantos cortados e a fonte Oxanium nos
-  títulos; o verde ficou só nos mapas e cenários; o dourado marca só a ação principal. Segue a
+  marinho (`#0c1a2e`) com ciano digital (`#4fd8ff`), placas no desenho da ficha de referência
+  (cantos cortados, filete de aço, aba ciano) e a fonte Oxanium nos títulos; o verde ficou só nos mapas e cenários; o dourado marca só a ação principal. Segue a
   regra "natureza domina cenários, tecnologia domina interface", mas diverge dos tokens aprovados
   da landing (rev 0.2), que são verde musgo e dourado.
 - **O que o GDD diz:** nada sobre a paleta do jogo; a paleta aprovada é a da landing, rev 0.2.
