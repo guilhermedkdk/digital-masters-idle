@@ -512,6 +512,20 @@ Cada item segue este formato:
 - **Sugestão do desenvolvimento:** só cosmético, sem efeito em combate, e só compra direta do item
   escolhido, nunca caixa ou sorteio. Não é decisão.
 
+### DEV-55 · A interface do jogo em marinho e ciano, fora da paleta da landing
+
+- **Origem:** identidade Holo (`feat/holo-identity`), 2026-12-18, escolha do responsável.
+- **O que acontece:** o jogo trocou o cinza-ardósia por uma identidade própria: interface em
+  marinho (`#0c1a2e`) com ciano digital (`#4fd8ff`), cantos cortados e a fonte Oxanium nos
+  títulos; o verde ficou só nos mapas e cenários; o dourado marca só a ação principal. Segue a
+  regra "natureza domina cenários, tecnologia domina interface", mas diverge dos tokens aprovados
+  da landing (rev 0.2), que são verde musgo e dourado.
+- **O que o GDD diz:** nada sobre a paleta do jogo; a paleta aprovada é a da landing, rev 0.2.
+- **O que o jogo faz hoje:** a paleta Holo em `apps/web/src/index.css` e `apps/web/DESIGN.md`.
+  O visual anterior está guardado na branch `archive/visual-a-mesa`.
+- **Pergunta:** a landing acompanha o jogo (marinho e ciano), ou o jogo e a landing ficam com
+  paletas diferentes de propósito? Algum token da rev 0.2 precisa entrar no jogo?
+
 ## Encerrados
 
 - **DEV-37 · Entrada e recompensas das Hunts por ticket:** respondido na 0.54 (HUNT8–HUNT13), aplicado na fase 12; os níveis, o acesso e a sequência no Alpha seguem no DEV-46.

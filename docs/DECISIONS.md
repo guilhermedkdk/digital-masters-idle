@@ -1,5 +1,28 @@
 # Decisões e aprendizados
 
+### 2026-12-18 — Identidade Holo: a mesa sem borda, o fundo atrás da raiz e o vidro no ::before
+
+**Escolha do responsável:** entre três direções desenhadas no Claude Design, ele escolheu Holo:
+marinho e ciano na interface, verde só no mundo, dourado só na ação principal. Pediu a mesa do
+palco sem a borda da div (a luz se espalha pela tela) e linhas de dados sutis no fundo, correndo
+até o centro entre os botões, o chat e o logo. O visual anterior ficou na branch
+`archive/visual-a-mesa`.
+**Provisório, meu:** Editar dourado e Trocar secundário; o magenta só na linha do chefe; no celular
+o leque não sobrepõe o mapa.
+**Armadilha:** o fundo da página saiu do `body` para `:root`. Com ele no `body`, a camada fixa
+`.holo-backdrop` (z-index -1) pinta atrás do fundo e some. O traçado das linhas mede os retângulos
+do DOM num ResizeObserver; o jsdom não tem ResizeObserver, então o efeito sai cedo sem ele.
+**Armadilha:** o palco cresce 100 px para baixo do leque (`--stage-covered` no `.stage`, com margem
+negativa igual). Quem desenha no palco tem de descontar essa faixa: `fieldOf(width, height,
+covered)` sobe o chão, o HUD e o espólio do chefe, o aviso e o pé do Hub somam a variável no
+`bottom`. Valor novo de altura coberta muda só a variável.
+**Armadilha:** `.panel` corta os cantos com `clip-path`, que cortaria também o menu de opções da
+placa. A pele do painel foi para o `::before` (com `isolation: isolate`), e a placa ganhou
+`z-index: 5` para o menu passar por cima dos botões do menu.
+**Armadilha:** em troca de texto por script num CSS de 11 mil linhas, confira que o trecho procurado
+é único antes de trocar. `indexOf(".button-danger {")` achou primeiro
+`.stage-head .hunt-status .button-danger {` e apagou um bloco inteiro do arquivo.
+
 ### 2026-12-17 — A Jogress se lê no trilho, e o losango volta quadrado
 
 **Escolha do responsável:** o "+" com o rosto do parceiro num círculo ficou "uma bola grande, feio";
