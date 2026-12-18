@@ -1,6 +1,6 @@
-# digimon-masters-idle
+# digital-masters-idle
 
-Digimon Masters Idle (DMI): jogo idle de navegador no mundo de Digimon, projeto de fã, para PC e
+Digital Masters Idle (DMI): jogo idle de navegador no mundo de Digimon, projeto de fã, para PC e
 celular e leve em memória. Uma equipe de até três Digimon farma sozinha, online ou offline; as vitórias
 rendem bits e DNA, que viram ovos, e os ovos chocam Digimon que evoluem e se fundem. Monorepo pnpm em
 TypeScript: `apps/web` (React, Vite, PixiJS), `apps/server` (Fastify, PostgreSQL, Drizzle),

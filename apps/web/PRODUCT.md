@@ -16,7 +16,7 @@ in to hatch an egg, swap the team or fight a boss. The phone must work fully too
 
 ## Product Purpose
 
-Digimon Masters Idle is a fan-made browser idle game. A team of up to three Digimon farms a map on
+Digital Masters Idle is a fan-made browser idle game. A team of up to three Digimon farms a map on
 its own, online or offline; victories earn Data of the defeated line, Data becomes eggs and upgrade
 items, eggs hatch Digimon of varied size, and Digimon level up, evolve and fuse. Success in the
 alpha: testers come back to see what the farm earned and keep chasing bigger Digimon and higher
@@ -49,7 +49,8 @@ and skills in slot order, driven by a game design team's own formulas.
 
 ## Brand Commitments
 
-- Name: Digimon Masters Idle (DMI). It must present itself as a fan project and credit the rights
+- Name: Digital Masters Idle (DMI). The brand carries no official game's name: it says Digital,
+  while the Digimon keep theirs. It must present itself as a fan project and credit the rights
   holders.
 - Binding visual references from the team: the key art with the DMI logo (anime and pixel versions),
   a DigiIdle-style dashboard (left profile and team panel, central battle, top navigation, right

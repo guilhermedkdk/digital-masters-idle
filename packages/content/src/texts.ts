@@ -964,7 +964,7 @@ const ui = {
     fanTitle: 'Projeto de fã',
     rightsTitle: 'Direitos',
     teamTitle: 'Quem fez',
-    fan: 'Digimon Masters Idle é um projeto de fã, sem fins comerciais no alfa.',
+    fan: 'Digital Masters Idle é um projeto de fã, sem fins comerciais no alfa.',
     rights:
       'Digimon, seus personagens, nomes e imagens pertencem aos seus detentores de direitos. Este jogo não é um produto oficial.',
     team: 'Feito pelo time do projeto, com desenvolvimento assistido por IA.',
@@ -1083,7 +1083,7 @@ const skills: Names = {
 
 /** Every user-facing string, in pt-BR. */
 export const texts = {
-  gameTitle: 'Digimon Masters Idle',
+  gameTitle: 'Digital Masters Idle',
   fanProject: 'Projeto de fã',
   area: 'Ilha File',
   hub: 'Hub',

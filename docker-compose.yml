@@ -1,7 +1,7 @@
 # Development: `pnpm db:up` starts only Postgres, and `pnpm dev` runs server and web on the host.
 # Whole system with only Docker: `docker compose up --build`, then http://localhost:8080.
 
-name: digimon-masters-idle
+name: digital-masters-idle
 
 services:
   postgres:

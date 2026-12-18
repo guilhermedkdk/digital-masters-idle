@@ -1,5 +1,5 @@
 ---
-name: Digimon Masters Idle
+name: Digital Masters Idle
 description: Uma mesa de projeção holográfica, com a batalha num palco de luz, a equipe na mão do jogador e as ferramentas em placas de vidro em volta.
 colors:
   void: "#060d18"
@@ -188,7 +188,7 @@ components:
     height: "8px"
 ---
 
-# Design System: Digimon Masters Idle
+# Design System: Digital Masters Idle
 
 ## Overview
 
