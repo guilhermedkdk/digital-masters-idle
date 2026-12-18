@@ -1,10 +1,10 @@
-import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
+import { type CSSProperties, memo, useLayoutEffect, useRef, useState } from 'react'
 
 /**
  * The room behind the table: a projector floor spreading from the stage's foot with no edge. It
  * measures the stage, so it follows every width.
  */
-export function HoloBackdrop() {
+export const HoloBackdrop = memo(function HoloBackdrop() {
   const own = useRef<HTMLDivElement>(null)
   // Where the stage's foot meets the table: the floor's horizon.
   const [foot, setFoot] = useState<number | null>(null)
@@ -37,4 +37,4 @@ export function HoloBackdrop() {
       )}
     </div>
   )
-}
+})

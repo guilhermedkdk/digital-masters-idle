@@ -1123,7 +1123,7 @@
   --bd: var(--glass-edge);
   --tab: var(--cy);
   --tab-x: 14px;
-  border: 1px solid var(--bd);
+  border: 1px solid transparent;
   background:
     linear-gradient(var(--tab), var(--tab)) left var(--tab-x) top 0 / var(--tab-w) 3px no-repeat
     border-box,
@@ -1131,6 +1131,10 @@
     top / var(--k) var(--k) no-repeat border-box,
     linear-gradient(225deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) left
     bottom / var(--k) var(--k) no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) top / 100% 1px no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) bottom / 100% 1px no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) left / 1px 100% no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) right / 1px 100% no-repeat border-box,
     var(--door, var(--glass));
   clip-path: polygon(
     0 0,
@@ -1152,7 +1156,6 @@
   cursor: pointer;
   transition:
     translate 120ms ease-out,
-    border-color 120ms ease-out,
     color 160ms ease-out,
     --tab-w 160ms var(--ease-out);
 }
@@ -1488,10 +1491,12 @@
     linear-gradient(225deg, transparent 50%, var(--steel-hi) 50% calc(50% + 1.5px), transparent 0)
     right top / 16px 16px no-repeat,
     linear-gradient(225deg, transparent calc(50% - 1.5px), var(--steel-hi) 0 50%, transparent 0)
-    left bottom / 16px 16px no-repeat;
-  box-shadow:
-    inset 0 0 0 1px var(--steel-hi),
-    inset 0 0 60px rgb(6 18 40 / 0.55);
+    left bottom / 16px 16px no-repeat,
+    linear-gradient(var(--steel-hi), var(--steel-hi)) top / 100% 1px no-repeat,
+    linear-gradient(var(--steel-hi), var(--steel-hi)) bottom / 100% 1px no-repeat,
+    linear-gradient(var(--steel-hi), var(--steel-hi)) left / 1px 100% no-repeat,
+    linear-gradient(var(--steel-hi), var(--steel-hi)) right / 1px 100% no-repeat;
+  box-shadow: inset 0 0 60px rgb(6 18 40 / 0.55);
   pointer-events: none;
 }
 
@@ -1666,10 +1671,14 @@
   width: max-content;
   max-width: min(340px, calc(100vw - 48px));
   padding: 14px 16px 16px;
-  border: 1px solid var(--glass-edge);
+  border: 1px solid transparent;
   background:
     linear-gradient(var(--cy), var(--cy)) left 14px top 0 / 34px 3px no-repeat border-box,
-    rgb(10 22 40 / 0.97);
+    linear-gradient(var(--glass-edge), var(--glass-edge)) top / 100% 1px no-repeat border-box,
+    linear-gradient(var(--glass-edge), var(--glass-edge)) bottom / 100% 1px no-repeat border-box,
+    linear-gradient(var(--glass-edge), var(--glass-edge)) left / 1px 100% no-repeat border-box,
+    linear-gradient(var(--glass-edge), var(--glass-edge)) right / 1px 100% no-repeat border-box,
+    rgb(10 22 40 / 0.97) border-box;
   box-shadow:
     0 16px 36px rgb(0 0 0 / 0.5),
     0 0 18px rgb(79 216 255 / 0.12);
@@ -2163,6 +2172,41 @@
   justify-content: center;
   gap: 10px;
   pointer-events: auto;
+}
+
+/* On a PC the cards lie over the stage's foot, so the foot's words and buttons go down into its
+   corners: the buttons stacked over Editar and Trocar, as wide as they are, and the words beside
+   the cards while the hand leaves room for them, otherwise over the buttons. */
+@media (min-width: 1081px) {
+  .stage-hub-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(220px - var(--space-4));
+    align-items: end;
+    padding-bottom: var(--space-4);
+  }
+
+  .stage-hub-hint {
+    grid-column: 2;
+    font-size: 14px;
+  }
+
+  .stage-hub-actions {
+    grid-column: 2;
+    display: grid;
+    gap: 8px;
+  }
+}
+
+@container stage (min-width: 1180px) {
+  .stage-hub-hint {
+    grid-row: 1;
+    grid-column: 1;
+    font-size: 15px;
+  }
+
+  .stage-hub-actions {
+    grid-row: 1;
+  }
 }
 
 /* After a boss's outcome played over the field, the Hub comes in quietly: its result already
@@ -3718,11 +3762,14 @@
   opacity: 0.6;
 }
 
+/* An empty place in the painted frame's own outline, dashed: a plain rectangle beside the cards
+   read as a hole in the hand. */
 .member-vacant {
   display: grid;
   place-content: center;
-  border: 2px dashed var(--rim-strong);
-  background: rgb(7 17 33 / 0.7);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 464 689' preserveAspectRatio='none'%3E%3Cpolygon points='4,48.6 35.6,16.9 147.1,16.9 153,22.8 312.9,22.8 318.9,16.9 376.1,16.9 387.9,4 427.4,4 460,38.7 460,94.2 457,98.2 457,139.8 453.1,145.8 453.1,439.2 459,447.1 459,652.3 427.4,685 370.2,685 366.2,677.1 101.7,677.1 97.8,685 36.6,685 4,652.3 4,447.1 8.9,441.1 8.9,145.8 4,139.8' fill='rgb(7 17 33 / 0.7)' stroke='rgb(79 216 255 / 0.5)' stroke-width='2' stroke-dasharray='7 5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
   color: var(--cy);
   font-family: var(--head);
   font-size: 16px;
@@ -3730,6 +3777,11 @@
   letter-spacing: 0.08em;
   text-align: center;
   text-transform: uppercase;
+}
+
+.member-vacant:hover:not(:disabled) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 464 689' preserveAspectRatio='none'%3E%3Cpolygon points='4,48.6 35.6,16.9 147.1,16.9 153,22.8 312.9,22.8 318.9,16.9 376.1,16.9 387.9,4 427.4,4 460,38.7 460,94.2 457,98.2 457,139.8 453.1,145.8 453.1,439.2 459,447.1 459,652.3 427.4,685 370.2,685 366.2,677.1 101.7,677.1 97.8,685 36.6,685 4,652.3 4,447.1 8.9,441.1 8.9,145.8 4,139.8' fill='rgb(7 17 33 / 0.7)' stroke='%23f2c230' stroke-width='2' stroke-dasharray='7 5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  color: var(--gold-hi);
 }
 
 /* Editar and Trocar sit on the table, just under the stage's foot. */
@@ -4186,8 +4238,8 @@
 }
 
 /* What the player opens floats over the centre beside the menu, the same size for every screen.
-   It grows out of the door it came from and shrinks back toward the menu as it closes (a view
-   transition holds its last frame). The battle keeps running underneath. */
+   It grows out of the door it came from and shrinks back toward the menu as it closes, letting
+   clicks through at once. The battle keeps running underneath. */
 .float {
   grid-area: center;
   position: relative;
@@ -4196,7 +4248,12 @@
   min-height: 0;
   transform-origin: 0 var(--origin-y, 50%);
   animation: float-in 260ms var(--ease-out);
-  view-transition-name: float;
+}
+
+/* Fast and moving from the first frame: a slow start reads as the click not landing. */
+.float-closing {
+  pointer-events: none;
+  animation: float-out 140ms var(--ease-out) forwards;
 }
 
 @keyframes float-in {
@@ -4205,16 +4262,6 @@
     scale: 0.94;
     translate: -18px 0;
   }
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-}
-
-::view-transition-old(float) {
-  transform-origin: 0 50%;
-  animation: float-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 
 @keyframes float-rise {
@@ -4250,23 +4297,27 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
-  border: 1px solid var(--bd);
+  border: 1px solid transparent;
   background:
     linear-gradient(var(--cy), var(--cy)) left 20px top 0 / 60px 3px no-repeat border-box,
     linear-gradient(225deg, transparent 50%, var(--bd) 50% calc(50% + 1.5px), transparent 0) right
     top / var(--k) var(--k) no-repeat border-box,
     linear-gradient(225deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) left
     bottom / var(--k) var(--k) no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) top / 100% 1px no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) bottom / 100% 1px no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) left / 1px 100% no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) right / 1px 100% no-repeat border-box,
     repeating-linear-gradient(0deg, rgb(79 216 255 / 0.025) 0 1px, transparent 1px 32px),
     repeating-linear-gradient(90deg, rgb(79 216 255 / 0.025) 0 1px, transparent 1px 32px),
     var(--screen);
   clip-path: polygon(
-    var(--k) 0,
-    100% 0,
-    100% calc(100% - var(--k)),
-    calc(100% - var(--k)) 100%,
-    0 100%,
-    0 var(--k)
+    0 0,
+    calc(100% - var(--k)) 0,
+    100% var(--k),
+    100% 100%,
+    var(--k) 100%,
+    0 calc(100% - var(--k))
   );
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
 }
@@ -4527,13 +4578,25 @@
 }
 
 .team-rail-vacant {
+  --cut: 12px;
+  --line: var(--rim-strong);
+  position: relative;
   display: grid;
   place-content: center;
   width: var(--rail-tile);
   height: 100%;
-  border: 2px dashed var(--rim-strong);
-  border-radius: 4px;
-  background: none;
+  border: 0;
+  background: rgb(7 17 33 / 0.45);
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - 3px) 0,
+    100% 3px,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    3px 100%,
+    0 calc(100% - 3px),
+    0 var(--cut)
+  );
   color: var(--ink-dim);
   font-family: var(--head);
   font-size: 14px;
@@ -4541,14 +4604,44 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
-  transition:
-    border-color 120ms ease-out,
-    color 120ms ease-out;
+  transition: color 120ms ease-out;
+}
+
+/* The tile's cut outline, dashed: a 2px ring (the outline less the same shape 2px in) shown through
+   a checkerboard, so the dashes follow the cut corners too. */
+.team-rail-vacant::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--line);
+  clip-path: polygon(
+    evenodd,
+    var(--cut) 0,
+    calc(100% - 3px) 0,
+    100% 3px,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    3px 100%,
+    0 calc(100% - 3px),
+    0 var(--cut),
+    var(--cut) 0,
+    calc(var(--cut) + 1px) 2px,
+    2px calc(var(--cut) + 1px),
+    2px calc(100% - 4px),
+    4px calc(100% - 2px),
+    calc(100% - var(--cut) - 1px) calc(100% - 2px),
+    calc(100% - 2px) calc(100% - var(--cut) - 1px),
+    calc(100% - 2px) 4px,
+    calc(100% - 4px) 2px,
+    calc(var(--cut) + 1px) 2px
+  );
+  mask: repeating-conic-gradient(#000 0 25%, transparent 0 50%) 0 0 / 12px 12px;
+  pointer-events: none;
 }
 
 .team-rail-vacant:hover:not(:disabled),
 .team-rail-vacant[aria-expanded="true"] {
-  border-color: var(--gold);
+  --line: var(--gold);
   color: var(--gold-hi);
 }
 
@@ -8781,8 +8874,7 @@ button.evolve[data-ready="true"]:hover {
     animation-name: float-rise;
   }
 
-  ::view-transition-old(float) {
-    transform-origin: 50% 100%;
+  .float-closing {
     animation-name: float-sink;
   }
 

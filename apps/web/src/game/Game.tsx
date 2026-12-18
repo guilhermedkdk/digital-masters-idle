@@ -1,8 +1,7 @@
 import { fill, type HubPointId, type IconArt, sprites, texts, world } from '@dmi/content'
 import { type BattleLog, HUNT_LINK_MS } from '@dmi/game'
 import type { GameState } from '@dmi/protocol'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type Api, ApiError } from '../api'
 import { OutcomeWord } from '../battle/OutcomeWord'
 import {
@@ -199,6 +198,7 @@ export function Game(props: {
     const was = huntWas.current
     huntWas.current = state.hunt?.status
     if (was === 'hunting' && state.hunt?.status === 'ended') {
+      setClosing(false)
       setOpen({ screen: 'hunts', focus: 'report' })
     }
   }, [state.hunt?.status, held])
@@ -244,11 +244,14 @@ export function Game(props: {
     [],
   )
 
-  const onOpen: Open = useCallback(
-    (screen, focus) =>
-      setOpen((current) => ({ screen, focus, request: (current?.request ?? 0) + 1 })),
-    [],
-  )
+  // A window on its way out still shows, but it is closed: the table under it takes clicks at once.
+  const [closing, setClosing] = useState(false)
+  const shown = closing ? null : open
+
+  const onOpen: Open = useCallback((screen, focus) => {
+    setClosing(false)
+    setOpen((current) => ({ screen, focus, request: (current?.request ?? 0) + 1 }))
+  }, [])
 
   // A short word over the field, for what a closed window just did there.
   const notify = useCallback(
@@ -262,18 +265,29 @@ export function Game(props: {
   }, [toast])
 
   // The window stays until the player closes it: its own button, its menu door again or Escape.
-  // Closing plays it out where the browser can hold its last frame; elsewhere it just goes.
+  // It shrinks back toward the menu; with motion reduced, or no animations (tests), it just goes.
+  // A view transition held its last frame instead, but the page ignored clicks until it ended.
+  const floatRef = useRef<HTMLDivElement>(null)
   const close = useCallback(() => {
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (typeof document.startViewTransition !== 'function' || still) {
+    if (still || typeof floatRef.current?.getAnimations !== 'function') {
       setOpen(null)
       return
     }
-    document.startViewTransition(() => flushSync(() => setOpen(null)))
+    setClosing(true)
   }, [])
+  const closed = useCallback(() => {
+    setOpen(null)
+    setClosing(false)
+  }, [])
+  // In case the way out never reports its end.
+  useEffect(() => {
+    if (!closing) return
+    const timer = window.setTimeout(closed, 400)
+    return () => window.clearTimeout(timer)
+  }, [closing, closed])
 
   // The window grows out of the menu door it came from.
-  const floatRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLElement>(null)
   const openScreen = open?.screen
   useLayoutEffect(() => {
@@ -292,47 +306,62 @@ export function Game(props: {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open, close])
-  const toggle = (screen: ScreenId) => (open?.screen === screen ? close() : setOpen({ screen }))
+  const shownScreen = shown?.screen
+  const toggle = useCallback(
+    (screen: ScreenId) => {
+      if (shownScreen === screen) return close()
+      setClosing(false)
+      setOpen({ screen })
+    },
+    [shownScreen, close],
+  )
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     const done = await run(async () => {
       await api.logout()
       return true
     })
     if (done) onSignedOut()
-  }
+  }, [run, api, onSignedOut])
 
-  const options: PlateOption[] = [
-    {
-      label: texts.ui.nav.account,
-      hint: texts.ui.nav.accountHint,
-      art: 'account',
-      onClick: () => toggle('account'),
-    },
-    {
-      label: texts.ui.nav.credits,
-      hint: texts.ui.nav.creditsHint,
-      art: 'credits',
-      onClick: () => toggle('credits'),
-    },
-    ...(import.meta.env.DEV
-      ? [
-          {
-            label: texts.ui.admin.open,
-            hint: texts.ui.admin.openHint,
-            art: 'admin',
-            onClick: () => toggle('admin'),
-          } satisfies PlateOption,
-        ]
-      : []),
-    {
-      label: texts.ui.nav.logout,
-      hint: texts.ui.nav.logoutHint,
-      icon: 'logout',
-      tone: 'out',
-      onClick: () => void logout(),
-    },
-  ]
+  // Kept between renders so the plate skips the clock's every second.
+  const options = useMemo<PlateOption[]>(
+    () => [
+      {
+        label: texts.ui.nav.account,
+        hint: texts.ui.nav.accountHint,
+        art: 'account',
+        onClick: () => toggle('account'),
+      },
+      {
+        label: texts.ui.nav.credits,
+        hint: texts.ui.nav.creditsHint,
+        art: 'credits',
+        onClick: () => toggle('credits'),
+      },
+      ...(import.meta.env.DEV
+        ? [
+            {
+              label: texts.ui.admin.open,
+              hint: texts.ui.admin.openHint,
+              art: 'admin',
+              onClick: () => toggle('admin'),
+            } satisfies PlateOption,
+          ]
+        : []),
+      {
+        label: texts.ui.nav.logout,
+        hint: texts.ui.nav.logoutHint,
+        icon: 'logout',
+        tone: 'out',
+        onClick: () => void logout(),
+      },
+    ],
+    [toggle, logout],
+  )
+  const onPortrait = useCallback(() => onOpen('account', 'portrait'), [onOpen])
+  const farmMap = state.farm.map
+  const onResume = useCallback(() => void act(() => api.farm(farmMap)), [act, api, farmMap])
 
   const now = serverNow()
   const next = nextAction(state)
@@ -364,11 +393,7 @@ export function Game(props: {
     <div className={`game ${open ? 'game-open' : ''}`}>
       <HoloBackdrop />
       <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
-      <TamerPanel
-        state={state}
-        options={options}
-        onPortrait={() => onOpen('account', 'portrait')}
-      />
+      <TamerPanel state={state} options={options} onPortrait={onPortrait} />
 
       <aside className="game-left">
         <nav className="game-menu" aria-label={texts.ui.nav.menu} ref={menuRef}>
@@ -377,7 +402,7 @@ export function Game(props: {
               key={id}
               type="button"
               className="menu-button"
-              aria-pressed={open?.screen === id}
+              aria-pressed={shownScreen === id}
               onClick={() => toggle(id)}
             >
               <ArtIcon name={icon} size={56} />
@@ -445,7 +470,7 @@ export function Game(props: {
                 defeated={defeated}
                 Hub={Hub}
                 settled={now - outroSeenAt.current < AFTER_OUTRO_MS}
-                onResume={() => void act(() => api.farm(state.farm.map))}
+                onResume={onResume}
                 onOpen={onOpen}
               />
             ) : null}
@@ -476,7 +501,14 @@ export function Game(props: {
       </main>
 
       {open ? (
-        <div className="float" key={open.screen} ref={floatRef}>
+        <div
+          className={`float${closing ? ' float-closing' : ''}`}
+          key={open.screen}
+          ref={floatRef}
+          onAnimationEnd={(event) => {
+            if (closing && event.target === event.currentTarget) closed()
+          }}
+        >
           <Screens
             key={`${open.screen}-${open.focus ?? ''}-${open.request ?? 0}`}
             screen={open.screen}
@@ -513,7 +545,7 @@ function bossClockOf(state: GameState, live: BattleScene | null): BossClock {
 
 // The stopped farm: the Tamer walking the Hub's city with the team healed, stamped after a
 // defeat. Walking is never needed: farming again and every screen stay one click away.
-function StageHub(props: {
+const StageHub = memo(function StageHub(props: {
   state: GameState
   defeated: boolean
   Hub: HubView
@@ -550,4 +582,4 @@ function StageHub(props: {
       </div>
     </div>
   )
-}
+})

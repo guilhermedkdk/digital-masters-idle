@@ -158,13 +158,17 @@ p {
   position: absolute;
   inset: 0;
   z-index: -1;
-  border: 1px solid var(--bd);
+  border: 1px solid transparent;
   background:
     linear-gradient(var(--tick), var(--tick)) left 14px top 0 / 34px 3px no-repeat border-box,
     linear-gradient(225deg, transparent 50%, var(--bd) 50% calc(50% + 1.5px), transparent 0) right
     top / var(--k) var(--k) no-repeat border-box,
     linear-gradient(225deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) left
     bottom / var(--k) var(--k) no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) top / 100% 1px no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) bottom / 100% 1px no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) left / 1px 100% no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) right / 1px 100% no-repeat border-box,
     var(--fill);
   clip-path: polygon(
     0 0,
@@ -190,7 +194,9 @@ p {
 }
 
 /* Arquivo keys: a cut plate with a steel edge and a cyan tab that runs across it on hover. The
-   edge, face and tab are variables, so a variant changes colours without redrawing the shape. */
+   edge, face and tab are variables, so a variant changes colours without redrawing the shape. The
+   edge is painted under the tab, never as a border or inset shadow, which would cross the tab's top
+   row. */
 .button {
   --k: 8px;
   --edge: var(--steel);
@@ -209,8 +215,11 @@ p {
     top / var(--k) var(--k) no-repeat,
     linear-gradient(225deg, transparent calc(50% - 1.5px), var(--edge) 0 50%, transparent 0) left
     bottom / var(--k) var(--k) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) top / 100% 1px no-repeat,
+    linear-gradient(var(--edge), var(--edge)) bottom / 100% 1px no-repeat,
+    linear-gradient(var(--edge), var(--edge)) left / 1px 100% no-repeat,
+    linear-gradient(var(--edge), var(--edge)) right / 1px 100% no-repeat,
     var(--face);
-  box-shadow: inset 0 0 0 1px var(--edge);
   clip-path: polygon(
     0 0,
     calc(100% - var(--k)) 0,
@@ -230,7 +239,6 @@ p {
   cursor: pointer;
   transition:
     color 120ms ease-out,
-    box-shadow 160ms ease-out,
     translate 120ms ease-out,
     --tab-w 160ms var(--ease-out);
 }

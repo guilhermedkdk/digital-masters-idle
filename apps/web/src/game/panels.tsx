@@ -7,7 +7,7 @@ import {
   type PotionKind,
 } from '@dmi/game'
 import type { AccountPortrait, DigimonView, GameState } from '@dmi/protocol'
-import { type CSSProperties, useEffect, useId, useRef, useState } from 'react'
+import { type CSSProperties, memo, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
 import { isHunting } from '../battle/scene'
 import {
@@ -44,7 +44,7 @@ export type PlateOption = {
  * The player's plate: the account's portrait, its level, the active Tamer, the bits and the
  * options menu. The portrait is the door to changing it.
  */
-export function TamerPanel(props: {
+export const TamerPanel = memo(function TamerPanel(props: {
   state: GameState
   options: PlateOption[]
   onPortrait: () => void
@@ -92,7 +92,7 @@ export function TamerPanel(props: {
       <Bits value={state.account.bits} />
     </section>
   )
-}
+})
 
 /** What stands for the account: the portrait it picked, or its active Tamer. */
 export function portraitOf(state: GameState): AccountPortrait {
@@ -555,7 +555,13 @@ function TeamMember({ digimon, onOpen }: { digimon: DigimonView; onOpen: Open })
  * Editar opens that panel, where the team is edited in place; Trocar and a free place open it with
  * its box of Digimon. Both wait while a Hunt runs (HUNT10).
  */
-export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) {
+export const TeamDock = memo(function TeamDock({
+  state,
+  onOpen,
+}: {
+  state: GameState
+  onOpen: Open
+}) {
   const titleId = useId()
   const locked = isHunting(state)
   const slots = [0, 1, 2].map((index) => {
@@ -616,10 +622,10 @@ export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) 
       </div>
     </section>
   )
-}
+})
 
 /** The right column, held for the chat that comes after the alpha. */
-export function ChatPanel() {
+export const ChatPanel = memo(function ChatPanel() {
   return (
     <section className="panel chat-panel" aria-label={texts.ui.chat.title}>
       <header className="chat-head">
@@ -630,4 +636,4 @@ export function ChatPanel() {
       <p className="chat-hint">{texts.ui.chat.hint}</p>
     </section>
   )
-}
+})
