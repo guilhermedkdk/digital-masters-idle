@@ -1,5 +1,5 @@
 ---
-name: Digimon Masters Idle
+name: Digital Masters Idle
 description: Uma mesa vista de cima, com a batalha sobre um feltro, a equipe na mão do jogador e as ferramentas espalhadas em volta.
 colors:
   felt: "#23303f"
@@ -194,7 +194,7 @@ components:
     height: "8px"
 ---
 
-# Design System: Digimon Masters Idle
+# Design System: Digital Masters Idle
 
 ## Overview
 

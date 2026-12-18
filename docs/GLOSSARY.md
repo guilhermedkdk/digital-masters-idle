@@ -1,6 +1,6 @@
 # Glossário
 
-Digimon Masters Idle: idle de navegador no mundo de Digimon. O jogador monta uma equipe de até três
+Digital Masters Idle: idle de navegador no mundo de Digimon. O jogador monta uma equipe de até três
 Digimon que farma sozinha nos mapas, junta DNA e bits para converter em ovos e faz os Digimon evoluírem
 e se fundirem. Os termos estão em português, como aparecem na interface; o nome entre crases é o usado no
 código.

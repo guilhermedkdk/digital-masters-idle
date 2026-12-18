@@ -6,7 +6,7 @@ design em `docs/game-design/`.
 
 ## Objetivo
 
-Digimon Masters Idle (DMI) é um jogo idle de navegador no mundo de Digimon, feito por fãs. O jogador
+Digital Masters Idle (DMI) é um jogo idle de navegador no mundo de Digimon, feito por fãs. O jogador
 escolhe um grupo inicial de Digimon e um Tamer, monta uma equipe de até três Digimon e deixa a equipe
 farmando sozinha nos mapas, online ou offline. As vitórias rendem bits e DNA da linha do Digimon
 derrotado. DNA e bits viram ovos, o DNA também vira energia para aprimorá-los, e os ovos chocam Digimon
