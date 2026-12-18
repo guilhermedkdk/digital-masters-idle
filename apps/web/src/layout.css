@@ -754,8 +754,7 @@
 }
 
 /* The room behind the table (HoloBackdrop): a projector floor from the stage's foot, fading out
-   with no edge, and data traces running from the screen's edges to the stage. It lies under
-   everything and catches nothing. */
+   with no edge. It lies under everything and catches nothing. */
 .holo-backdrop {
   position: fixed;
   inset: 0;
@@ -806,50 +805,6 @@
     transparent
   );
   box-shadow: 0 0 16px 3px rgb(79 216 255 / 0.45);
-}
-
-.holo-traces {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: visible;
-}
-
-.holo-trace {
-  fill: none;
-  stroke: rgb(79 216 255 / 0.32);
-  stroke-width: 1.5;
-}
-
-/* A short light runs each trace towards the stage. */
-.holo-pulse {
-  fill: none;
-  stroke: var(--cy-hi);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 4 96;
-  stroke-dashoffset: 100;
-  filter: drop-shadow(0 0 4px var(--cy));
-  animation: holo-run linear infinite;
-}
-
-@keyframes holo-run {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .holo-pulse {
-    display: none;
-  }
-}
-
-.holo-node {
-  fill: var(--felt-deep);
-  stroke: var(--cy);
-  stroke-width: 1.5;
-  filter: drop-shadow(0 0 4px var(--cy));
 }
 
 /* Left: who plays, the doors to everything else, the egg on the way. */
@@ -1229,8 +1184,8 @@
   --tab: var(--gold);
   --tab-w: 60px;
   --door:
-    radial-gradient(ellipse at 50% 120%, rgb(242 194 48 / 0.2), transparent 70%),
-    linear-gradient(180deg, #3a3311, #1c1a10);
+    radial-gradient(ellipse at 50% 130%, rgb(242 194 48 / 0.14), transparent 70%),
+    linear-gradient(180deg, #1d3354, #142641);
   color: var(--gold-hi);
   translate: 0;
 }
@@ -1540,10 +1495,14 @@
   pointer-events: none;
 }
 
-/* The table: on a PC the stage runs on under the team's cards, which lie 100 px over its foot. */
+/* The table: on a PC the stage runs on under the team's cards, which lie 100 px over its foot.
+   Set on the centre and not the stage, so the dock beside the cards reads it too. */
 @media (min-width: 1081px) {
-  .stage {
+  .game-center {
     --stage-covered: 100px;
+  }
+
+  .stage {
     margin-bottom: calc(-1 * var(--stage-covered));
   }
 }
@@ -1708,27 +1667,13 @@
   max-width: min(340px, calc(100vw - 48px));
   padding: 14px 16px 16px;
   border: 1px solid var(--glass-edge);
-  border-radius: 2px;
   background:
-    linear-gradient(90deg, var(--cy) 0 40px, transparent 0) left top / 100% 2px no-repeat,
+    linear-gradient(var(--cy), var(--cy)) left 14px top 0 / 34px 3px no-repeat border-box,
     rgb(10 22 40 / 0.97);
   box-shadow:
     0 16px 36px rgb(0 0 0 / 0.5),
     0 0 18px rgb(79 216 255 / 0.12);
   animation: peek-in 160ms var(--ease-out);
-}
-
-.peek-panel::before {
-  content: "";
-  position: absolute;
-  top: -7px;
-  left: 22px;
-  width: 12px;
-  height: 12px;
-  border-top: 1px solid var(--glass-edge);
-  border-left: 1px solid var(--glass-edge);
-  background: rgb(10 22 40);
-  rotate: 45deg;
 }
 
 @keyframes peek-in {
@@ -1748,10 +1693,6 @@
   font-weight: 600;
   translate: -50% 0;
   animation-name: next-panel-in;
-}
-
-.next-panel::before {
-  left: calc(50% - 6px);
 }
 
 @keyframes next-panel-in {
@@ -2145,17 +2086,23 @@
   }
 }
 
+/* Its shade runs on through the strip under the cards, so it ends in the stage's foot and not in a
+   hard edge above it. */
 .stage-hub-foot {
   position: absolute;
-  inset: auto 0 var(--stage-covered);
+  inset: auto 0 0;
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
   gap: 10px 16px;
-  padding: 40px var(--space-4) var(--space-4);
-  background: linear-gradient(transparent, rgb(6 14 26 / 0.75));
+  padding: 40px var(--space-4) calc(var(--space-4) + var(--stage-covered));
+  background: linear-gradient(
+    transparent,
+    rgb(6 14 26 / 0.75) calc(100% - var(--stage-covered)),
+    rgb(4 10 20 / 0.85)
+  );
   pointer-events: none;
 }
 
@@ -3535,10 +3482,12 @@
 }
 
 /* The hand is centred on the stage while that keeps it clear of Editar and Trocar (half the side
-   column and its gap away); otherwise it slides back over its own column. */
+   column and its gap away); otherwise it slides back over its own column, leaving --overhang free
+   on each side so the pads' light stays on the table. */
 .fan {
-  --card: min(176px, calc((100% - 20px) / 3));
-  --mid: min(50% + 118px, 100% - (3 * var(--card) + 20px) / 2);
+  --overhang: 16px;
+  --card: min(176px, calc((100% - 20px - 2 * var(--overhang)) / 3));
+  --mid: min(50% + 118px, 100% - var(--overhang) - (3 * var(--card) + 20px) / 2);
   position: relative;
   margin: 0;
   padding: 0;
@@ -3557,9 +3506,9 @@
 .fan-slot::before {
   content: "";
   position: absolute;
-  right: -14%;
+  right: -10%;
   bottom: -16px;
-  left: -14%;
+  left: -10%;
   z-index: -1;
   height: 40px;
   border: 2px solid rgb(79 216 255 / 0.85);
@@ -3783,11 +3732,12 @@
   text-transform: uppercase;
 }
 
+/* Editar and Trocar sit on the table, just under the stage's foot. */
 .dock-side {
   display: grid;
   align-content: start;
   gap: 16px;
-  padding-top: calc(24px + var(--stage-covered));
+  padding-top: calc(16px + var(--stage-covered));
 }
 
 .dock-actions {
@@ -8648,11 +8598,11 @@ button.evolve[data-ready="true"]:hover {
   align-items: center;
 }
 
-/* The ticket count rides on the Hunts door, across from the gold dot of the other doors. */
+/* The ticket count rides where the other doors keep their gold dot, clear of the icon. */
 .menu-count {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 5px;
+  right: 14px;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -9146,10 +9096,6 @@ button.evolve[data-ready="true"]:hover {
     left: 0;
     width: auto;
     max-width: none;
-  }
-
-  .peek-panel::before {
-    display: none;
   }
 
   .peek-panel {

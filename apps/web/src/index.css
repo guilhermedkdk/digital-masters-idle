@@ -261,6 +261,15 @@ p {
   color: var(--ink-on-gold);
 }
 
+/* A gold action not yet open stays a hollow gold plate: faded gold over navy reads as mud. */
+.button-primary:disabled {
+  --edge: rgb(242 194 48 / 0.5);
+  --face: rgb(242 194 48 / 0.08);
+  --tab: rgb(242 194 48 / 0.5);
+  color: var(--gold);
+  opacity: 0.75;
+}
+
 .button-primary:hover:not(:disabled) {
   --edge: #fff0b0;
   --face: linear-gradient(180deg, #fff0b0, var(--gold-hi));
