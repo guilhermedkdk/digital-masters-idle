@@ -1,5 +1,20 @@
 # Decisões e aprendizados
 
+### 2026-12-18 — Conferência da Holo + Arquivo: fundo parado, mesa e lentidão
+
+**Escolha do responsável:** os fios de dados com pulso do fundo saíram; fica só o chão projetado.
+A espiada perdeu o bico, que batia na aba ciano.
+**Provisório, meu:** a porta aberta passou do oliva `#3a3311` para o marinho com filete dourado; o
+botão principal desabilitado virou placa dourada vazada; o contador de tickets voltou ao alto à
+direita da porta das Hunts; o leque reserva 16px de cada lado (`--overhang`) quando encosta na
+coluna, para o disco de luz não vazar da mesa em 1440.
+**Armadilha:** `--stage-covered` estava declarado no `.stage`, e a coluna de Editar e Trocar, irmã
+dele, lia 0px. Variável que dois irmãos leem mora no pai (`.game-center`).
+**Lentidão ao abrir janela:** no `pnpm dev`, abrir uma janela levava de 90 a 210 ms e o relógio de
+1 s do `Game` re-renderizava tudo em 30 a 50 ms. No build de produção, abrir leva de 20 a 45 ms,
+sem tarefa longa, a 144 quadros por segundo. É o React de desenvolvimento, não o CSS. Para medir
+lentidão, use `vite build` e `vite preview`.
+
 ### 2026-12-18 — Holo + Arquivo: as placas da ficha de referência sobre a sala da Holo
 
 **Escolha do responsável:** depois de ver a Holo no jogo, ele pediu as placas e os botões da direção
