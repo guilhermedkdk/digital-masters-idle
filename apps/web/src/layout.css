@@ -1709,10 +1709,14 @@
   width: max-content;
   max-width: min(340px, calc(100vw - 48px));
   padding: 14px 16px 16px;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 4px;
-  background: rgb(12 26 47 / 0.96);
-  box-shadow: 0 16px 36px rgb(0 0 0 / 0.45);
+  border: 1px solid var(--glass-edge);
+  border-radius: 2px;
+  background:
+    linear-gradient(90deg, var(--cy) 0 40px, transparent 0) left top / 100% 2px no-repeat,
+    rgb(10 22 40 / 0.97);
+  box-shadow:
+    0 16px 36px rgb(0 0 0 / 0.5),
+    0 0 18px rgb(79 216 255 / 0.12);
   animation: peek-in 160ms var(--ease-out);
 }
 
@@ -1723,9 +1727,9 @@
   left: 22px;
   width: 12px;
   height: 12px;
-  border-top: 1px solid rgb(255 255 255 / 0.16);
-  border-left: 1px solid rgb(255 255 255 / 0.16);
-  background: rgb(12 26 47);
+  border-top: 1px solid var(--glass-edge);
+  border-left: 1px solid var(--glass-edge);
+  background: rgb(10 22 40);
   rotate: 45deg;
 }
 
