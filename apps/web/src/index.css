@@ -8,7 +8,13 @@
 @import "@fontsource/oxanium/latin-800.css";
 
 /* Holo: the interface is a navy projection lit in cyan; green belongs to the maps, gold to the
-   main actions. */
+   main actions. The plates are Arquivo's: steel-edged glass with a short cyan tab. */
+@property --tab-w {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 34px;
+}
+
 :root {
   --void: #060d18;
   --felt: #0c1a2e;
@@ -24,8 +30,10 @@
   --cy: #4fd8ff;
   --cy-hi: #b5f0ff;
   --cy-deep: #1a8fc4;
-  --glass: rgb(12 26 47 / 0.78);
-  --glass-edge: rgb(79 216 255 / 0.36);
+  --glass: rgb(19 35 58 / 0.82);
+  --glass-edge: #2b4466;
+  --steel: #33527a;
+  --steel-hi: #3a5a84;
   --ink: #eaf3ff;
   --ink-dim: #93a9c7;
   --stock: #f7f4ec;
@@ -131,8 +139,9 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
-/* A glass plate with two cut corners and cyan brackets. The skin lies on ::before, so what opens
-   from a plate (its options menu) is not cut with it. --tick: transparent drops the brackets. */
+/* A glass plate with its top-right and bottom-left corners cut and a short cyan tab on top. The
+   skin lies on ::before, so what opens from a plate (its options menu) is not cut with it.
+   --tick: transparent drops the tab. */
 .panel {
   --k: 10px;
   --bd: var(--glass-edge);
@@ -151,22 +160,19 @@ p {
   z-index: -1;
   border: 1px solid var(--bd);
   background:
-    linear-gradient(135deg, transparent 50%, var(--bd) 50% calc(50% + 1.5px), transparent 0) left
+    linear-gradient(var(--tick), var(--tick)) left 14px top 0 / 34px 3px no-repeat border-box,
+    linear-gradient(225deg, transparent 50%, var(--bd) 50% calc(50% + 1.5px), transparent 0) right
     top / var(--k) var(--k) no-repeat border-box,
-    linear-gradient(135deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) right
+    linear-gradient(225deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) left
     bottom / var(--k) var(--k) no-repeat border-box,
-    linear-gradient(var(--tick), var(--tick)) right 4px top 4px / 16px 2px no-repeat border-box,
-    linear-gradient(var(--tick), var(--tick)) right 4px top 4px / 2px 16px no-repeat border-box,
-    linear-gradient(var(--tick), var(--tick)) left 4px bottom 4px / 16px 2px no-repeat border-box,
-    linear-gradient(var(--tick), var(--tick)) left 4px bottom 4px / 2px 16px no-repeat border-box,
     var(--fill);
   clip-path: polygon(
-    var(--k) 0,
-    100% 0,
-    100% calc(100% - var(--k)),
-    calc(100% - var(--k)) 100%,
-    0 100%,
-    0 var(--k)
+    0 0,
+    calc(100% - var(--k)) 0,
+    100% var(--k),
+    100% 100%,
+    var(--k) 100%,
+    0 calc(100% - var(--k))
   );
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
@@ -183,10 +189,13 @@ p {
   text-transform: uppercase;
 }
 
-/* Holo keys: a cut plate lit by a cyan edge; hover lights it, a press sinks it 2 px. The outline
-   sits inside, where the cut does not reach it. */
+/* Arquivo keys: a cut plate with a steel edge and a cyan tab that runs across it on hover. The
+   edge, face and tab are variables, so a variant changes colours without redrawing the shape. */
 .button {
   --k: 8px;
+  --edge: var(--steel);
+  --face: linear-gradient(180deg, #1a2f4f, #142641);
+  --tab: var(--cy);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -194,32 +203,36 @@ p {
   min-height: 40px;
   padding: 8px 18px;
   border: 0;
-  background: linear-gradient(180deg, #14396a, #0c2447);
-  box-shadow:
-    inset 0 0 0 1.5px rgb(79 216 255 / 0.7),
-    inset 0 0 22px rgb(79 216 255 / 0.14);
+  background:
+    linear-gradient(var(--tab), var(--tab)) left 12px top 0 / var(--tab-w) 3px no-repeat,
+    linear-gradient(225deg, transparent 50%, var(--edge) 50% calc(50% + 1.5px), transparent 0) right
+    top / var(--k) var(--k) no-repeat,
+    linear-gradient(225deg, transparent calc(50% - 1.5px), var(--edge) 0 50%, transparent 0) left
+    bottom / var(--k) var(--k) no-repeat,
+    var(--face);
+  box-shadow: inset 0 0 0 1px var(--edge);
   clip-path: polygon(
-    var(--k) 0,
-    100% 0,
-    100% calc(100% - var(--k)),
-    calc(100% - var(--k)) 100%,
-    0 100%,
-    0 var(--k)
+    0 0,
+    calc(100% - var(--k)) 0,
+    100% var(--k),
+    100% 100%,
+    var(--k) 100%,
+    0 calc(100% - var(--k))
   );
   color: var(--ink);
-  font-family: var(--display);
-  font-size: 15px;
+  font-family: var(--head);
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-decoration: none;
   text-transform: uppercase;
   outline-offset: -5px;
   cursor: pointer;
   transition:
     color 120ms ease-out,
-    background 120ms ease-out,
     box-shadow 160ms ease-out,
-    translate 120ms ease-out;
+    translate 120ms ease-out,
+    --tab-w 160ms var(--ease-out);
 }
 
 .button:disabled {
@@ -228,56 +241,49 @@ p {
 }
 
 .button:hover:not(:disabled) {
-  background: linear-gradient(180deg, #1a4f92, #10306a);
-  box-shadow:
-    inset 0 0 0 1.5px var(--cy),
-    inset 0 0 30px rgb(79 216 255 / 0.32),
-    inset 0 -3px 0 var(--cy);
+  --edge: var(--cy);
+  --face: linear-gradient(180deg, #213b62, #1a3153);
+  --tab-w: calc(100% - 24px);
   color: var(--cy-hi);
 }
 
 .button:active:not(:disabled) {
-  background: #0a1c38;
-  box-shadow:
-    inset 0 0 0 1.5px var(--cy),
-    inset 0 4px 12px rgb(0 0 0 / 0.5);
-  translate: 0 2px;
+  --edge: var(--cy);
+  --face: #0f1e34;
+  translate: 0 1px;
 }
 
 .button-primary {
-  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, #d8a514);
-  box-shadow:
-    inset 0 0 0 1.5px #fff2bf,
-    inset 0 -3px 0 rgb(120 80 0 / 0.45);
+  --edge: #fff0b0;
+  --face: linear-gradient(180deg, var(--gold-hi), var(--gold));
+  --tab: var(--ink-on-gold);
+  --focus: var(--ink-on-gold);
   color: var(--ink-on-gold);
-  --focus: #fff;
 }
 
 .button-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #fff0b0, var(--gold-hi) 50%, var(--gold));
-  box-shadow:
-    inset 0 0 0 1.5px #fff,
-    inset 0 -3px 0 rgb(120 80 0 / 0.45),
-    inset 0 0 26px rgb(255 255 255 / 0.4);
+  --edge: #fff0b0;
+  --face: linear-gradient(180deg, #fff0b0, var(--gold-hi));
   color: var(--ink-on-gold);
 }
 
 .button-primary:active:not(:disabled) {
-  background: linear-gradient(180deg, var(--gold), #c99512);
-  box-shadow: inset 0 3px 8px rgb(80 50 0 / 0.5);
+  --edge: #fff0b0;
+  --face: linear-gradient(180deg, var(--gold), #d2a10f);
 }
 
 .button-small {
   --k: 6px;
+  --tab-w: 20px;
   min-height: 32px;
   padding: 4px 12px;
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
 .button-quiet {
-  background: rgb(4 11 22 / 0.4);
-  box-shadow: inset 0 0 0 1px var(--rim);
+  --edge: var(--glass-edge);
+  --face: rgb(4 11 22 / 0.4);
 }
 
 .icon {
@@ -325,7 +331,7 @@ p {
   border: 0;
   background: rgb(4 11 22 / 0.4);
   box-shadow: inset 0 0 0 1px var(--rim);
-  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px));
   color: var(--ink-dim);
   font-size: 13px;
   font-weight: 600;

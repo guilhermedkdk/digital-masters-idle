@@ -890,7 +890,7 @@
   padding: 4px 12px 4px 6px;
   background: rgb(4 11 22 / 0.85);
   box-shadow: inset 0 0 0 1px rgb(79 216 255 / 0.22);
-  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
 }
 
 .plate-bits-label {
@@ -957,12 +957,12 @@
   background: rgb(7 17 33 / 0.97);
   box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
   clip-path: polygon(
-    10px 0,
-    100% 0,
-    100% calc(100% - 10px),
-    calc(100% - 10px) 100%,
-    0 100%,
-    0 10px
+    0 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    10px 100%,
+    0 calc(100% - 10px)
   );
   list-style: none;
   animation: options-drop 140ms var(--ease-out);
@@ -987,7 +987,7 @@
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
 }
 
 .plate-options-menu button:hover {
@@ -1098,7 +1098,7 @@
   padding: 3px 8px 2px;
   border: 0;
   background: linear-gradient(var(--gold-hi), var(--gold));
-  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px));
   color: var(--ink-on-gold);
   font-family: var(--head);
   font-size: 15px;
@@ -1158,57 +1158,64 @@
 .menu-button {
   position: relative;
   display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 3px;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+  gap: 8px;
   height: clamp(56px, calc(8.625dvh - 1px), 77px);
-  padding: 4px;
+  padding: 0 10px;
   --k: 10px;
   --bd: var(--glass-edge);
+  --tab: var(--cy);
+  --tab-x: 14px;
   border: 1px solid var(--bd);
   background:
-    linear-gradient(135deg, transparent 50%, var(--bd) 50% calc(50% + 1.5px), transparent 0) left
+    linear-gradient(var(--tab), var(--tab)) left var(--tab-x) top 0 / var(--tab-w) 3px no-repeat
+    border-box,
+    linear-gradient(225deg, transparent 50%, var(--bd) 50% calc(50% + 1.5px), transparent 0) right
     top / var(--k) var(--k) no-repeat border-box,
-    linear-gradient(135deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) right
+    linear-gradient(225deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) left
     bottom / var(--k) var(--k) no-repeat border-box,
-    var(--door, linear-gradient(180deg, rgb(20 44 80 / 0.86), rgb(11 24 44 / 0.86)));
+    var(--door, var(--glass));
   clip-path: polygon(
-    var(--k) 0,
-    100% 0,
-    100% calc(100% - var(--k)),
-    calc(100% - var(--k)) 100%,
-    0 100%,
-    0 var(--k)
+    0 0,
+    calc(100% - var(--k)) 0,
+    100% var(--k),
+    100% 100%,
+    var(--k) 100%,
+    0 calc(100% - var(--k))
   );
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
   color: var(--ink);
-  font-family: var(--display);
-  font-size: 13px;
+  font-family: var(--head);
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   line-height: 1;
   text-transform: uppercase;
   cursor: pointer;
   transition:
     translate 120ms ease-out,
     border-color 120ms ease-out,
-    color 160ms ease-out;
+    color 160ms ease-out,
+    --tab-w 160ms var(--ease-out);
 }
 
 .menu-button .art-icon {
-  width: clamp(32px, 4.8dvh, 44px);
-  height: clamp(32px, 4.8dvh, 44px);
+  width: clamp(30px, 4.4dvh, 38px);
+  height: clamp(30px, 4.4dvh, 38px);
 }
 
 .menu-button:hover {
-  --bd: var(--cy);
-  --door: linear-gradient(180deg, #17407a, #0e2850);
+  --bd: rgb(79 216 255 / 0.7);
+  --door: rgb(24 44 73 / 0.9);
+  --tab-w: 60px;
   color: var(--cy-hi);
 }
 
 .menu-button:active {
-  --door: #0a1a33;
+  --door: rgb(14 27 47 / 0.92);
   translate: 0 1px;
 }
 
@@ -1219,6 +1226,8 @@
 /* The open door is lit in gold: that, not an arrow, says where the window came from. */
 .menu-button[aria-pressed="true"] {
   --bd: var(--gold);
+  --tab: var(--gold);
+  --tab-w: 60px;
   --door:
     radial-gradient(ellipse at 50% 120%, rgb(242 194 48 / 0.2), transparent 70%),
     linear-gradient(180deg, #3a3311, #1c1a10);
@@ -1228,10 +1237,6 @@
 
 .menu-button:last-child:nth-child(odd) {
   grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
 }
 
 .menu-badge {
@@ -1375,18 +1380,24 @@
   min-height: 64px;
 }
 
+/* Registration marks frame the egg's bay, as on the reference sheet. */
 .incubator-slot::before {
   content: "";
   position: absolute;
-  width: min(150px, 100%);
+  width: min(160px, 100%);
   aspect-ratio: 1;
   max-height: 100%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(79 216 255 / 0.16), transparent 65%);
-  box-shadow:
-    inset 0 0 0 1px rgb(79 216 255 / 0.22),
-    0 0 0 14px rgb(4 11 22 / 0.25),
-    0 0 0 15px rgb(79 216 255 / 0.3);
+  --mark: rgb(79 216 255 / 0.7);
+  background:
+    linear-gradient(var(--mark), var(--mark)) left top / 18px 2px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) left top / 2px 18px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) right top / 18px 2px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) right top / 2px 18px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) left bottom / 18px 2px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) left bottom / 2px 18px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) right bottom / 18px 2px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) right bottom / 2px 18px no-repeat,
+    radial-gradient(circle, rgb(79 216 255 / 0.14), transparent 45%);
 }
 
 .incubator-egg {
@@ -1429,14 +1440,8 @@
   cursor: pointer;
 }
 
-.incubator-vacant::before {
-  border: 2px dashed var(--rim-strong);
-  background: rgb(255 255 255 / 0.03);
-  box-shadow: none;
-}
-
 .incubator-vacant:hover::before {
-  border-color: var(--ink-dim);
+  --mark: var(--cy-hi);
 }
 
 .incubator-vacant .art-icon {
@@ -1508,34 +1513,29 @@
   container: stage / inline-size;
   background: var(--well);
   clip-path: polygon(
-    16px 0,
-    100% 0,
-    100% calc(100% - 16px),
-    calc(100% - 16px) 100%,
-    0 100%,
-    0 16px
+    0 0,
+    calc(100% - 16px) 0,
+    100% 16px,
+    100% 100%,
+    16px 100%,
+    0 calc(100% - 16px)
   );
 }
 
-/* The projector's frame: a cyan hairline round the field and brackets on two corners. */
+/* The field's frame: a steel hairline, the cyan tab and the diagonals of the cut corners. */
 .stage::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 3;
   background:
-    linear-gradient(var(--cy), var(--cy)) left 16px top 0 / 40px 2px no-repeat,
-    linear-gradient(var(--cy), var(--cy)) right 0 top 0 / 2px 40px no-repeat,
-    linear-gradient(var(--cy), var(--cy)) right 0 top 0 / 120px 2px no-repeat,
-    linear-gradient(
-      135deg,
-      transparent 50%,
-      rgb(79 216 255 / 0.6) 50% calc(50% + 1.5px),
-      transparent 0
-    )
-    left top / 16px 16px no-repeat;
+    linear-gradient(var(--cy), var(--cy)) left 20px top 0 / 60px 3px no-repeat,
+    linear-gradient(225deg, transparent 50%, var(--steel-hi) 50% calc(50% + 1.5px), transparent 0)
+    right top / 16px 16px no-repeat,
+    linear-gradient(225deg, transparent calc(50% - 1.5px), var(--steel-hi) 0 50%, transparent 0)
+    left bottom / 16px 16px no-repeat;
   box-shadow:
-    inset 0 0 0 1px rgb(79 216 255 / 0.38),
+    inset 0 0 0 1px var(--steel-hi),
     inset 0 0 60px rgb(6 18 40 / 0.55);
   pointer-events: none;
 }
@@ -1569,8 +1569,6 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  padding-bottom: 8px;
-  background: linear-gradient(var(--cy), var(--cy)) left bottom / 36px 3px no-repeat;
   font-size: 28px;
   font-weight: 800;
   letter-spacing: 0.03em;
@@ -3797,36 +3795,33 @@
   gap: 10px;
 }
 
-/* The table's keys: the icon in a hexagonal socket and a chevron that says it goes somewhere. */
+/* The table's keys: the painted icon and a chevron that says it goes somewhere. */
 .dock-action {
-  --k: 12px;
+  --k: 10px;
   justify-content: flex-start;
   gap: 12px;
   height: 60px;
   padding: 0 16px 0 10px;
-  font-size: 17px;
-  letter-spacing: 0.1em;
+  font-size: 19px;
+  letter-spacing: 0.08em;
 }
 
 .dock-action .art-icon {
-  width: 40px;
-  height: 40px;
-  padding: 3px;
-  background: var(--socket, rgb(79 216 255 / 0.16));
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  width: 36px;
+  height: 36px;
 }
 
 .dock-action.button-primary {
-  --socket: rgb(60 40 0 / 0.16);
   --chevron: var(--ink-on-gold);
 }
 
 .dock-action::after {
-  content: ">>";
+  content: "\203A";
   margin-left: auto;
   color: var(--chevron, var(--cy));
-  font-size: 13px;
-  letter-spacing: -0.1em;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* A checkbox drawn as an on/off switch; green, since gold is kept for actions. */
@@ -4208,7 +4203,7 @@
   align-items: center;
   gap: 10px;
   padding: 16px;
-  border-bottom: 1px solid rgb(79 216 255 / 0.22);
+  border-bottom: 1px solid var(--glass-edge);
 }
 
 .chat-head h2 {
@@ -4220,9 +4215,7 @@
 .chat-soon {
   margin-left: auto;
   padding: 4px 8px;
-  background: rgb(40 32 6 / 0.95);
-  box-shadow: inset 0 0 0 1px var(--gold);
-  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+  border: 1px solid var(--gold);
   color: var(--gold-hi);
   font-family: var(--display);
   font-size: 10px;
@@ -4298,25 +4291,22 @@
   }
 }
 
-/* The window is the table's largest glass plate: the same cut corners and brackets, a cyan rule
-   under its head. */
+/* The window is the table's largest plate: the same cut corners and cyan tab, a cyan rule under
+   its head. */
 .screen {
   --k: 16px;
-  --bd: rgb(79 216 255 / 0.45);
+  --bd: var(--steel-hi);
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   border: 1px solid var(--bd);
   background:
-    linear-gradient(135deg, transparent 50%, var(--bd) 50% calc(50% + 1.5px), transparent 0) left
+    linear-gradient(var(--cy), var(--cy)) left 20px top 0 / 60px 3px no-repeat border-box,
+    linear-gradient(225deg, transparent 50%, var(--bd) 50% calc(50% + 1.5px), transparent 0) right
     top / var(--k) var(--k) no-repeat border-box,
-    linear-gradient(135deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) right
+    linear-gradient(225deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) left
     bottom / var(--k) var(--k) no-repeat border-box,
-    linear-gradient(var(--cy), var(--cy)) right 5px top 5px / 22px 2px no-repeat border-box,
-    linear-gradient(var(--cy), var(--cy)) right 5px top 5px / 2px 22px no-repeat border-box,
-    linear-gradient(var(--cy), var(--cy)) left 5px bottom 5px / 22px 2px no-repeat border-box,
-    linear-gradient(var(--cy), var(--cy)) left 5px bottom 5px / 2px 22px no-repeat border-box,
     repeating-linear-gradient(0deg, rgb(79 216 255 / 0.025) 0 1px, transparent 1px 32px),
     repeating-linear-gradient(90deg, rgb(79 216 255 / 0.025) 0 1px, transparent 1px 32px),
     var(--screen);
@@ -4337,7 +4327,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 20px;
-  border-bottom: 1px solid rgb(79 216 255 / 0.22);
+  border-bottom: 1px solid var(--glass-edge);
 }
 
 /* A short lit stretch of the rule, under the title. */
@@ -8553,7 +8543,7 @@ button.evolve[data-ready="true"]:hover {
 }
 
 .stage-head .hunt-status .button-danger {
-  background: rgb(6 13 24 / 0.8);
+  --face: rgb(6 13 24 / 0.8);
 }
 
 /* The stage's head is one line, so its pills never wrap. */
@@ -8710,6 +8700,7 @@ button.evolve[data-ready="true"]:hover {
 
   .menu-count {
     top: 2px;
+    right: auto;
     left: 2px;
     font-size: 11px;
   }
@@ -9033,17 +9024,26 @@ button.evolve[data-ready="true"]:hover {
   /* Seven doors in a row: the condensed face keeps every name whole. */
   .menu-button {
     --k: 7px;
+    --tab-x: 50%;
+    --tab-w: 18px;
+    grid-auto-flow: row;
+    justify-content: center;
+    justify-items: center;
+    align-content: center;
     height: 58px;
+    padding: 4px;
     gap: 2px;
-    font-family: var(--head);
     font-size: 12px;
     letter-spacing: 0.02em;
   }
 
+  .menu-button:hover,
+  .menu-button[aria-pressed="true"] {
+    --tab-w: 30px;
+  }
+
   .menu-button:last-child:nth-child(odd) {
     grid-column: auto;
-    display: grid;
-    gap: 2px;
   }
 
   .menu-button .art-icon {
@@ -9239,10 +9239,10 @@ button.evolve[data-ready="true"]:hover {
   }
 
   .dock-action {
-    --k: 9px;
+    --k: 8px;
     justify-content: center;
     height: 44px;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .dock-action .art-icon {
@@ -11394,32 +11394,28 @@ button.evolve[data-ready="true"]:hover {
 }
 
 .button-danger {
-  background: rgb(40 8 14 / 0.6);
-  box-shadow: inset 0 0 0 1.5px rgb(255 107 107 / 0.6);
+  --edge: rgb(255 107 107 / 0.6);
+  --face: rgb(40 8 14 / 0.6);
+  --tab: var(--danger);
   color: #ff9b9b;
 }
 
 .button-danger:hover:not(:disabled) {
-  background: rgb(255 107 107 / 0.14);
-  box-shadow:
-    inset 0 0 0 1.5px var(--danger),
-    inset 0 -3px 0 var(--danger);
+  --edge: var(--danger);
+  --face: rgb(255 107 107 / 0.14);
   color: #ffc2c2;
 }
 
 .button-danger-solid {
-  background: linear-gradient(180deg, #e25d5d, #c23e3e);
-  box-shadow:
-    inset 0 0 0 1.5px #ff9b9b,
-    inset 0 -3px 0 rgb(90 10 10 / 0.45);
+  --edge: #ff9b9b;
+  --face: linear-gradient(180deg, #e25d5d, #c23e3e);
+  --tab: #fff;
   color: #fff;
 }
 
 .button-danger-solid:hover:not(:disabled) {
-  background: linear-gradient(180deg, #ef7272, #d94c4c);
-  box-shadow:
-    inset 0 0 0 1.5px #ffc2c2,
-    inset 0 -3px 0 rgb(90 10 10 / 0.45);
+  --edge: #ffc2c2;
+  --face: linear-gradient(180deg, #ef7272, #d94c4c);
   color: #fff;
 }
 
@@ -11545,8 +11541,8 @@ button.evolve[data-ready="true"]:hover {
   border-top: 1px solid var(--rim);
 }
 
-/* Holo plates inside the windows: every block of a screen keeps its own fill and takes the cut
-   corners of the table's glass. Nothing of theirs reaches past their edges. */
+/* Plates inside the windows: every block of a screen keeps its own fill and takes the cut corners
+   of the table's plates. Nothing of theirs reaches past their edges. */
 :is(
   .screen-block,
   .map-hub,
@@ -11586,5 +11582,5 @@ button.evolve[data-ready="true"]:hover {
   .entry-card
 ) {
   border-radius: 0;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
