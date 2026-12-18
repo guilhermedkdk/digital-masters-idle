@@ -122,7 +122,7 @@
   width: min(560px, calc(100% - 32px));
   margin: 0;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: #3b2830;
   box-shadow:
     inset 0 0 0 1px rgb(255 107 107 / 0.55),
@@ -149,7 +149,7 @@
   gap: 12px;
   padding: 18px;
   border-top: 2px solid var(--gold);
-  border-radius: 18px;
+  border-radius: 4px;
   background: rgb(35 48 63 / 0.9);
   box-shadow:
     inset 0 0 0 1px var(--rim),
@@ -164,7 +164,7 @@
   justify-content: center;
   gap: 12px;
   min-height: 56px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: #5865f2;
   box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.22);
   color: #fff;
@@ -268,7 +268,7 @@
   translate: -50% 0;
   width: min(360px, calc(100vw - 32px));
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--screen);
   box-shadow:
     inset 0 0 0 1px var(--rim),
@@ -289,7 +289,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 4px;
 }
 
 .create-identity-discord {
@@ -309,7 +309,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: #5865f2;
   color: #fff;
 }
@@ -336,7 +336,7 @@
 .affinity-pill,
 .stage-pill {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 12px;
   font-weight: 600;
 }
@@ -431,7 +431,7 @@
 .create-tamer {
   position: relative;
   border: 1px solid var(--rim);
-  border-radius: 16px;
+  border-radius: 4px;
   cursor: pointer;
   transition:
     border-color 120ms ease-out,
@@ -526,7 +526,7 @@
   min-height: 420px;
   padding: 20px 24px 22px;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: 4px;
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.16),
     0 18px 40px rgb(0 0 0 / 0.35);
@@ -594,7 +594,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: rgb(10 16 24 / 0.7);
   font-family: var(--head);
   font-size: 18px;
@@ -611,7 +611,7 @@
 
 .create-stage-tamer {
   padding: 6px 14px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: rgb(242 194 48 / 0.14);
   box-shadow: inset 0 0 0 1px rgb(242 194 48 / 0.5);
   color: var(--gold);
@@ -1303,7 +1303,7 @@
 .level-seal {
   display: inline-block;
   padding: 3px 6px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: color-mix(in oklab, var(--c, var(--free)) 78%, #05080c);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
   color: #fff;
@@ -1423,7 +1423,7 @@
 
 .incubator-vacant {
   border: 0;
-  border-radius: 14px;
+  border-radius: 4px;
   background: transparent;
   cursor: pointer;
 }
@@ -1494,7 +1494,7 @@
   max-width: 90%;
   padding: 8px 14px;
   border: 1px solid var(--danger);
-  border-radius: 12px;
+  border-radius: 4px;
   background: #3a2030;
   translate: -50% 0;
 }
@@ -1595,7 +1595,7 @@
   padding: 4px 6px;
   margin: -4px -6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 3px;
   background: none;
   box-shadow: none;
   color: #fff;
@@ -1709,7 +1709,7 @@
   max-width: min(340px, calc(100vw - 48px));
   padding: 14px 16px 16px;
   border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 14px;
+  border-radius: 4px;
   background: rgb(31 43 57 / 0.96);
   box-shadow: 0 16px 36px rgb(0 0 0 / 0.45);
   animation: peek-in 160ms var(--ease-out);
@@ -1982,7 +1982,7 @@
   margin: 0;
   padding: 14px 16px;
   border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 14px;
+  border-radius: 4px;
   background: rgb(31 43 57 / 0.96);
   box-shadow: 0 16px 36px rgb(0 0 0 / 0.45);
   animation: stage-options-in 160ms var(--ease-out);
@@ -2056,7 +2056,7 @@
   margin: 0;
   padding: 10px 16px;
   border: 1px solid var(--gold-deep);
-  border-radius: 12px;
+  border-radius: 4px;
   background: rgb(16 23 32 / 0.92);
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
   font-size: 14px;
@@ -2309,7 +2309,7 @@
   gap: 10px;
   min-width: 0;
   padding: 6px 8px;
-  border-radius: 12px;
+  border-radius: 4px;
   background: rgb(16 23 32 / 0.84);
   box-shadow: inset 0 0 0 1px var(--rim);
   opacity: 0;
@@ -2381,7 +2381,7 @@
 .boss-flash {
   position: absolute;
   inset: -3px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: #fff;
   box-shadow: 0 0 18px 4px var(--side-hi);
   opacity: 0;
@@ -2443,7 +2443,7 @@
   height: 34px;
   overflow: hidden;
   border: 2px solid var(--c, var(--free));
-  border-radius: 9px;
+  border-radius: 3px;
   background: var(--stock);
   transition:
     scale 160ms var(--ease-out),
@@ -2516,7 +2516,7 @@
 .boss-callout {
   padding: 3px 10px 2px;
   border: 1px solid var(--side-hi);
-  border-radius: 6px;
+  border-radius: 3px;
   background: rgb(11 17 24 / 0.9);
   box-shadow: 0 6px 12px rgb(0 0 0 / 0.3);
   color: var(--side-hi);
@@ -3444,7 +3444,7 @@
   .boss-chip {
     width: 26px;
     height: 26px;
-    border-radius: 8px;
+    border-radius: 3px;
   }
 
   .boss-text {
@@ -3612,7 +3612,7 @@
 .member:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 4px;
-  border-radius: 12px;
+  border-radius: 4px;
 }
 
 [data-affinity="vaccine"] {
@@ -3674,7 +3674,7 @@
   display: grid;
   gap: 3px;
   padding: 4px 5px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: rgb(255 255 255 / 0.82);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
@@ -3838,7 +3838,7 @@
   display: block;
   width: 42px;
   height: 24px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgb(0 0 0 / 0.35);
   transition: background 160ms ease-out;
 }
@@ -3927,7 +3927,7 @@
   height: 100%;
   padding: 10px 4px 8px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--raised-lo);
   color: var(--ink);
   cursor: pointer;
@@ -3957,7 +3957,7 @@
   min-width: 26px;
   padding: 1px 6px;
   border: 1px solid var(--rim-strong);
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--felt-deep);
   font-family: var(--head);
   font-size: 13px;
@@ -3978,7 +3978,7 @@
   gap: 4px;
   margin-top: 2px;
   padding: 2px 10px 2px 4px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgb(0 0 0 / 0.3);
   font-family: var(--head);
   font-size: 15px;
@@ -4036,7 +4036,7 @@
   gap: 6px 14px;
   padding: 8px 14px 8px 8px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--raised-lo);
 }
 
@@ -4050,7 +4050,7 @@
   place-items: center;
   width: 60px;
   height: 60px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--well);
 }
 
@@ -4059,7 +4059,7 @@
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--rim);
-  border-radius: 14px;
+  border-radius: 4px;
   background: var(--raised-lo);
 }
 
@@ -4098,7 +4098,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--well);
 }
 
@@ -4155,7 +4155,7 @@
   gap: 0 10px;
   padding: 8px 10px;
   border: 1px solid var(--rim);
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--raised-lo);
 }
 
@@ -4293,30 +4293,64 @@
   }
 }
 
+/* The window is the table's largest glass plate: the same cut corners and brackets, a cyan rule
+   under its head. */
 .screen {
+  --k: 16px;
+  --bd: rgb(79 216 255 / 0.45);
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  border-radius: 18px;
-  background: var(--screen);
-  box-shadow:
-    0 24px 60px rgb(0 0 0 / 0.55),
-    0 0 0 1px rgb(0 0 0 / 0.3);
+  border: 1px solid var(--bd);
+  background:
+    linear-gradient(135deg, transparent 50%, var(--bd) 50% calc(50% + 1.5px), transparent 0) left
+    top / var(--k) var(--k) no-repeat border-box,
+    linear-gradient(135deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) right
+    bottom / var(--k) var(--k) no-repeat border-box,
+    linear-gradient(var(--cy), var(--cy)) right 5px top 5px / 22px 2px no-repeat border-box,
+    linear-gradient(var(--cy), var(--cy)) right 5px top 5px / 2px 22px no-repeat border-box,
+    linear-gradient(var(--cy), var(--cy)) left 5px bottom 5px / 22px 2px no-repeat border-box,
+    linear-gradient(var(--cy), var(--cy)) left 5px bottom 5px / 2px 22px no-repeat border-box,
+    repeating-linear-gradient(0deg, rgb(79 216 255 / 0.025) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, rgb(79 216 255 / 0.025) 0 1px, transparent 1px 32px),
+    var(--screen);
+  clip-path: polygon(
+    var(--k) 0,
+    100% 0,
+    100% calc(100% - var(--k)),
+    calc(100% - var(--k)) 100%,
+    0 100%,
+    0 var(--k)
+  );
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
 }
 
 .screen-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 20px;
-  border-bottom: 1px solid var(--rim);
+  border-bottom: 1px solid rgb(79 216 255 / 0.22);
+}
+
+/* A short lit stretch of the rule, under the title. */
+.screen-head::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 20px;
+  width: 64px;
+  height: 3px;
+  background: var(--cy);
+  box-shadow: 0 0 8px var(--cy);
 }
 
 .screen-head h2 {
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -4355,7 +4389,7 @@
 /* One row on the panel: a dark slab with a hairline rim. */
 .egg-list li {
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: rgb(255 255 255 / 0.04);
 }
 
@@ -4470,7 +4504,7 @@
   padding: 0;
   border: 1px solid var(--rim-strong);
   border-bottom: 0;
-  border-radius: 9px 9px 0 0;
+  border-radius: 3px 3px 0 0;
   background: linear-gradient(var(--raised-hi), var(--raised));
   cursor: grab;
   transition:
@@ -4520,7 +4554,7 @@
   padding: 0 0 0 2px;
   border: 1px solid var(--rim-strong);
   border-left: 0;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 4px 4px 0;
   background: linear-gradient(90deg, var(--raised-lo), var(--raised));
   cursor: pointer;
   transition:
@@ -4553,7 +4587,7 @@
   width: var(--rail-tile);
   height: 100%;
   border: 2px dashed var(--rim-strong);
-  border-radius: 14px;
+  border-radius: 4px;
   background: none;
   color: var(--ink-dim);
   font-family: var(--head);
@@ -4588,7 +4622,7 @@
   /* As tall as its Digimon, up to the window's body. */
   max-height: calc(100% - 26px);
   border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 14px;
+  border-radius: 4px;
   background: rgb(31 43 57);
   box-shadow: 0 16px 36px rgb(0 0 0 / 0.55);
   transform-origin: 0 50%;
@@ -4608,9 +4642,9 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-family: var(--head);
+  font-family: var(--display);
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.1;
   text-overflow: ellipsis;
@@ -5013,7 +5047,7 @@
   width: 36px;
   height: 36px;
   border: 1px solid var(--rim);
-  border-radius: 10px;
+  border-radius: 4px;
   background: rgb(255 255 255 / 0.04);
   font-size: 18px;
   cursor: pointer;
@@ -5247,7 +5281,7 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: #121a24;
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone) 45%, transparent);
 }
@@ -5587,7 +5621,7 @@
   gap: 6px;
   height: 22px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: linear-gradient(var(--gold-hi), var(--gold));
   color: var(--ink-on-gold);
   font-family: var(--head);
@@ -6078,7 +6112,7 @@
   width: 100%;
   padding: 6px 14px 6px 10px;
   border: 1px solid var(--rim);
-  border-radius: 14px;
+  border-radius: 4px;
   background: linear-gradient(
     90deg,
     rgb(0 0 0 / 0.18),
@@ -6115,7 +6149,7 @@ button.evolve[data-ready="true"]:hover {
   width: 72px;
   height: 72px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 4px;
   background:
     radial-gradient(
       ellipse 60% 22% at 50% 86%,
@@ -7266,7 +7300,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--rim);
-  border-radius: 14px;
+  border-radius: 4px;
   background: var(--well);
 }
 
@@ -7279,7 +7313,7 @@ button.evolve[data-ready="true"]:hover {
 
 .screen-block-title {
   margin: 0 auto 0 0;
-  font-family: var(--head);
+  font-family: var(--display);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -7303,7 +7337,7 @@ button.evolve[data-ready="true"]:hover {
   flex: 0 0 min(340px, 100%);
   padding: 10px 14px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--raised-lo);
 }
 
@@ -7316,7 +7350,7 @@ button.evolve[data-ready="true"]:hover {
   place-items: center;
   width: 72px;
   height: 72px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--well);
 }
 
@@ -7390,7 +7424,7 @@ button.evolve[data-ready="true"]:hover {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--rim);
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--raised-lo);
   color: var(--ink);
   text-align: left;
@@ -7462,7 +7496,7 @@ button.evolve[data-ready="true"]:hover {
   align-items: center;
   gap: 1px;
   padding: 1px 7px 1px 3px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--gold);
   color: var(--ink-on-gold);
   font-size: 12px;
@@ -7476,7 +7510,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--rim);
-  border-radius: 14px;
+  border-radius: 4px;
   background: var(--raised-lo);
 }
 
@@ -7511,7 +7545,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 8px 12px;
   padding: 10px 12px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--well);
 }
 
@@ -7684,7 +7718,7 @@ button.evolve[data-ready="true"]:hover {
   width: 100%;
   padding: 16px 6px 10px;
   border: 1px solid var(--rim);
-  border-radius: 14px;
+  border-radius: 4px;
   background: rgb(255 255 255 / 0.03);
   cursor: pointer;
   transition:
@@ -7744,7 +7778,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--rim);
-  border-radius: 16px;
+  border-radius: 4px;
   background: linear-gradient(var(--raised), var(--raised-lo));
 }
 
@@ -7842,7 +7876,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 12px;
   padding: 8px 14px;
   border: 1px solid var(--rim);
-  border-radius: 14px;
+  border-radius: 4px;
   background: rgb(255 255 255 / 0.04);
 }
 
@@ -7868,7 +7902,7 @@ button.evolve[data-ready="true"]:hover {
   isolation: isolate;
   min-height: 230px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 4px;
   box-shadow: 0 6px 14px rgb(0 0 0 / 0.3);
   transition:
     translate 200ms var(--ease-out),
@@ -8072,7 +8106,7 @@ button.evolve[data-ready="true"]:hover {
   inset: 0;
   z-index: 2;
   border: 0;
-  border-radius: 16px;
+  border-radius: 4px;
   background: transparent;
   cursor: pointer;
 }
@@ -8085,7 +8119,7 @@ button.evolve[data-ready="true"]:hover {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 16px;
+  border-radius: 4px;
   box-shadow: inset 0 0 0 2px var(--gold);
   pointer-events: none;
 }
@@ -8132,7 +8166,7 @@ button.evolve[data-ready="true"]:hover {
   margin: 0;
   padding: 8px 14px;
   border: 1px solid rgb(242 194 48 / 0.5);
-  border-radius: 12px;
+  border-radius: 4px;
   background: rgb(242 194 48 / 0.06);
   font-size: 14px;
   font-weight: 600;
@@ -8231,7 +8265,7 @@ button.evolve[data-ready="true"]:hover {
   min-width: 44px;
   padding: 2px 6px;
   border: 1px solid var(--rim);
-  border-radius: 8px;
+  border-radius: 3px;
   background: rgb(0 0 0 / 0.18);
 }
 
@@ -8362,7 +8396,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: rgb(255 255 255 / 0.03);
 }
 
@@ -8466,7 +8500,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 4px;
   padding: 10px 12px;
   border: 1px solid var(--gold);
-  border-radius: 12px;
+  border-radius: 4px;
   background: rgb(242 194 48 / 0.08);
   font-size: 14px;
 }
@@ -8489,7 +8523,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 5px;
   padding: 3px 12px 3px 8px;
   border: 1px solid var(--rim);
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgb(10 16 24 / 0.7);
   font-size: 14px;
   font-weight: 700;
@@ -8593,7 +8627,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 2px;
   padding: 8px 14px;
   border: 1px solid var(--rim);
-  border-radius: 10px;
+  border-radius: 4px;
   background: rgb(255 255 255 / 0.03);
 }
 
@@ -8627,7 +8661,7 @@ button.evolve[data-ready="true"]:hover {
   align-items: center;
   gap: 2px;
   padding: 0 6px 0 2px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgb(0 0 0 / 0.35);
   color: var(--gold-hi);
   font-size: 13px;
@@ -8714,13 +8748,13 @@ button.evolve[data-ready="true"]:hover {
   gap: 8px;
   padding: 16px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--well);
 }
 
 .credits-card h3 {
   margin: 0;
-  font-family: var(--head);
+  font-family: var(--display);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.1;
@@ -8742,7 +8776,7 @@ button.evolve[data-ready="true"]:hover {
   min-height: 170px;
   margin: 0;
   padding: 16px 16px 22px;
-  border-radius: 12px;
+  border-radius: 4px;
   background:
     linear-gradient(rgb(31 43 57 / 0.9), rgb(31 43 57 / 0.2) 45%, transparent),
     var(--ground, none) center 70% / cover;
@@ -8772,6 +8806,10 @@ button.evolve[data-ready="true"]:hover {
 
   .game-chat {
     display: none;
+  }
+
+  .tamer-nick {
+    font-size: 17px;
   }
 }
 
@@ -8807,7 +8845,7 @@ button.evolve[data-ready="true"]:hover {
     align-items: center;
     gap: 10px;
     padding: 4px 48px 4px 6px;
-    border-radius: 12px;
+    border-radius: 4px;
   }
 
   .tamer-panel :is(.plate-head, .plate-id) {
@@ -8876,7 +8914,7 @@ button.evolve[data-ready="true"]:hover {
     order: -1;
     gap: 10px;
     padding: 4px 8px 4px 4px;
-    border-radius: 12px;
+    border-radius: 4px;
   }
 
   .incubator-panel .panel-title {
@@ -8892,7 +8930,7 @@ button.evolve[data-ready="true"]:hover {
     width: 44px;
     height: 44px;
     min-height: 0;
-    border-radius: 10px;
+    border-radius: 4px;
   }
 
   .incubator-slot::before {
@@ -8986,12 +9024,13 @@ button.evolve[data-ready="true"]:hover {
     gap: 4px;
   }
 
+  /* Seven doors in a row: the condensed face keeps every name whole. */
   .menu-button {
+    --k: 7px;
     height: 58px;
     gap: 2px;
-    border-radius: 12px;
-    box-shadow: none;
-    font-size: 11px;
+    font-family: var(--head);
+    font-size: 12px;
     letter-spacing: 0.02em;
   }
 
@@ -9022,7 +9061,9 @@ button.evolve[data-ready="true"]:hover {
   }
 
   .stage-head > .stage-map {
-    font-size: 20px;
+    font-family: var(--head);
+    font-size: 22px;
+    letter-spacing: 0.02em;
   }
 
   .peek {
@@ -9192,9 +9233,10 @@ button.evolve[data-ready="true"]:hover {
   }
 
   .dock-action {
+    --k: 9px;
     justify-content: center;
     height: 44px;
-    font-size: 17px;
+    font-size: 15px;
   }
 
   .dock-action .art-icon {
@@ -9204,7 +9246,7 @@ button.evolve[data-ready="true"]:hover {
 
   .screen {
     margin-bottom: 0;
-    border-radius: 18px 18px 0 0;
+    border-radius: 4px 4px 0 0;
   }
 
   .screen-head {
@@ -9259,7 +9301,7 @@ button.evolve[data-ready="true"]:hover {
     padding: 2px 0 0;
     border: 1px solid var(--rim-strong);
     border-top: 0;
-    border-radius: 0 0 10px 10px;
+    border-radius: 0 0 4px 4px;
     background: linear-gradient(var(--raised-lo), var(--raised));
   }
 
@@ -9283,7 +9325,7 @@ button.evolve[data-ready="true"]:hover {
     left: 0;
     width: auto;
     max-height: min(78%, 580px);
-    border-radius: 18px 18px 0 0;
+    border-radius: 4px 4px 0 0;
     transform-origin: 50% 100%;
     animation-name: float-rise;
   }
@@ -9463,7 +9505,7 @@ button.evolve[data-ready="true"]:hover {
 
 .milestones-tiles li {
   padding: 6px 2px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: rgb(0 0 0 / 0.18);
 }
 
@@ -9484,7 +9526,7 @@ button.evolve[data-ready="true"]:hover {
   position: relative;
   min-height: 300px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 4px;
   background:
     radial-gradient(ellipse 34% 10% at 50% 80%, rgb(255 236 190 / 0.22), transparent 70%),
     linear-gradient(to top, rgb(8 12 18 / 0.9) 6%, rgb(8 12 18 / 0.15) 50%, rgb(8 12 18 / 0.5)),
@@ -9581,9 +9623,9 @@ button.evolve[data-ready="true"]:hover {
 
 .tamer-sheet-name {
   margin: 0;
-  font-family: var(--head);
+  font-family: var(--display);
   font-size: 40px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 0.95;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -9609,7 +9651,7 @@ button.evolve[data-ready="true"]:hover {
   align-self: start;
   padding: 6px 10px;
   border: 1px solid rgb(61 139 253 / 0.35);
-  border-radius: 8px;
+  border-radius: 3px;
   background: rgb(61 139 253 / 0.14);
   font-size: 14px;
   font-weight: 700;
@@ -9642,7 +9684,7 @@ button.evolve[data-ready="true"]:hover {
   min-height: 44px;
   margin: auto 0 0;
   border: 1px solid rgb(242 194 48 / 0.45);
-  border-radius: 12px;
+  border-radius: 4px;
   background: rgb(242 194 48 / 0.08);
   color: var(--gold-hi);
   font-family: var(--head);
@@ -9673,7 +9715,7 @@ button.evolve[data-ready="true"]:hover {
   padding: 0 4px 8px;
   overflow: hidden;
   border: 1px solid var(--rim);
-  border-radius: 14px;
+  border-radius: 4px;
   background: linear-gradient(var(--raised), var(--raised-lo));
   cursor: pointer;
   transition:
@@ -9696,7 +9738,7 @@ button.evolve[data-ready="true"]:hover {
   top: 6px;
   left: 6px;
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--gold);
   color: var(--ink-on-gold);
   font-family: var(--head);
@@ -9768,7 +9810,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 10px;
   padding: 12px 14px;
   border: 1px solid var(--gold);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--raised-lo);
 }
 
@@ -9842,9 +9884,9 @@ button.evolve[data-ready="true"]:hover {
 
 .admin-head h3 {
   margin: 0;
-  font-family: var(--head);
+  font-family: var(--display);
   font-size: 20px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -9867,7 +9909,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 10px;
   padding: 14px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--well);
 }
 
@@ -9953,7 +9995,7 @@ button.evolve[data-ready="true"]:hover {
   min-height: 236px;
   overflow: hidden;
   border: 2px solid var(--rim);
-  border-radius: 14px;
+  border-radius: 4px;
   background:
     linear-gradient(rgb(15 21 30 / 0.05) 20%, rgb(15 21 30 / 0.94) 72%),
     var(--ground, none) center / cover,
@@ -9969,7 +10011,7 @@ button.evolve[data-ready="true"]:hover {
   top: 10px;
   left: 10px;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--gold);
   color: var(--ink-on-gold);
   font-family: var(--head);
@@ -10043,7 +10085,7 @@ button.evolve[data-ready="true"]:hover {
   height: 100%;
   padding: 6px 4px 8px;
   border: 2px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--well);
   color: var(--ink);
   text-align: center;
@@ -10127,7 +10169,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--rim-strong);
-  border-radius: 14px;
+  border-radius: 4px;
   background: var(--raised-lo);
 }
 
@@ -10144,7 +10186,7 @@ button.evolve[data-ready="true"]:hover {
   justify-content: center;
   height: 86px;
   border-bottom: 3px solid var(--affinity, var(--rim));
-  border-radius: 10px;
+  border-radius: 4px;
   background: radial-gradient(60% 50% at 50% 80%, rgb(255 255 255 / 0.1), transparent);
 }
 
@@ -10192,7 +10234,7 @@ button.evolve[data-ready="true"]:hover {
   min-height: 40px;
   padding: 0 12px;
   border: 1px solid var(--rim-strong);
-  border-radius: 10px;
+  border-radius: 4px;
   background: rgb(0 0 0 / 0.25);
   color: var(--ink);
   font-size: 16px;
@@ -10223,7 +10265,7 @@ button.evolve[data-ready="true"]:hover {
 .admin-grades button {
   padding: 4px;
   border: 2px solid transparent;
-  border-radius: 10px;
+  border-radius: 4px;
   background: transparent;
   cursor: pointer;
 }
@@ -10248,7 +10290,7 @@ button.evolve[data-ready="true"]:hover {
   align-items: stretch;
   overflow: hidden;
   border: 1px solid var(--rim-strong);
-  border-radius: 10px;
+  border-radius: 4px;
   background: rgb(0 0 0 / 0.25);
 }
 
@@ -10326,7 +10368,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 4px 10px;
   padding: 10px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--well);
 }
 
@@ -10388,7 +10430,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 6px;
   padding: 8px 6px 10px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--well);
 }
 
@@ -10436,7 +10478,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 8px 12px;
   padding: 10px 14px;
   border: 1px solid var(--gold-deep);
-  border-radius: 12px;
+  border-radius: 4px;
   background: #2a2410;
   box-shadow: 0 -8px 20px rgb(0 0 0 / 0.35);
   font-size: 14px;
@@ -10462,7 +10504,7 @@ button.evolve[data-ready="true"]:hover {
   margin: 0;
   padding: 8px 14px 8px 10px;
   border: 1px solid var(--gold-deep);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--felt-deep);
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
   font-size: 14px;
@@ -10543,7 +10585,7 @@ button.evolve[data-ready="true"]:hover {
   height: 36px;
   padding: 0 6px 0 12px;
   border: 1px solid var(--rim);
-  border-radius: 999px;
+  border-radius: 4px;
   background: transparent;
   color: var(--ink-dim);
   font-family: var(--head);
@@ -10570,7 +10612,7 @@ button.evolve[data-ready="true"]:hover {
 .filter-count {
   min-width: 22px;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgb(255 255 255 / 0.08);
   color: var(--ink);
   font-size: 12px;
@@ -10819,7 +10861,7 @@ button.evolve[data-ready="true"]:hover {
   top: 44%;
   left: 50%;
   padding: 5px 8px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: rgb(8 13 20 / 0.86);
   color: var(--ink);
   font-family: var(--head);
@@ -10873,7 +10915,7 @@ button.evolve[data-ready="true"]:hover {
   min-height: 0;
   padding: 12px;
   border: 1px solid var(--rim);
-  border-radius: 16px;
+  border-radius: 4px;
   background: linear-gradient(var(--raised), var(--raised-lo));
 }
 
@@ -10985,7 +11027,7 @@ button.evolve[data-ready="true"]:hover {
   width: 76px;
   height: 76px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 4px;
   background: radial-gradient(circle at 50% 72%, #fff 15%, color-mix(in oklab, var(--c) 30%, #fff));
 }
 
@@ -11019,7 +11061,7 @@ button.evolve[data-ready="true"]:hover {
   height: 40px;
   padding: 0 12px 0 4px;
   border: 1px solid var(--rim);
-  border-radius: 999px;
+  border-radius: 4px;
   background: rgb(255 255 255 / 0.04);
   cursor: pointer;
 }
@@ -11088,7 +11130,7 @@ button.evolve[data-ready="true"]:hover {
   align-items: end;
   min-height: 200px;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 4px;
   background:
     linear-gradient(90deg, rgb(24 34 46 / 0.15), rgb(24 34 46 / 0.94) 58%),
     var(--ground, none) center / cover,
@@ -11117,9 +11159,9 @@ button.evolve[data-ready="true"]:hover {
 .account-nick {
   margin: 0;
   overflow: hidden;
-  font-family: var(--head);
+  font-family: var(--display);
   font-size: 40px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -11160,7 +11202,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 2px 10px;
   padding: 12px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--well);
 }
 
@@ -11194,7 +11236,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 4px 12px;
   padding: 14px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--well);
 }
 
@@ -11209,7 +11251,7 @@ button.evolve[data-ready="true"]:hover {
 
 .account-card h3 {
   margin: 0;
-  font-family: var(--head);
+  font-family: var(--display);
   font-size: 19px;
   font-weight: 700;
   line-height: 1.1;
@@ -11241,14 +11283,14 @@ button.evolve[data-ready="true"]:hover {
   gap: 6px;
   padding: 14px;
   border: 1px solid var(--rim);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--well);
   scroll-margin-top: 8px;
 }
 
 .portraits-title {
   margin: 0;
-  font-family: var(--head);
+  font-family: var(--display);
   font-size: 19px;
   font-weight: 700;
   line-height: 1.1;
@@ -11374,7 +11416,7 @@ button.evolve[data-ready="true"]:hover {
   width: 100%;
   padding: 14px;
   border-top: 2px solid var(--danger);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--raised-lo);
   box-shadow: inset 0 0 0 1px rgb(255 107 107 / 0.55);
 }
@@ -11457,7 +11499,7 @@ button.evolve[data-ready="true"]:hover {
 
 .privacy-table {
   overflow-x: auto;
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: inset 0 0 0 1px var(--rim);
 }
 
@@ -11487,4 +11529,42 @@ button.evolve[data-ready="true"]:hover {
   margin-top: 16px;
   padding-top: 20px;
   border-top: 1px solid var(--rim);
+}
+
+/* Holo plates inside the windows: every block of a screen keeps its own fill and takes the cut
+   corners of the table's glass. Nothing of theirs reaches past their edges. */
+:is(
+  .screen-block,
+  .map-hub,
+  .map-card,
+  .egg-detail,
+  .dna-convert,
+  .dna-option,
+  .hunt-card,
+  .hunt-side,
+  .hunt-last,
+  .hunt-warning,
+  .credits-card,
+  .credits-parade,
+  .account-hero,
+  .account-card,
+  .account-portraits,
+  .account-confirm,
+  .tamer-booth,
+  .tamer-sheet-active,
+  .admin-box,
+  .admin-map,
+  .admin-editor,
+  .admin-field,
+  .admin-line,
+  .collection-peek,
+  .potion-panel,
+  .potion-auto,
+  .incubator-card,
+  .egg-pick,
+  .notice,
+  .privacy-table
+) {
+  border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
