@@ -594,7 +594,7 @@ export function TeamDock({ state, onOpen }: { state: GameState; onOpen: Open }) 
         <div className="dock-actions">
           <button
             type="button"
-            className="button dock-action"
+            className="button button-primary dock-action"
             disabled={locked}
             title={locked ? texts.ui.huntsScreen.lockedNote : undefined}
             onClick={() => onOpen('team')}

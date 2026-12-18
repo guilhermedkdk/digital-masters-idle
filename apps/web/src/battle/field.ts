@@ -97,9 +97,18 @@ export interface Field {
   floor: number
 }
 
-export function fieldOf(width: number, height: number): Field {
+/**
+ * How much of the stage's foot the team's cards cover, from the layout's `--stage-covered`: the
+ * fight and the boss bars stay above it while the map runs on underneath.
+ */
+export function coveredOf(element: Element): number {
+  return Number.parseFloat(getComputedStyle(element).getPropertyValue('--stage-covered')) || 0
+}
+
+export function fieldOf(width: number, height: number, covered = 0): Field {
+  const shown = height - covered
   const byWidth = Math.min(1, Math.max(SMALLEST_ZOOM, width / FULL_SIZE_WIDE))
-  const byHeight = Math.max(SHORTEST_ZOOM, (height - LABELS_TALL) / FORMATION_TALL)
+  const byHeight = Math.max(SHORTEST_ZOOM, (shown - LABELS_TALL) / FORMATION_TALL)
   // A stage larger than the walk's art was cut for zooms in, so it never shows past the cut.
   const zoom = Math.max(
     Math.min(byWidth, byHeight),
@@ -110,8 +119,8 @@ export function fieldOf(width: number, height: number): Field {
   const size = width < NARROW_STAGE_PX ? 'narrow' : 'wide'
   // Halfway between the head and the bottom edge, as low as leaves the bars clear of the feet.
   const wanted = Math.min(
-    (HEAD_TALL[size] + height) / 2 + FORMATION_LEAN * zoom,
-    height - BARS_TALL[size] - FEET_CLEAR_PX - LOWEST_SPOT * zoom * spread,
+    (HEAD_TALL[size] + shown) / 2 + FORMATION_LEAN * zoom,
+    shown - BARS_TALL[size] - FEET_CLEAR_PX - LOWEST_SPOT * zoom * spread,
   )
   // The walk's art was cut around its own centre: the fight moves only as far as that still
   // covers what the stage shows above and below it.
@@ -130,7 +139,7 @@ export function fieldOf(width: number, height: number): Field {
     spread,
     labelScale,
     plateMin: HEAD_TALL[size] + HEAD_CLEAR_PX + NAME_TALL * labelScale,
-    floor: height - BARS_TALL[size],
+    floor: shown - BARS_TALL[size],
   }
 }
 

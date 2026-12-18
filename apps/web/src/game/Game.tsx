@@ -19,6 +19,7 @@ import { heldUntil, stageScene } from '../battle/show'
 import { walkMsTo } from '../battle/walk'
 import type { HubView } from '../hub/view'
 import { ArtIcon, formatNumber } from '../ui'
+import { HoloBackdrop } from './backdrop'
 import { HuntStatus } from './hunts'
 import { ChatPanel, IncubatorPanel, type PlateOption, TamerPanel, TeamDock } from './panels'
 import { type Open, type ScreenId, Screens } from './screens'
@@ -361,6 +362,7 @@ export function Game(props: {
 
   return (
     <div className={`game ${open ? 'game-open' : ''}`}>
+      <HoloBackdrop />
       <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
       <TamerPanel
         state={state}

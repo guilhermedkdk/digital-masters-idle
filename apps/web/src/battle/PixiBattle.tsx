@@ -22,6 +22,7 @@ import { textures as cache } from '../textures'
 import { BossShow } from './BossShow'
 import {
   alertOver,
+  coveredOf,
   type Field,
   fieldOf,
   plateDrops,
@@ -292,6 +293,8 @@ interface FrameRefs {
   ended: { current: string | null }
   // How far the VS cut has taken the fighters away, from 0 to 1.
   veil: { current: number }
+  // The stage's foot under the team's cards, in stage pixels.
+  covered: number
   callbacks: {
     serverNow: () => number
     onEnd: (key: string) => void
@@ -527,7 +530,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const route = sprites.walks[current.map]
   const pace = { in: walkMsTo(route, current.index), out: walkMsTo(route, current.index + 1) }
   const walk = walkAt({ ...current, ...walkWindow(current, pace.out) }, now, pace)
-  const field = fieldOf(width, height)
+  const field = fieldOf(width, height, refs.covered)
   const { zoom, labelScale } = field
   // The stretches under the team, and the enemies' own stop on theirs: still up the way while
   // the team walks there, left behind once it walks on.
@@ -894,8 +897,13 @@ export const PixiBattle: BattleView = ({
       if (document.visibilityState === 'hidden') app.ticker.stop()
       else app.ticker.start()
     }
-    // resizeTo only follows window resizes; opening a screen shrinks the field without one.
-    const observer = new ResizeObserver(() => appRef.current?.queueResize())
+    // resizeTo only follows window resizes; opening a screen shrinks the field without one. The
+    // covered foot changes only with the layout, so it is read here and not every frame.
+    const covered = { current: coveredOf(element) }
+    const observer = new ResizeObserver(() => {
+      covered.current = coveredOf(element)
+      appRef.current?.queueResize()
+    })
     observer.observe(element)
 
     // The canvas text rasterizes once, so its faces have to be loaded before the texts exist.
@@ -1034,6 +1042,7 @@ export const PixiBattle: BattleView = ({
           leaving,
           ended,
           veil,
+          covered: covered.current,
           callbacks: callbacks.current,
         }),
       )
