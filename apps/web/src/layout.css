@@ -1540,7 +1540,7 @@
   pointer-events: none;
 }
 
-/* The table: on a PC the stage runs on under the team's cards, which lie 70 px over its foot. */
+/* The table: on a PC the stage runs on under the team's cards, which lie 100 px over its foot. */
 @media (min-width: 1081px) {
   .stage {
     --stage-covered: 100px;
@@ -3661,7 +3661,7 @@
   left: 5%;
   z-index: 1;
   padding: 0.35em 0.5em;
-  border-radius: 5px;
+  border-radius: 4px;
   font-size: max(10px, 7.5cqi);
 }
 
@@ -3891,7 +3891,7 @@
 /* The threshold drawn as the HP bar it watches. */
 .threshold-range {
   height: 10px;
-  border-radius: 5px;
+  border-radius: 4px;
   background: linear-gradient(90deg, var(--hp) var(--value), rgb(255 255 255 / 0.1) var(--value));
   appearance: none;
   cursor: pointer;
@@ -4704,9 +4704,8 @@
   padding: 2px 2px 6px;
 }
 
-/* The sheet is the one place the table gives way to the Digital World: a faint grid behind
-   chamfered panels with a cyan rule (DESIGN.md, "Ficha"). Panels group; nothing inside them is
-   boxed again. */
+/* The sheet keeps its own cyan and panel tone: a faint grid behind chamfered panels with a cyan
+   rule (DESIGN.md, "Ficha"). Panels group; nothing inside them is boxed again. */
 .sheet {
   --cy: #5fd0ff;
   --cy-rule: rgb(95 208 255 / 0.4);
@@ -7835,14 +7834,14 @@ button.evolve[data-ready="true"]:hover {
 .size-ruler-track {
   position: relative;
   height: 10px;
-  border-radius: 5px;
+  border-radius: 4px;
   background: rgb(255 255 255 / 0.08);
 }
 
 .size-ruler-band {
   position: absolute;
   inset: 0 calc((1 - var(--to)) * 100%) 0 calc(var(--from) * 100%);
-  border-radius: 5px;
+  border-radius: 4px;
   background: var(--grade);
 }
 
@@ -10451,7 +10450,7 @@ button.evolve[data-ready="true"]:hover {
   left: 6px;
   padding: 3px 6px;
   border: 1px solid var(--gold-deep);
-  border-radius: 5px;
+  border-radius: 4px;
   color: var(--gold-hi);
   font-family: var(--head);
   font-size: 11px;
