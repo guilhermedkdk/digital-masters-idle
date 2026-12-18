@@ -496,7 +496,7 @@ function makePlate(point: HubPoint, icon: Texture) {
       back
         .clear()
         .roundRect(left, -height, width, height, 10)
-        .fill({ color: active ? 0x1d2430 : 0x141c26, alpha: active ? 0.96 : 0.8 })
+        .fill({ color: active ? 0x1d2430 : 0x0a1628, alpha: active ? 0.96 : 0.8 })
         .stroke({
           width: active ? 2 : 1,
           color: active ? GOLD : 0xffffff,

@@ -12,7 +12,7 @@ import { ORDER_MS } from './staging'
 export const TAMER_FACING = 5
 
 const GOLD = 0xffd23f
-const INK = 0x0b1118
+const INK = 0x060d18
 const PAPER = 0xfffdf5
 // The player's name in gold and no bar under it: nobody reads the Tamer as a fourth fighter.
 const NAME_STYLE: TextStyleOptions = {

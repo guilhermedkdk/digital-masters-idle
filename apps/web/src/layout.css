@@ -59,7 +59,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(to top, var(--felt-deep) 0, rgb(24 34 46 / 0.7) 14%, transparent 34%);
+  background: linear-gradient(to top, var(--felt-deep) 0, rgb(9 20 38 / 0.7) 14%, transparent 34%);
 }
 
 @media (max-aspect-ratio: 1 / 1) {
@@ -67,7 +67,7 @@
     background: linear-gradient(
       to top,
       var(--felt-deep) 0,
-      rgb(24 34 46 / 0.75) 20%,
+      rgb(9 20 38 / 0.75) 20%,
       transparent 44%
     );
   }
@@ -150,7 +150,7 @@
   padding: 18px;
   border-top: 2px solid var(--gold);
   border-radius: 4px;
-  background: rgb(35 48 63 / 0.9);
+  background: rgb(14 30 54 / 0.9);
   box-shadow:
     inset 0 0 0 1px var(--rim),
     0 18px 40px rgb(0 0 0 / 0.35);
@@ -353,7 +353,7 @@
    middle, the Tamer, the nickname and the start on the right. */
 .create-entry {
   align-items: stretch;
-  background: radial-gradient(ellipse at 50% 38%, #2c3d50 0%, #23303f 55%, #18222e 100%);
+  background: radial-gradient(ellipse at 50% 38%, #13284a 0%, #0c1a2e 55%, #071121 100%);
 }
 
 .create {
@@ -543,10 +543,10 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    rgb(10 16 24 / 0.7),
-    rgb(10 16 24 / 0.05) 35%,
-    rgb(10 16 24 / 0.1) 60%,
-    rgb(10 16 24 / 0.75)
+    rgb(6 13 24 / 0.7),
+    rgb(6 13 24 / 0.05) 35%,
+    rgb(6 13 24 / 0.1) 60%,
+    rgb(6 13 24 / 0.75)
   );
 }
 
@@ -594,7 +594,7 @@
   gap: 8px;
   padding: 6px 12px;
   border-radius: 4px;
-  background: rgb(10 16 24 / 0.7);
+  background: rgb(6 13 24 / 0.7);
   font-family: var(--head);
   font-size: 18px;
   font-weight: 800;
@@ -1053,7 +1053,7 @@
   border: 2px solid var(--felt-deep);
   border-radius: 50%;
   background:
-    radial-gradient(70% 70% at 50% 40%, transparent 40%, rgb(10 16 24 / 0.75)),
+    radial-gradient(70% 70% at 50% 40%, transparent 40%, rgb(6 13 24 / 0.75)),
     var(--ground, none) center / 260%,
     var(--raised-lo);
 }
@@ -1613,7 +1613,7 @@
 
 .peek-trigger:hover,
 .peek-trigger[aria-expanded="true"] {
-  background: rgb(8 14 22 / 0.42);
+  background: rgb(5 11 21 / 0.42);
 }
 
 .stage-figure {
@@ -1711,7 +1711,7 @@
   padding: 14px 16px 16px;
   border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 4px;
-  background: rgb(31 43 57 / 0.96);
+  background: rgb(12 26 47 / 0.96);
   box-shadow: 0 16px 36px rgb(0 0 0 / 0.45);
   animation: peek-in 160ms var(--ease-out);
 }
@@ -1725,7 +1725,7 @@
   height: 12px;
   border-top: 1px solid rgb(255 255 255 / 0.16);
   border-left: 1px solid rgb(255 255 255 / 0.16);
-  background: rgb(31 43 57);
+  background: rgb(12 26 47);
   rotate: 45deg;
 }
 
@@ -1984,7 +1984,7 @@
   padding: 14px 16px;
   border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 4px;
-  background: rgb(31 43 57 / 0.96);
+  background: rgb(12 26 47 / 0.96);
   box-shadow: 0 16px 36px rgb(0 0 0 / 0.45);
   animation: stage-options-in 160ms var(--ease-out);
 }
@@ -2058,7 +2058,7 @@
   padding: 10px 16px;
   border: 1px solid var(--gold-deep);
   border-radius: 4px;
-  background: rgb(16 23 32 / 0.92);
+  background: rgb(7 16 30 / 0.92);
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
   font-size: 14px;
   font-weight: 600;
@@ -2153,7 +2153,7 @@
   justify-content: space-between;
   gap: 10px 16px;
   padding: 40px var(--space-4) var(--space-4);
-  background: linear-gradient(transparent, rgb(12 18 28 / 0.75));
+  background: linear-gradient(transparent, rgb(6 14 26 / 0.75));
   pointer-events: none;
 }
 
@@ -2311,7 +2311,7 @@
   min-width: 0;
   padding: 6px 8px;
   border-radius: 4px;
-  background: rgb(16 23 32 / 0.84);
+  background: rgb(7 16 30 / 0.84);
   box-shadow: inset 0 0 0 1px var(--rim);
   opacity: 0;
   translate: 0 10px;
@@ -2352,7 +2352,7 @@
   flex: 1;
   overflow: hidden;
   border-radius: 3px;
-  background: #0b1118;
+  background: #060d18;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
 }
 
@@ -2465,7 +2465,7 @@
   min-width: 12px;
   padding: 0 2px;
   border-top-left-radius: 5px;
-  background: #101720;
+  background: #08121f;
   color: var(--ink);
   font-family: var(--head);
   font-size: 11px;
@@ -2518,7 +2518,7 @@
   padding: 3px 10px 2px;
   border: 1px solid var(--side-hi);
   border-radius: 3px;
-  background: rgb(11 17 24 / 0.9);
+  background: rgb(6 13 24 / 0.9);
   box-shadow: 0 6px 12px rgb(0 0 0 / 0.3);
   color: var(--side-hi);
   font-family: var(--head);
@@ -2590,7 +2590,7 @@
 }
 
 .boss-band-team {
-  background: linear-gradient(260deg, #2b4a69, #16283a 72%);
+  background: linear-gradient(260deg, #2b4a69, #0d2140 72%);
 }
 
 /* The outcome's own colours: the team's blue for a victory, the boss's wine for a defeat. */
@@ -2784,7 +2784,7 @@
   letter-spacing: -0.02em;
   line-height: 0.8;
   transform: skewX(-10deg);
-  -webkit-text-stroke: clamp(8px, 1.8cqw, 14px) #0b1118;
+  -webkit-text-stroke: clamp(8px, 1.8cqw, 14px) #060d18;
   paint-order: stroke fill;
   filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.5));
 }
@@ -4624,7 +4624,7 @@
   max-height: calc(100% - 26px);
   border: 1px solid rgb(255 255 255 / 0.16);
   border-radius: 4px;
-  background: rgb(31 43 57);
+  background: rgb(12 26 47);
   box-shadow: 0 16px 36px rgb(0 0 0 / 0.55);
   transform-origin: 0 50%;
   animation: float-in 200ms var(--ease-out);
@@ -4707,7 +4707,7 @@
   --cy: #5fd0ff;
   --cy-rule: rgb(95 208 255 / 0.4);
   --cy-soft: rgb(95 208 255 / 0.14);
-  --panel: #1a2738;
+  --panel: #0e1f3a;
   --cut: 10px;
   position: relative;
   isolation: isolate;
@@ -5285,7 +5285,7 @@
   width: 52px;
   height: 52px;
   border-radius: 4px;
-  background: #121a24;
+  background: #0a1628;
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone) 45%, transparent);
 }
 
@@ -6164,7 +6164,7 @@ button.evolve[data-ready="true"]:hover {
       color-mix(in oklab, var(--c) 45%, transparent),
       transparent 70%
     ),
-    #141c26;
+    #0a1628;
 }
 
 .evolve[data-ready="false"] .evolve-art .sprite {
@@ -6249,14 +6249,14 @@ button.evolve[data-ready="true"]:hover {
   --cy: #5fd0ff;
   --cy-rule: rgb(95 208 255 / 0.4);
   --cy-soft: rgb(95 208 255 / 0.14);
-  --panel: #1a2738;
+  --panel: #0e1f3a;
   --cut: 10px;
   position: absolute;
   inset: 0;
   z-index: 20;
   overflow: hidden;
   border-radius: inherit;
-  background: radial-gradient(ellipse 70% 80% at 50% 62%, #17344d 0%, #0d1825 58%, #070d15 100%);
+  background: radial-gradient(ellipse 70% 80% at 50% 62%, #17344d 0%, #081426 58%, #070d15 100%);
   color: var(--ink);
   animation: evo-in 200ms ease-out;
 }
@@ -7929,10 +7929,10 @@ button.evolve[data-ready="true"]:hover {
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    rgb(10 16 24 / 0.72),
-    rgb(10 16 24 / 0.1) 34%,
+    rgb(6 13 24 / 0.72),
+    rgb(6 13 24 / 0.1) 34%,
     transparent 55%,
-    rgb(10 16 24 / 0.55)
+    rgb(6 13 24 / 0.55)
   );
 }
 
@@ -8070,7 +8070,7 @@ button.evolve[data-ready="true"]:hover {
   gap: 8px;
   height: 40px;
   padding: 0 14px;
-  background: rgb(8 12 18 / 0.78);
+  background: rgb(5 11 21 / 0.78);
   color: #d6dce4;
   font-size: 13px;
   font-weight: 600;
@@ -8527,7 +8527,7 @@ button.evolve[data-ready="true"]:hover {
   padding: 3px 12px 3px 8px;
   border: 1px solid var(--rim);
   border-radius: 4px;
-  background: rgb(10 16 24 / 0.7);
+  background: rgb(6 13 24 / 0.7);
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
@@ -8550,7 +8550,7 @@ button.evolve[data-ready="true"]:hover {
 }
 
 .stage-head .hunt-status .button-danger {
-  background: rgb(10 16 24 / 0.8);
+  background: rgb(6 13 24 / 0.8);
 }
 
 /* The stage's head is one line, so its pills never wrap. */
@@ -8580,7 +8580,7 @@ button.evolve[data-ready="true"]:hover {
 .hunt-status .notice {
   flex-basis: 100%;
   max-width: 440px;
-  background: rgb(29 41 56 / 0.96);
+  background: rgb(12 26 47 / 0.96);
 }
 
 .hunt-status .notice p {
@@ -8781,7 +8781,7 @@ button.evolve[data-ready="true"]:hover {
   padding: 16px 16px 22px;
   border-radius: 4px;
   background:
-    linear-gradient(rgb(31 43 57 / 0.9), rgb(31 43 57 / 0.2) 45%, transparent),
+    linear-gradient(rgb(12 26 47 / 0.9), rgb(12 26 47 / 0.2) 45%, transparent),
     var(--ground, none) center 70% / cover;
   list-style: none;
 }
@@ -8909,7 +8909,7 @@ button.evolve[data-ready="true"]:hover {
     margin-inline: -10px;
     padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--rim);
-    background: rgb(24 34 46 / 0.96);
+    background: rgb(9 20 38 / 0.96);
   }
 
   .incubator-panel {
@@ -9532,7 +9532,7 @@ button.evolve[data-ready="true"]:hover {
   border-radius: 4px;
   background:
     radial-gradient(ellipse 34% 10% at 50% 80%, rgb(255 236 190 / 0.22), transparent 70%),
-    linear-gradient(to top, rgb(8 12 18 / 0.9) 6%, rgb(8 12 18 / 0.15) 50%, rgb(8 12 18 / 0.5)),
+    linear-gradient(to top, rgb(5 11 21 / 0.9) 6%, rgb(5 11 21 / 0.15) 50%, rgb(5 11 21 / 0.5)),
     var(--ground, none) center 65% / cover,
     var(--well);
   box-shadow: inset 0 0 0 1px var(--rim);
@@ -10000,7 +10000,7 @@ button.evolve[data-ready="true"]:hover {
   border: 2px solid var(--rim);
   border-radius: 4px;
   background:
-    linear-gradient(rgb(15 21 30 / 0.05) 20%, rgb(15 21 30 / 0.94) 72%),
+    linear-gradient(rgb(7 15 28 / 0.05) 20%, rgb(7 15 28 / 0.94) 72%),
     var(--ground, none) center / cover,
     var(--raised-lo);
 }
@@ -10679,7 +10679,7 @@ button.evolve[data-ready="true"]:hover {
     150deg,
     color-mix(in oklab, var(--c) 58%, #fff),
     var(--c) 42%,
-    color-mix(in oklab, var(--c) 55%, #0b1118)
+    color-mix(in oklab, var(--c) 55%, #060d18)
   );
   position: relative;
   display: block;
@@ -10733,7 +10733,7 @@ button.evolve[data-ready="true"]:hover {
 .digi-field {
   overflow: hidden;
   background:
-    linear-gradient(to top, rgb(6 10 16 / 0.5), transparent 40%),
+    linear-gradient(to top, rgb(4 9 18 / 0.5), transparent 40%),
     linear-gradient(
       118deg,
       transparent 0 20%,
@@ -10746,7 +10746,7 @@ button.evolve[data-ready="true"]:hover {
       160deg,
       color-mix(in oklab, var(--c) 64%, #fff),
       var(--c) 46%,
-      color-mix(in oklab, var(--c) 50%, #0b1118)
+      color-mix(in oklab, var(--c) 50%, #060d18)
     );
 }
 
@@ -10770,7 +10770,7 @@ button.evolve[data-ready="true"]:hover {
   position: absolute;
   right: 5px;
   bottom: -9px;
-  color: rgb(8 13 20 / 0.28);
+  color: rgb(5 11 21 / 0.28);
   font-family: var(--head);
   font-size: 78px;
   font-weight: 800;
@@ -10833,7 +10833,7 @@ button.evolve[data-ready="true"]:hover {
   height: 30px;
   padding: 0 var(--name-pad);
   overflow: hidden;
-  background: linear-gradient(#1c2836, #121b27);
+  background: linear-gradient(#0e1c31, #0a1628);
   font-family: var(--head);
   /* The name is set as large as its length lets it be on this tile: 0.56em is a letter of the
      condensed caps, 6px the frame around the plate. */
@@ -10865,7 +10865,7 @@ button.evolve[data-ready="true"]:hover {
   left: 50%;
   padding: 5px 8px;
   border-radius: 3px;
-  background: rgb(8 13 20 / 0.86);
+  background: rgb(5 11 21 / 0.86);
   color: var(--ink);
   font-family: var(--head);
   font-size: 12px;
@@ -11135,7 +11135,7 @@ button.evolve[data-ready="true"]:hover {
   overflow: hidden;
   border-radius: 4px;
   background:
-    linear-gradient(90deg, rgb(24 34 46 / 0.15), rgb(24 34 46 / 0.94) 58%),
+    linear-gradient(90deg, rgb(9 20 38 / 0.15), rgb(9 20 38 / 0.94) 58%),
     var(--ground, none) center / cover,
     var(--raised-lo);
 }
@@ -11355,7 +11355,7 @@ button.evolve[data-ready="true"]:hover {
   bottom: 0;
   left: 0;
   padding: 1px 0 4px;
-  background: rgb(10 16 24 / 0.82);
+  background: rgb(6 13 24 / 0.82);
   color: var(--gold-hi);
   font-family: var(--head);
   font-size: 10px;
