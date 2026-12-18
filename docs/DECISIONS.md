@@ -1,5 +1,22 @@
 # Decisões e aprendizados
 
+### 2026-12-18 — Fechar janela sem view transition e o filete por baixo da aba
+
+**Escolha do responsável:** o pé do Campo parado desce para os cantos do palco (botões empilhados
+sobre Editar e Trocar, frase no canto esquerdo quando cabe); a vaga tem o formato da carta e do
+ladrilho; a aba dos botões dourados não pode ter o filete claro por cima.
+**Armadilha:** durante uma view transition o Chrome desenha a página como imagem e ignora os
+cliques até ela acabar. Fechar a janela levava ~300 ms (o grupo da transição dura 250 ms por
+padrão, mais que a animação de 180 ms) e engolia o clique seguinte. Agora a janela ganha
+`.float-closing` (140 ms, `pointer-events: none`) e sai no `animationend`, com um tempo de
+segurança; sem `getAnimations` (jsdom) ou com movimento reduzido ela sai na hora.
+**Armadilha:** borda e sombra interna são pintadas por cima das camadas de fundo, então cruzavam a
+primeira linha da aba (no dourado, uma linha `#fff0b0` sobre a aba escura). O filete virou quatro
+camadas de 1px por baixo da aba, com a borda transparente onde havia borda.
+**Provisório, meu:** `TeamDock`, `TamerPanel`, `ChatPanel`, `HoloBackdrop` e o `StageHub` são
+`memo`, com as opções da placa e as ações estáveis, para o relógio de 1 s do `Game` não refazer a
+mão e a placa a cada segundo. O corte da janela estava ainda no lado antigo; foi virado.
+
 ### 2026-12-18 — Conferência da Holo + Arquivo: fundo parado, mesa e lentidão
 
 **Escolha do responsável:** os fios de dados com pulso do fundo saíram; fica só o chão projetado.
