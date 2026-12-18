@@ -211,8 +211,7 @@
 
 .entry-guest-button {
   min-height: 48px;
-  border-color: var(--rim-strong);
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .entry-dev {
@@ -863,9 +862,11 @@
   min-height: 0;
 }
 
+/* Over the menu below it, which its options menu covers when open. */
 .tamer-panel {
   grid-area: plate;
   position: relative;
+  z-index: 5;
   display: grid;
   gap: 10px;
   padding: 12px;
@@ -4668,14 +4669,16 @@
   flex: none;
   gap: 6px;
   height: 34px;
-  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
   background: color-mix(in srgb, var(--danger) 9%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--danger) 55%, transparent);
   color: color-mix(in srgb, var(--danger) 55%, #fff);
 }
 
 .team-picker-remove:hover:not(:disabled) {
-  border-color: var(--danger);
   background: color-mix(in srgb, var(--danger) 18%, transparent);
+  box-shadow:
+    inset 0 0 0 1.5px var(--danger),
+    inset 0 -3px 0 var(--danger);
   color: #fff;
 }
 
@@ -11388,25 +11391,33 @@ button.evolve[data-ready="true"]:hover {
 }
 
 .button-danger {
-  border-color: rgb(255 107 107 / 0.6);
-  background: transparent;
+  background: rgb(40 8 14 / 0.6);
+  box-shadow: inset 0 0 0 1.5px rgb(255 107 107 / 0.6);
   color: #ff9b9b;
 }
 
 .button-danger:hover:not(:disabled) {
-  border-color: var(--danger);
-  background: rgb(255 107 107 / 0.12);
+  background: rgb(255 107 107 / 0.14);
+  box-shadow:
+    inset 0 0 0 1.5px var(--danger),
+    inset 0 -3px 0 var(--danger);
+  color: #ffc2c2;
 }
 
 .button-danger-solid {
-  border-color: #b33a3a;
-  background: #d94c4c;
+  background: linear-gradient(180deg, #e25d5d, #c23e3e);
+  box-shadow:
+    inset 0 0 0 1.5px #ff9b9b,
+    inset 0 -3px 0 rgb(90 10 10 / 0.45);
   color: #fff;
 }
 
 .button-danger-solid:hover:not(:disabled) {
-  border-color: #b33a3a;
-  background: #e25d5d;
+  background: linear-gradient(180deg, #ef7272, #d94c4c);
+  box-shadow:
+    inset 0 0 0 1.5px #ffc2c2,
+    inset 0 -3px 0 rgb(90 10 10 / 0.45);
+  color: #fff;
 }
 
 .account-confirm {
