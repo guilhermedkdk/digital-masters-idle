@@ -6,11 +6,13 @@
 0.52. Só a marca muda: o logo troca "Digimon" por "Digital", e os Digimon seguem com os seus nomes. A
 sigla continua DMI, então `@dmi/*`, o banco `dmi` e as chaves `dmi.*` ficam como estão. Isso resolve
 a parte do nome na decisão de 2026-12-01 sobre o projeto de fã.
-**Armadilha:** o logo também está pintado nas duas artes do login, e não há arte refeita. O logo novo
-foi assentado sobre o antigo, com um halo azul-escuro que apaga a borda velha, e o resultado virou a
-matéria-prima em `assets/marca/login-pc.png` e `login-mobile.png`. Rodar `pnpm assets` com os PNGs
-antigos em `assets/marca/` traz o logo velho de volta.
-**Onde:** `assets/marca/`, `apps/web/public/brand/`, `texts.gameTitle`.
+**Armadilha:** o logo também está pintado nas duas artes do login. As artes foram refeitas com o
+nome novo e estão em `assets/marca/`; as antigas, com o logo velho, ficaram em `assets/marca/antigo/`.
+Rodar `pnpm assets` com as artes antigas em `assets/marca/` traz o logo velho de volta.
+O nome curto também mudou: o repositório no GitHub, o pacote raiz e o projeto do compose de
+desenvolvimento viraram `digital-masters-idle`. O compose de desenvolvimento abre um volume novo do
+Postgres, então o banco local começa vazio. A produção usa `name: dmi` e não muda.
+**Onde:** `assets/marca/`, `apps/web/public/brand/`, `texts.gameTitle`, `docker-compose.yml`.
 
 ### 2026-12-17 — A Jogress se lê no trilho, e o losango volta quadrado
 

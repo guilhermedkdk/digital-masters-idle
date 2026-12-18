@@ -1,4 +1,4 @@
-# digimon-masters-idle
+# digital-masters-idle
 
 Digital Masters Idle (DMI): jogo idle de navegador no mundo de Digimon, projeto de fã, para PC e
 celular e leve em memória. Uma equipe de até três Digimon farma sozinha, online ou offline; as vitórias

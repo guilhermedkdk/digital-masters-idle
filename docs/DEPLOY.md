@@ -88,7 +88,7 @@ o Client Secret.
 ## 5. Primeira subida
 
 ```bash
-git clone https://github.com/guilhermedkdk/digimon-masters-idle.git ~/dmi
+git clone https://github.com/guilhermedkdk/digital-masters-idle.git ~/dmi
 cd ~/dmi
 cp deploy/.env.example deploy/.env
 chmod 600 deploy/.env
