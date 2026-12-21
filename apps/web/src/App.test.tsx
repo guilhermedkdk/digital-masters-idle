@@ -328,7 +328,7 @@ test('over the field the map shows only its name, its earnings and the boss, eac
   render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
   const stage = await screen.findByRole('region', { name: texts.maps.forest ?? '' })
   // No level or status badges.
-  expect(within(stage).queryByText('Nv. 1–5')).toBeNull()
+  expect(within(stage).queryByText('Lv. 1–5')).toBeNull()
   expect(within(stage).queryByText(texts.ui.battle.farming)).toBeNull()
 
   const earnings = within(stage).getByRole('button', { name: texts.ui.mapEarnings.open })
@@ -813,7 +813,7 @@ test("the Digimon sheet reads its basic and its skill, by name, with the skill's
   render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
   await openSheet()
   const skill = screen.getByRole('region', { name: texts.ui.sheet.skill })
-  expect(within(skill).getByRole('heading').textContent).toContain('Pepper Breath')
+  expect(within(skill).getByRole('heading').textContent).toContain('Sopro de Fogo')
   expect(within(skill).getByRole('listitem').textContent).toMatch(/^Dano de \d+% do SKI/)
   expect(screen.getByRole('region', { name: texts.ui.sheet.basic }).textContent).toContain(
     'A cada 2 s',
@@ -836,7 +836,7 @@ test('the sheet leads each move with its number and leaves the boss marks out', 
   expect(within(sheet).getByText('100% ATK')).toBeDefined()
   expect(within(sheet).getByText('250% SKI')).toBeDefined()
   const trait = within(sheet).getByRole('region', { name: texts.ui.sheet.trait })
-  expect(within(trait).getByRole('heading').textContent).toContain('Fighting Spirit')
+  expect(within(trait).getByRole('heading').textContent).toContain('Espírito de Luta')
   expect(within(trait).getByText('+10%')).toBeDefined()
   expect(within(sheet).queryByText('Só contra chefe')).toBeNull()
   expect(within(sheet).queryByText('Barra cheia')).toBeNull()
@@ -884,7 +884,7 @@ test('the maps screen lists the mountain and the glacier with their bosses', asy
   expect(boss('mountain')).toBe(fill(texts.ui.mapsScreen.boss, { species: '2× Dracomon' }))
   expect(boss('glacier')).toBe(fill(texts.ui.mapsScreen.boss, { species: 'Icemon + Garurumon' }))
   // PVE20: the glacier's enemies come at levels 20 to 25.
-  expect(document.querySelector('[data-map="glacier"]')?.textContent).toContain('Nv. 20–25')
+  expect(document.querySelector('[data-map="glacier"]')?.textContent).toContain('Lv. 20–25')
 })
 
 test('an open map card takes the team there, and a locked one says when it opens', async () => {

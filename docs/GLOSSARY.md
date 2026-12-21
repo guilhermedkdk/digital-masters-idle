@@ -1,9 +1,10 @@
 # Glossário
 
 Digital Masters Idle: idle de navegador no mundo de Digimon. O jogador monta uma equipe de até três
-Digimon que farma sozinha nos mapas, junta DNA e bits para converter em ovos e faz os Digimon evoluírem
-e se fundirem. Os termos estão em português, como aparecem na interface; o nome entre crases é o usado no
-código.
+Digimon que luta sozinha no Digimundo, junta DNA e bits para converter em ovos e faz os Digimon
+digievoluírem e se fundirem em Jogress. Os termos estão em português, como aparecem na interface; o
+nome entre crases é o usado no código, que não muda com a tela. O glossário aprovado da
+[Localização](game-design/DMI_Localizacao.md) (§1) vence este quando os dois divergem.
 
 ## Jogador
 
@@ -46,8 +47,8 @@ _Evite_: Tamer equipado, Tamer principal
 
 **Passiva** (`passive`):
 O efeito único e fixo de um Tamer, que não cresce com o nível dele. A de uma forma de Digimon é a
-passiva da forma.
-_Evite_: bônus, perk, habilidade
+habilidade passiva.
+_Evite_: bônus, perk, habilidade (é da forma)
 
 **Grupo inicial** (`StarterGroup`):
 Um ou dois Digimon com os seus Tamers associados, entre os quais uma conta nova escolhe.
@@ -68,20 +69,19 @@ _Evite_: passe, battle pass, caminho
 ## Digimon
 
 **Espécie** (`Species`):
-Um Digimon como o jogo o define, como Agumon ou Greymon: estágio, afinidade, ficha e evoluções. É o
+Um Digimon como o jogo o define, como Agumon ou Greymon: estágio, afinidade, ficha e digievoluções. É o
 molde, não algo que alguém possui.
 _Evite_: forma (o game design usa com o mesmo sentido), raça, tipo
 
 **Ficha** (`sheet`):
 A parte da espécie que o combate usa: distribuição dos atributos, intervalo do básico, energia por
-básico, skill e passiva da forma.
+básico, habilidade e habilidade passiva.
 _Evite_: stats, card
 
-**Passiva da forma** (`trait`):
-O efeito sempre ativo de uma espécie, num campo próprio, separado da skill: vale no farm e contra
-chefe, e também no inimigo da mesma forma. Por ora só os oito Rookie iniciais têm. O GDD chama de
-passiva.
-_Evite_: talento, traço, habilidade passiva, passiva do Tamer
+**Habilidade passiva** (`trait`):
+O efeito sempre ativo de uma espécie, num campo próprio, separado da habilidade: vale no Digimundo,
+contra chefe e no Altar, e também no inimigo da mesma forma. Cada forma tem a sua, com nome próprio.
+_Evite_: passiva da forma, talento, traço, passiva (é a do Tamer)
 
 **Digimon** (`Digimon`):
 Uma cópia de uma espécie que pertence a uma conta, com nível, experiência e tamanho próprios.
@@ -93,7 +93,7 @@ efeito no poder e sem virar nível (XP5).
 _Evite_: excedente, overflow, XP extra
 
 **Linha** (`Line`):
-A família de evolução que começa num Rookie e leva o nome dele. Ovos e DNA são de uma linha.
+A família de digievolução que começa num Rookie e leva o nome dele. Ovos e DNA são de uma linha.
 _Evite_: árvore, cadeia, linhagem (o GDD usa as duas), família (no GDD, família é a da energia)
 
 **Estágio** (`Stage`):
@@ -102,7 +102,7 @@ _Evite_: nível (é outro), forma, tier
 
 **Classificação** (`Classification`):
 O elemento e a subespécie de uma espécie, à parte da afinidade. Diz o que ela é e pode mudar na
-evolução; não muda combate, ficha nem economia.
+digievolução; não muda combate, ficha nem economia.
 _Evite_: tipo, categoria, classe
 
 **Elemento** (`Element`):
@@ -133,7 +133,7 @@ A marca que protege um Digimon ou um ovo de ser descartado.
 _Evite_: fixado, travado
 
 **Equipe** (`Team`):
-Até três Digimon, em slots, que lutam e ganham experiência. Cada forma entra até o seu limite na
+Até três Digimon, em posições, que lutam e ganham experiência. Cada forma entra até o seu limite na
 equipe.
 _Evite_: formação, party, time
 
@@ -142,13 +142,13 @@ Quantos Digimon da mesma espécie a equipe leva: um, menos o Dracomon, que vai a
 _Evite_: cota, máximo por time
 
 **Equipe salva** (`Preset`):
-Uma equipe guardada com a ordem de skills, o Tamer e a poção automática, para pôr em jogo de uma vez.
+Uma equipe guardada com a ordem de habilidades, o Tamer e a poção automática, para pôr em jogo de uma vez.
 O GDD a chama de preset.
 _Evite_: loadout, deck
 
-**Slot** (`slot`):
-Uma das três posições da equipe. O slot 1 é a linha de frente.
-_Evite_: posição, vaga
+**Posição** (`slot`):
+Um dos três lugares da equipe. A posição 1 é a linha de frente.
+_Evite_: slot, vaga
 
 ## Atributos
 
@@ -157,7 +157,7 @@ HP, ATK, SKI ou DEF (no código, `hp`, `atk`, `ski` e `def`).
 _Evite_: característica, status, e nunca para Vaccine, Data ou Virus (isso é afinidade)
 
 **SKI**:
-A potência das skills, o atributo que escala todos os efeitos delas.
+O poder de habilidade, o atributo que escala todos os efeitos delas.
 _Evite_: SKP, spAtk, magia
 
 **Afinidade** (`Affinity`):
@@ -175,6 +175,10 @@ _Evite_: final, total, modificado
 **Orçamento** (`Budget`):
 O total de pontos de atributo de um Digimon, repartido pela distribuição da ficha.
 _Evite_: pool, total de stats
+
+**Nível** (`level`):
+O de um Digimon, de 1 a 100, que cresce com a experiência. Na tela, abreviado como Lv.
+_Evite_: Nv, level, aprimoramento (é do ovo)
 
 **Tamanho** (`size`):
 De 80 a 180, sorteado na eclosão e fixo depois. Multiplica os quatro atributos e a escala do sprite.
@@ -241,22 +245,23 @@ O tempo de um ovo na incubadora. Termina na eclosão, com o sorteio do tamanho e
 Digimon.
 _Evite_: chocagem
 
-## Evolução e fusão
+## Digievolução e Jogress
 
-**Evolução** (`evolve`):
-A troca permanente da espécie de um Digimon pela seguinte da linha, mantendo nível e tamanho.
-_Evite_: digievolução, digivolve, upgrade
+**Digievolução** (`evolve`):
+A troca permanente da espécie de um Digimon pela seguinte da linha, mantendo nível e tamanho. O
+verbo é digievoluir.
+_Evite_: evolução, evoluir, digivolve, upgrade
 
 **Chip evolutivo** (`chip`):
-O item exigido e gasto numa evolução, por enquanto um só para todas.
+O item exigido e gasto numa digievolução, por enquanto um só para todas.
 _Evite_: evoluter, cartão, chip de elemento
 
-**Fusão** (`fuse`):
-Dois Digimon Champion de uma receita viram um Ultimate.
-_Evite_: jogress, DNA, DigiXros (a de três ou mais Digimon)
+**Jogress** (`fuse`):
+Dois Digimon Champion de uma receita viram um Ultimate. O verbo é fundir.
+_Evite_: fusão, DNA, DigiXros (a de três ou mais Digimon)
 
 **Receita** (`FusionRecipe`):
-Os dois Champions de uma fusão e o Ultimate que ela dá.
+Os dois Champions de uma Jogress e o Ultimate que ela dá.
 _Evite_: fórmula, combinação
 
 ## Mundo e combate
@@ -270,12 +275,9 @@ O lugar sem combate de uma área, onde a equipe se cura.
 _Evite_: cidade, base, área inicial
 
 **Mapa** (`MapDef`):
-Um lugar de uma área onde a equipe farma, com os seus inimigos e o seu chefe. A Hunt não é mapa.
-_Evite_: fase, zona, bioma (é o cenário)
-
-**Mapa de Farm**:
-O nome do GDD para o mapa (TERM1): rende experiência, bits e DNA, e o chefe dele rende tickets.
-_Evite_: mapa convencional, mapa de DNA, mapa de recursos
+Um lugar de uma área no Digimundo, com os seus inimigos e o seu chefe: rende experiência, bits e
+DNA, e o chefe dele rende tickets. O Altar não é mapa.
+_Evite_: mapa de Farm, mapa convencional, fase, zona, bioma (é o cenário)
 
 **Montanha** (`mountain`):
 O Mapa 2, de Gotsumon, Hawkmon e Monodramon, com o chefe de dois Dracomon.
@@ -285,26 +287,28 @@ _Evite_: Vento (o mapa provisório que ela substituiu), mapa montanhoso
 O Mapa 3, de Gomamon, Gaomon e Gabumon Black, com o chefe Icemon e Garurumon.
 _Evite_: Terra (o mapa provisório que ela substituiu), mapa glacial
 
-**Hunt** (`HuntDef`; a sequência em curso, `Hunt`):
-O desafio de entrada por ticket: uma batalha com skills contra uma dupla fixa, repetida até a meta de
-vitórias, o último ticket, a derrota ou a desistência. Cada vitória rende chips e talvez uma proteção.
-_Evite_: desafio, dungeon, raid, caverna, mapa de recursos
+**Altar** (`HuntDef`; a sequência em curso, `Hunt`):
+O desafio de entrada por ticket: uma batalha com habilidades contra uma dupla fixa, repetida até a
+meta de vitórias, o último ticket, a derrota ou a desistência. Cada vitória rende chips e talvez uma
+proteção. É masculino: o Altar, os Altares.
+_Evite_: Hunt (o nome no código), desafio, dungeon, raid, caverna, mapa de recursos
 
 **Ticket** (`ticket`):
-O item da conta que paga a Hunt: sai da vitória sobre um chefe de Farm, e cada vitória na Hunt gasta
-um. Derrota e desistência não gastam.
+O item da conta que paga o Altar: sai da vitória sobre um chefe do Digimundo, e cada vitória no Altar
+gasta um. Derrota e desistência não gastam.
 _Evite_: chave, passe, entrada
 
-**Farm** (`Farm`):
-A equipe lutando sem parar num mapa, com o jogador presente ou não. A Hunt não é farm.
-_Evite_: expedição, caça, grind
+**Digimundo** (`Farm`):
+Os mapas e a equipe lutando sem parar neles, com o jogador presente ou não. O Hub e o Altar não são
+Digimundo.
+_Evite_: farm, farmar (o nome no código), expedição, caça, grind
 
-**Farm offline** (`offline`):
-O farm de quando o jogador não está: rende metade, não tem chefe e gasta a cota offline.
-_Evite_: AFK, idle (é o gênero)
+**Progressão offline** (`offline`):
+O Digimundo de quando o jogador não está: rende metade, não tem chefe e gasta a cota offline.
+_Evite_: farm offline, AFK, idle (é o gênero)
 
 **Cota offline** (`OFFLINE_QUOTA_MS`):
-As horas de farm offline que uma conta tem por dia do servidor.
+As horas de progressão offline que uma conta tem por dia do servidor.
 _Evite_: limite offline, energia, stamina
 
 **Batalha** (`Battle`):
@@ -314,26 +318,26 @@ _Evite_: luta, combate (é o sistema), round
 **Reviver**:
 Voltar com o HP cheio depois de uma batalha em que caiu e que a equipe não perdeu. A queda da equipe
 inteira num encontro comum não revive ninguém: a manda ao Hub. Contra um chefe, a equipe inteira
-revive e fica no mapa. Na Hunt, quem cai fica fora até o fim da sequência.
+revive e fica no mapa. No Altar, quem cai fica fora até o fim da sequência.
 _Evite_: ressuscitar, renascer (é a Eclosão)
 
 **Chefe** (`Boss`):
-O encontro de um mapa de Farm que aparece a cada 10 minutos de farm online no mapa, numa batalha com
-skills. A dupla da Hunt não é chefe: não tem relógio nem as recompensas dele.
-_Evite_: boss (o GDD diz "boss de Farm"), chefão
+O encontro de um mapa que pode aparecer a cada 10 minutos online no Digimundo, numa batalha com
+habilidades. A dupla do Altar não é chefe: não tem relógio nem as recompensas dele.
+_Evite_: boss, chefão
 
 **Chefe evoluído**:
-Chefe de Farm com integrante Champion ou acima. Rende DNA e ovo da linha do Rookie de origem.
+Chefe do Digimundo com integrante Champion ou acima. Rende DNA e ovo da linha do Rookie de origem.
 _Evite_: boss evoluído, chefe Champion
 
 **Acerto** (`Settlement`):
-O cálculo, feito pelo servidor, de tudo o que o farm rendeu desde o último acerto.
+O cálculo, feito pelo servidor, de tudo o que o Digimundo rendeu desde o último acerto.
 _Evite_: coleta, claim, sincronização, tick
 
 **Rendimento do mapa** (`MapEarnings`):
-O que o farm rendeu no mapa atual desde que a equipe chegou nele: vitórias, bits, DNA, tickets e
+O que o Digimundo rendeu no mapa atual desde que a equipe chegou nele: vitórias, bits, DNA, tickets e
 ovos. Ir ao Hub e voltar ao mesmo mapa continua somando; trocar de mapa zera.
-_Evite_: sessão, registro do farm, saldo
+_Evite_: sessão, registro do Digimundo, saldo
 
 **Caminho do mapa** (`MapWalk`):
 O que a equipe percorre entre batalhas num mapa: os trechos dele, um depois do outro e de novo do
@@ -357,18 +361,18 @@ _Evite_: simulação (essa é a do servidor), animação de combate
 A ação automática que cada Digimon repete no intervalo da sua ficha.
 _Evite_: auto-ataque, golpe normal
 
-**Skill** (`Skill`):
+**Habilidade** (`Skill`):
 A ação especial de uma espécie: um efeito no Rookie, um ou mais a partir de Champion. Só nas
-batalhas de chefe; o farm comum usa só básicos.
-_Evite_: habilidade, golpe, técnica
+batalhas de chefe e no Altar; o Digimundo comum usa só básicos. Na ficha, Habilidade Ativa.
+_Evite_: skill (o nome no código), golpe, técnica
 
 **Efeito** (`Effect`):
-O que uma skill faz, numa de sete categorias: dano, cura, escudo, buff, debuff, controle ou DoT.
+O que uma habilidade faz, numa de sete categorias: dano, cura, escudo, buff, debuff, controle ou DoT.
 _Evite_: status, condição
 
 **Cura contínua** (`hot`):
 A cura que um efeito dá em ticks depois da aplicação, sempre no mesmo aliado, escolhido na
-aplicação. A Terrier Tornado, a Dumdum Uppercut e a Golden Triangle têm. O GDD chama de HoT.
+aplicação. O Tornado Terrier, o Gancho Dumdum e o Triângulo Dourado têm. HoT em inglês.
 _Evite_: regeneração, cura ao longo do tempo
 
 **Seletor** (`target`):
@@ -377,63 +381,73 @@ o menor EHP, o inimigo em cast, o de básicos mais frequentes, ou, entre aliados
 os outros, o executor, o de menor % de HP e o de menos pontos de HP.
 _Evite_: mira, foco
 
-**Golpes** (`hits`):
-Vários impactos de um mesmo dano no instante de aplicação, num alvo fixo ou sorteado a cada um. O GDD
-chama de multihit.
-_Evite_: combo, hit múltiplo
+**Impactos** (`hits`):
+Vários impactos de um mesmo dano no instante de aplicação, num alvo fixo ou sorteado a cada um.
+Multihit em inglês.
+_Evite_: combo, hit múltiplo, multihit
 
 **Barragem** (`barrage`):
-Golpes sorteados entre todos os lutadores vivos dos dois lados: o inimigo leva dano e o aliado ganha
-escudo, os dois crescendo a cada repetição. Só a Silphymon tem.
+Impactos sorteados entre todos os lutadores vivos dos dois lados: o inimigo leva dano e o aliado
+ganha Escudo, os dois crescendo a cada repetição. Só a Silphymon tem.
 _Evite_: chuva, rajada
 
 **Penetração** (`penetration`):
-A parte da DEF do alvo que um dano ignora. Não é debuff e não vale para outros golpes.
+A parte da DEF do alvo que um dano ignora. Não é debuff e não vale para outros impactos. Na tela,
+DEF Pen.
 _Evite_: perfuração, armor pen
 
-**Provocar** (`taunt`):
-Puxar os básicos dos inimigos para o executor por um tempo fixo. Não muda o alvo das skills.
-_Evite_: taunt, aggro, redirecionar (é outra categoria do GDD, que nenhuma skill usa)
+**Provocação** (`taunt`):
+O efeito que puxa os básicos dos inimigos para o executor por um tempo fixo. Não muda o alvo das
+habilidades. O verbo é provocar.
+_Evite_: taunt, aggro, redirecionamento (é outra categoria do GD, que nenhuma habilidade usa)
 
 **Marca** (`mark`):
-O alvo para onde vão os básicos da Mephistomon enquanto o DoT dela roda nele.
+O alvo para onde vão os básicos da Mephistomon enquanto o Dano Contínuo dela roda nele.
 _Evite_: foco, alvo fixo
 
 **Fragmentação** (`fragmentation`):
 O corte do HP máximo de quem sobrevive a um dano, até o fim da batalha. A cumulativa soma até um teto.
 _Evite_: redução de vida, HP máximo baixo
 
-**Veneno** (`poison`):
-A categoria de DoT que algumas passivas procuram, como a Parasitic Vines. Poison Ivy, Needle Spray
-e Temptation são Veneno; os outros DoT não. O GDD chama de Poison.
-_Evite_: toxina, DoT (é qualquer dano por tempo)
+**Envenenamento** (`poison`):
+A categoria de Dano Contínuo que algumas habilidades passivas procuram, como as Vinhas Parasitas. A
+Hera Venenosa, a Chuva de Espinhos e a Tentação aplicam Envenenamento; os outros Danos Contínuos não.
+Poison em inglês.
+_Evite_: veneno, toxina, Dano Contínuo (é qualquer dano por tempo)
 
 **Sangramento** (`bleed`):
-O efeito que fere o inimigo depois de cada básico que ele completa. O GDD chama de Bleed.
-_Evite_: hemorragia, DoT (esse é por tempo)
+O efeito que fere o inimigo depois de cada básico que ele completa. Bleed em inglês.
+_Evite_: hemorragia, Dano Contínuo (esse é por tempo)
 
 **Purificação** (`cleanse`):
-Tirar os debuffs de uma propriedade dos aliados com menos HP; sem nada para tirar, a skill aplica o
-efeito alternativo da ficha. O GDD chama de Cleanse.
-_Evite_: limpeza, dispel
+Tirar os debuffs de uma propriedade dos aliados com menos HP; sem nada para tirar, a habilidade
+aplica o efeito alternativo da ficha. Cleanse em inglês.
+_Evite_: limpeza, dispel, dissipação (é outro termo do GD)
 
 **Imunidade** (`immunity`):
 O efeito que impede debuffs novos de uma propriedade no aliado. Os que já estão ficam.
 _Evite_: resistência (é a de dano direto), escudo
 
 **Resistência a dano direto** (`directResistance`):
-O corte no dano de básicos e skills que um Digimon recebe, antes do escudo. Não vale para o DoT.
+O corte no dano de básicos e habilidades que um Digimon recebe, antes do Escudo. Não vale para o Dano
+Contínuo. Na tela, Direct DMG Res.
 _Evite_: defesa, redução de dano (é a passiva do Henry)
 
-**Retaliação** (`retaliation`):
-A parte do HP que o executor perde para básicos e skills, guardada e somada ao dano da próxima skill
-dele.
-_Evite_: revide, espinhos, contra-ataque (é o da Etemon)
+**Reserva de Dano** (`retaliation`):
+A parte do HP que o executor perde para básicos e habilidades, guardada e somada ao dano da próxima
+habilidade dele. Damage Storage em inglês.
+_Evite_: retaliação (é o Recoil do GD), revide, espinhos, contra-ataque (é o da Etemon)
 
 **Contra-ataque** (`counter`):
 O golpe da Etemon depois de cada três básicos recebidos: parte de um básico dela no primeiro inimigo
-vivo, com um intervalo mínimo. Não é básico nem skill.
-_Evite_: revide, retaliação (é a que soma na skill), espinhos
+vivo, com um intervalo mínimo. Não é básico nem habilidade.
+_Evite_: revide, retaliação (é o Recoil do GD), espinhos
+
+**Modificador**:
+Um buff ou debuff de propriedade, mostrado como no GD: ATK Up, DEF Down, SKI Up e Direct DMG Res;
+Aceleração e Lentidão na frequência dos básicos, Supressão Energética na energia gerada e Anticura na
+cura recebida.
+_Evite_: ATK↑, DEF−, aumento de ATK, redução de DEF
 
 **Carga** (`grudge`):
 O que três básicos recebidos guardam no Goblimon e no Ogremon: o próximo básico deles sai mais
@@ -443,12 +457,15 @@ _Evite_: acúmulo, stack, fúria
 **Vínculo Dracônico** (`bond`):
 Com o par vivo na equipe, cada um leva menos dano dos básicos inimigos: Coredramon Azul com
 Coredramon Verde e Wingdramon com Groundramon.
-_Evite_: sinergia (é o bônus do Dracomon com outro Dracomon), link
+Coredramon Azul e Verde têm o Vínculo Dracônico II; Wingdramon e Groundramon, o III; o I é o do
+Dracomon com outro Dracomon.
+_Evite_: sinergia, link
 
 **EHP** (`effectiveHp`):
 O dano bruto que um executor precisa para derrubar um alvo: HP e escudo restantes, divididos pelo que
 DEF, afinidade e modificadores deixam passar.
-_Evite_: vida efetiva, HP real
+Na tela, vida efetiva.
+_Evite_: HP real
 
 **ELN** (`eln`, `Scaled`):
 Como o SKI escala um efeito limitado (duração ou intensidade de buff, debuff, controle e DoT): o
@@ -457,19 +474,19 @@ suave abaixo do dobro. Dano, cura e escudo não usam ELN: são lineares no SKI.
 _Evite_: curva, hipérbole
 
 **Barra de energia** (`energy`):
-A barra da equipe que enche com os básicos e, cheia, dispara a sequência de skills.
+A barra da equipe que enche com os básicos e, cheia, dispara a sequência de habilidades.
 _Evite_: mana, fúria, gauge
 
-**Sequência de skills** (`skillSequence`):
-As skills da equipe, uma depois da outra, na ordem de skills, quando a barra enche.
-_Evite_: combo, rotação
+**Sequência de habilidades** (`skillSequence`):
+As habilidades da equipe, uma depois da outra, na ordem de habilidades, quando a barra enche.
+_Evite_: sequência de skills, combo, rotação
 
-**Ordem de skills** (`skillOrder`):
-A ordem em que as skills da equipe saem, outra permutação dos mesmos Digimon, independente dos slots.
+**Ordem de habilidades** (`skillOrder`):
+A ordem em que as habilidades da equipe saem, outra permutação dos mesmos Digimon, independente dos slots.
 _Evite_: ordem de ataque, prioridade
 
 **Poção** (`potion`):
-O item que cura um Digimon entre as batalhas do farm: pequena, média, grande, superior ou suprema.
+O item que cura um Digimon entre as batalhas do Digimundo: pequena, média, grande, superior ou suprema.
 _Evite_: cura, recover
 
 **Poção automática** (`autoPotion`):
@@ -481,18 +498,18 @@ A moeda do jogo.
 _Evite_: ouro, gold, moeda
 
 **Drop** (`Drop`):
-O que pode cair numa vitória: DNA nos mapas de Farm, ovo e ticket do chefe de Farm (o ovo vai para a
-fila de resgate), e chip ou proteção na Hunt.
+O que pode cair numa vitória: DNA nos mapas do Digimundo, ovo e ticket do chefe do Digimundo (o ovo
+vai para a fila de resgate), e chip ou proteção no Altar.
 _Evite_: loot, recompensa
 
 ## Alfa 2
 
-**Mercado** (`Market`):
+**Marketplace** (`Market`):
 O único lugar onde jogadores trocam coisas entre si, sempre por bits.
-_Evite_: leilão, loja (a do Hub vende do jogo), troca direta
+_Evite_: mercado, leilão, loja (a do Hub vende do jogo), troca direta
 
 **Anúncio** (`Listing`):
-Uma oferta no mercado, com preço e prazo.
+Uma oferta no Marketplace, com preço e prazo.
 _Evite_: postagem, item à venda
 
 **Guilda** (`Guild`):

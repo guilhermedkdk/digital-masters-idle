@@ -3,10 +3,8 @@ import {
   type AllyTarget,
   type Effect,
   type EnemyTarget,
-  eln,
   linearIntensity,
   type Magnitude,
-  type Scaled,
   type Sheet,
   type SpeciesDef,
 } from '@dmi/game'
@@ -18,7 +16,7 @@ const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const seconds = (ms: number) => `${decimal.format(ms / 1000)} s`
 const percent = (fraction: number) => decimal.format(fraction * 100)
 
-/** The SKI and level a Digimon brings to its effects; the ELN reads both. */
+/** The SKI and level a Digimon brings to its effects. */
 export interface Executor {
   ski: number
   level: number
@@ -66,7 +64,7 @@ export function skillKind(sheet: Sheet): SkillKind {
 /** The main number of the skill's first effect at the executor's SKI; null when it has none. */
 export function skillMark(sheet: Sheet, executor: Executor): string | null {
   const first = sheet.skill.effects[0]
-  const { skillMark: mark, propertyUp, propertyDown, properties } = texts.ui.sheet
+  const { skillMark: mark, modifierMark, modifiers } = texts.ui.sheet
   switch (first?.kind) {
     case 'damage':
     case 'heal':
@@ -78,8 +76,8 @@ export function skillMark(sheet: Sheet, executor: Executor): string | null {
     case 'debuff':
       // Only a natural attribute is short enough to lead the row.
       if (!(first.property in texts.ui.collection.statNames)) return null
-      return fill(first.kind === 'buff' ? propertyUp : propertyDown, {
-        property: properties[first.property],
+      return fill(modifierMark, {
+        modifier: modifiers[first.kind][first.property],
         percent: percent(magnitude(first.magnitude, executor).intensity),
       })
     default:
@@ -112,24 +110,11 @@ export function describeTiming(sheet: Sheet): string {
   })
 }
 
-// Intensity and duration at this executor's SKI: the ELN or the ALN scales one of them (H7, H13,
-// ALN3).
+// Intensity at this executor's SKI, before any earlier application, and the fixed duration (ALN3,
+// ALN4).
 function magnitude(value: Magnitude, executor: Executor) {
-  if (value.scales === 'intensity') {
-    return { intensity: eln(value.intensity, executor), durationMs: value.durationMs }
-  }
-  if (value.scales === 'linear') {
-    return {
-      intensity: linearIntensity(value.intensity, executor.ski),
-      durationMs: value.durationMs,
-    }
-  }
-  return { intensity: value.intensity, durationMs: eln(value.durationMs, executor) }
+  return { intensity: linearIntensity(value.intensity, executor.ski), durationMs: value.durationMs }
 }
-
-// A duration fixed by the sheet (ALN4) or scaled by the ELN.
-const durationOf = (value: Scaled | number, executor: Executor) =>
-  typeof value === 'number' ? value : eln(value, executor)
 
 /** Each effect of the skill in one line, at the executor's SKI; Tamer and battle modifiers stay out. */
 export function describeEffects(sheet: Sheet, executor: Executor): string[] {
@@ -161,7 +146,7 @@ function damageClauses(effect: DamageEffect, executor: Executor): (string | fals
     fragmentation !== undefined &&
       [
         fill(clauses.fragmentation, {
-          percent: percent(eln(fragmentation.intensity, executor)),
+          percent: percent(linearIntensity(fragmentation.intensity, executor.ski)),
         }),
         ...(fragmentation.cumulativeCap === undefined
           ? []
@@ -176,7 +161,7 @@ function damageClauses(effect: DamageEffect, executor: Executor): (string | fals
 }
 
 function describeEffect(effect: Effect, executor: Executor): string {
-  const { effects, targets, properties, clauses } = texts.ui.sheet
+  const { effects, targets, modifiers, clauses } = texts.ui.sheet
   switch (effect.kind) {
     case 'damage':
       return withClauses(
@@ -206,11 +191,10 @@ function describeEffect(effect: Effect, executor: Executor): string {
     case 'buff':
     case 'debuff': {
       const { intensity, durationMs } = magnitude(effect.magnitude, executor)
-      const growth =
-        effect.magnitude.scales === 'duration' ? effect.magnitude.perApplication : undefined
+      const { perApplication: growth, cap } = effect.magnitude.intensity
       return withClauses(
         fill(effects[effect.kind], {
-          property: properties[effect.property],
+          modifier: modifiers[effect.kind][effect.property],
           percent: percent(intensity),
           target: targets[effect.target],
           seconds: seconds(durationMs),
@@ -218,8 +202,8 @@ function describeEffect(effect: Effect, executor: Executor): string {
         [
           growth !== undefined &&
             fill(clauses.perApplication, {
-              step: percent(growth.step),
-              cap: percent(growth.cap),
+              step: percent(growth),
+              cap: percent(cap),
             }),
           effect.kind === 'buff' &&
             effect.energyPerBasic !== undefined &&
@@ -235,7 +219,7 @@ function describeEffect(effect: Effect, executor: Executor): string {
     case 'control':
       return fill(effects.control, {
         target: targets[effect.target],
-        seconds: seconds(durationOf(effect.durationMs, executor)),
+        seconds: seconds(effect.durationMs),
       })
     case 'hot':
       return fill(effects.hot, {
@@ -247,14 +231,10 @@ function describeEffect(effect: Effect, executor: Executor): string {
     case 'dot':
       return withClauses(
         fill(effects.dot, {
-          percent: percent(
-            'intensity' in effect
-              ? linearIntensity(effect.intensity, executor.ski)
-              : effect.fractionOfMaxHp,
-          ),
+          percent: percent(linearIntensity(effect.intensity, executor.ski)),
           target: targets[effect.target],
           tick: seconds(effect.tickMs),
-          seconds: seconds(durationOf(effect.durationMs, executor)),
+          seconds: seconds(effect.durationMs),
         }),
         [
           effect.shieldBonus !== undefined &&
@@ -285,18 +265,18 @@ function describeEffect(effect: Effect, executor: Executor): string {
       })
     case 'immunity':
       return fill(effects.immunity, {
-        property: properties[effect.property],
+        modifier: modifiers.debuff[effect.property],
         target: targets[effect.target],
-        seconds: seconds(eln(effect.durationMs, executor)),
+        seconds: seconds(effect.durationMs),
       })
     case 'cleanse':
       return fill(effects.cleanse, {
-        property: properties[effect.property],
+        modifier: modifiers.debuff[effect.property],
         count:
           effect.count === 'all'
             ? effects.cleanseAll
             : fill(effects.cleanseCount, { count: String(effect.count) }),
-        otherwise: describeEffect(effect.otherwise, executor),
+        otherwise: effect.otherwise.map((each) => describeEffect(each, executor)).join('; '),
       })
     case 'barrage':
       return fill(effects.barrage, {
@@ -318,7 +298,7 @@ function describeEffect(effect: Effect, executor: Executor): string {
 export function describeTrait(sheet: Sheet): string | null {
   const { trait } = sheet
   if (!trait) return null
-  const { traitEffects, properties, or } = texts.ui.sheet
+  const { traitEffects, modifiers, or } = texts.ui.sheet
   switch (trait.kind) {
     case 'basicDamageWhileHealthy':
       return withClauses(
@@ -390,7 +370,7 @@ export function describeTrait(sheet: Sheet): string | null {
     case 'basicDebuff':
       return fill(traitEffects.basicDebuff, {
         chance: percent(trait.chance),
-        property: properties[trait.property],
+        modifier: modifiers.debuff[trait.property],
         percent: percent(trait.intensity),
         seconds: seconds(trait.durationMs),
       })
@@ -416,7 +396,7 @@ export function describeTrait(sheet: Sheet): string | null {
     case 'debuffedAttackerGuard':
       return fill(traitEffects.debuffedAttackerGuard, {
         percent: percent(1 - trait.factor),
-        debuffs: trait.debuffs.map((property) => `${properties[property]}↓`).join(or),
+        debuffs: trait.debuffs.map((property) => modifiers.debuff[property]).join(or),
       })
     case 'shieldedGuard':
       return fill(traitEffects.shieldedGuard, { percent: percent(1 - trait.factor) })
