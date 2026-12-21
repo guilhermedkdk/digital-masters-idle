@@ -251,8 +251,10 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
 
 O contexto de build dos dois Dockerfiles é a raiz do repositório, porque ambos dependem dos pacotes do
 workspace. Como a saída do preparo de assets está no repositório, nenhum build precisa de `assets/`.
-Em produção, `deploy/compose.yml` junta os três a um `cloudflared` e não publica porta nenhuma; o
-passo a passo está em `docs/DEPLOY.md`.
+No VPS, `deploy/compose.yml` junta os três a um `cloudflared` e não publica porta nenhuma. No alfa
+grátis, `deploy/render.Dockerfile` põe site e API numa imagem só: com `WEB_ROOT`, a API serve o site
+(`apps/server/src/site.ts`) com os mesmos cabeçalhos do nginx. O passo a passo está em
+`docs/DEPLOY.md`.
 
 ## Comandos
 

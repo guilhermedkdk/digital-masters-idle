@@ -1,6 +1,103 @@
 # Deploy
 
-Como o jogo roda na internet. Um VPS sobe o `deploy/compose.yml` com quatro containers:
+Como o jogo roda na internet. Há dois caminhos com o mesmo código:
+
+- **Alfa grátis** (o de agora): Render roda o jogo, Supabase guarda o banco, Cloudflare fica na
+  frente com o domínio. Só o domínio é pago.
+- **VPS** (quando crescer): uma máquina própria sobe o `deploy/compose.yml`, servidor no Brasil e
+  sempre ligado. Seções 1 a 9.
+
+# Alfa grátis
+
+```
+jogador ──HTTPS──► Cloudflare (domínio, cache, proteção) ──► Render (site + API) ──► Supabase
+```
+
+- **Um processo só no Render:** a mesma API serve o site (`WEB_ROOT`), pela imagem
+  `deploy/render.Dockerfile`. O `render.yaml` descreve o serviço e cada push na `main` com o CI verde
+  publica sozinho.
+- **O servidor dorme** depois de 15 minutos sem pedido e leva cerca de um minuto para acordar. Nada se
+  perde: o farm é acertado pelo tempo que passou, no pedido seguinte. Uma aba visível pede a cada
+  batalha e a cada 30 s, então com alguém jogando ele não dorme; o Worker `deploy/keepalive` o
+  acorda a cada 10 minutos das 6h às 3h.
+- **Render e Supabase ficam no leste dos EUA**, um ao lado do outro, porque cada pedido conversa com o
+  banco várias vezes; do Brasil até lá são uns 120 ms.
+- **Backup diário** pelo GitHub Actions (`.github/workflows/backup.yml`) no Cloudflare R2.
+
+## A1. Supabase
+
+1. Em [supabase.com/dashboard](https://supabase.com/dashboard), _New project_ `dmi`, região
+   **East US (North Virginia)**, com senha forte do banco.
+2. _Connect › Session pooler_: a URL do banco. O Render não chega no endereço direto, que é só IPv6.
+3. _Project Settings › Database › SSL Configuration › Download certificate_.
+
+O plano grátis pausa o projeto depois de 7 dias sem uso do banco; basta reativar no painel.
+
+## A2. Render
+
+1. Em [dashboard.render.com](https://dashboard.render.com), entre com o GitHub e use um workspace só
+   do DMI: as 750 horas grátis do mês são por workspace, e quando acabam o Render suspende todos os
+   serviços grátis dele até o mês seguinte.
+2. _New › Blueprint_, escolha o repositório: ele lê o `render.yaml` e pede os valores:
+
+   | Variável                | Valor                                                                                     |
+   | ----------------------- | ----------------------------------------------------------------------------------------- |
+   | `DATABASE_URL`          | a URL do Session pooler + `?sslmode=verify-full&sslrootcert=/etc/secrets/supabase-ca.crt` |
+   | `DISCORD_CLIENT_ID`     | portal do Discord, aba OAuth2                                                             |
+   | `DISCORD_CLIENT_SECRET` | idem                                                                                      |
+   | `DISCORD_REDIRECT_URI`  | `https://SEU-DOMINIO/api/auth/discord/callback`                                           |
+   | `OWNER_DISCORD_IDS`     | o seu ID do Discord (seção 4)                                                             |
+
+3. No serviço, _Environment › Secret Files_: arquivo `supabase-ca.crt` com o conteúdo do certificado
+   baixado do Supabase. Depois, _Manual Deploy_.
+4. Confira `https://dmi-XXXX.onrender.com/api/health` (o endereço aparece no topo do serviço).
+
+## A3. Cloudflare
+
+Na conta que tem o domínio.
+
+1. No Render, _Settings › Custom Domains_: adicione o domínio. Na Cloudflare, _DNS_: um `CNAME` `@`
+   para o endereço `onrender.com` do serviço, **DNS only** (nuvem cinza) até o Render mostrar
+   _Verified_ e o certificado; depois ligue o proxy (nuvem laranja).
+2. _SSL/TLS_: modo _Full (strict)_; ligue _Always Use HTTPS_ e TLS mínimo 1.2.
+3. Os itens 3 a 5 da seção 3 valem igual: nada que injete script, _Bot Fight Mode_ desligado,
+   _Hotlink Protection_ e a regra de teto do `/api/`.
+4. **R2:** bucket `dmi-backups`, com uma regra em _Settings › Object lifecycle rules_ que apaga
+   objetos com mais de 7 dias, e um token _Object Read & Write_ só nele.
+5. **Keepalive:** em `deploy/keepalive/wrangler.jsonc`, troque `SEU-DOMINIO`; depois, nessa pasta,
+   `npx wrangler login` e `npx wrangler deploy`. Mudar o arquivo não muda nada sem novo deploy.
+
+## A4. Discord
+
+O mesmo da seção 4: o redirect `https://SEU-DOMINIO/api/auth/discord/callback` no portal.
+
+## A5. Backup
+
+No GitHub, _Settings › Secrets and variables › Actions_, crie:
+
+| Segredo                | Valor                                        |
+| ---------------------- | -------------------------------------------- |
+| `BACKUP_DATABASE_URL`  | a URL do Session pooler + `?sslmode=require` |
+| `R2_ACCOUNT_ID`        | o Account ID da Cloudflare                   |
+| `R2_ACCESS_KEY_ID`     | do token do R2                               |
+| `R2_SECRET_ACCESS_KEY` | do token do R2                               |
+| `R2_BUCKET`            | `dmi-backups`                                |
+
+Rode uma vez à mão em _Actions › Backup › Run workflow_ e confira o arquivo no bucket. O GitHub pausa
+agendamentos de repositório público sem atividade por 60 dias.
+
+Para restaurar, baixe o `.dump` pelo painel do R2 e, com o PostgreSQL 17 instalado no PC:
+
+```bash
+pg_restore --clean --if-exists --no-owner -d "URL-DO-SESSION-POOLER" dmi-AAAA-MM-DDTHHMMSSZ.dump
+```
+
+## A6. Convidados e atualizações
+
+A lista de convidados é só pelo jogo, em **Opções › Admin** (seção 6): o Render grátis não abre
+terminal. Atualizar é fazer merge na `main`; o Render publica sozinho quando o CI passa.
+
+# VPS
 
 ```
 jogador ──HTTPS──► Cloudflare ──túnel──► cloudflared ──► web (nginx) ──► api (Fastify) ──► postgres
@@ -9,21 +106,27 @@ jogador ──HTTPS──► Cloudflare ──túnel──► cloudflared ──
 
 - **Nenhuma porta fica aberta no servidor.** O tráfego entra só pelo Cloudflare Tunnel, que o
   `cloudflared` abre de dentro para fora. O IP do servidor fica escondido e o HTTPS é da Cloudflare.
-- **Uma máquina só:** Hostinger VPS KVM 1 em São Paulo (1 vCPU, 4 GB, Ubuntu 24.04 LTS).
+- **Uma máquina só:** Hostinger VPS KVM 1 no Brasil (1 vCPU, 4 GB, Ubuntu 24.04 LTS).
 - **Backup diário** do banco no Cloudflare R2, guardado por 7 dias.
 - As migrations rodam sozinhas quando a API sobe.
 
 ## 1. O que contratar
 
-| O quê                | Onde                         | Observação                                              |
-| -------------------- | ---------------------------- | ------------------------------------------------------- |
-| VPS KVM 1, São Paulo | hostinger.com.br             | Ubuntu 24.04 LTS, sem painel extra                      |
-| Domínio `.com.br`    | registro.br                  | depois aponte os nameservers para a Cloudflare          |
-| Conta Cloudflare     | cloudflare.com, plano grátis | DNS, HTTPS, túnel e R2 (o R2 pede cartão, 10 GB grátis) |
+| O quê            | Onde                                                                           | Observação                                    |
+| ---------------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
+| VPS KVM 1        | [hostinger.com/br/hospedagem-vps](https://www.hostinger.com/br/hospedagem-vps) | servidor no Brasil, Ubuntu 24.04 sem painel   |
+| Domínio          | Cloudflare Registrar                                                           | já comprado; o DNS fica na própria Cloudflare |
+| Conta Cloudflare | a mesma que tem o domínio                                                      | túnel e R2 (o R2 pede cartão, 10 GB grátis)   |
+
+O túnel só publica domínio da própria conta. Para gerenciar de outro login, convide-o em _Manage
+Account › Members_ da conta do domínio, como Administrador.
 
 ## 2. Servidor
 
-Entre como root com a senha da Hostinger uma vez e crie o usuário do dia a dia:
+Na configuração do VPS, escolha o **servidor no Brasil**, o sistema **Ubuntu 24.04** puro (sem painel
+nem aplicativo) e uma senha forte de root.
+
+Entre como root uma vez e crie o usuário do dia a dia:
 
 ```bash
 adduser dmi
@@ -65,18 +168,19 @@ Saia e entre de novo para o grupo `docker` valer.
 
 ## 3. Cloudflare
 
-1. **Site:** adicione o domínio e troque os nameservers no registro.br pelos que a Cloudflare mostrar.
-2. **SSL/TLS:** modo _Full_; ligue _Always Use HTTPS_ e TLS mínimo 1.2.
-3. **Túnel:** Zero Trust › Networks › Tunnels › _Create a tunnel_ (cloudflared). Copie o token para o
+Tudo na conta que tem o domínio.
+
+1. **SSL/TLS:** modo _Full_; ligue _Always Use HTTPS_ e TLS mínimo 1.2.
+2. **Túnel:** Zero Trust › Networks › Tunnels › _Create a tunnel_ (cloudflared). Copie o token para o
    `TUNNEL_TOKEN`. Em _Public hostname_: o domínio, serviço `HTTP`, URL `web:8080`.
-4. **Desligue** o que injeta script na página, porque a CSP do site bloqueia: _Rocket Loader_,
+3. **Desligue** o que injeta script na página, porque a CSP do site bloqueia: _Rocket Loader_,
    _Email Address Obfuscation_ e a injeção automática do _Web Analytics_. Deixe o _Bot Fight Mode_
    desligado: ele desafia os pedidos que o jogo faz sozinho e trava a tela.
-5. **Ligue** _Scrape Shield › Hotlink Protection_: outros sites não exibem nossas imagens.
-6. **Teto contra enxurrada** (Security › WAF › Rate limiting rules, uma regra grátis): URI começa com
+4. **Ligue** _Scrape Shield › Hotlink Protection_: outros sites não exibem nossas imagens.
+5. **Teto contra enxurrada** (Security › WAF › Rate limiting rules, uma regra grátis): URI começa com
    `/api/`, 300 pedidos em 10 s por IP, bloquear por 10 s. É alto de propósito: operadoras de celular
    põem muita gente num IP só, e o limite fino fica na API, por sessão.
-7. **R2:** crie o bucket `dmi-backups` e um token de API _Object Read & Write_ só nele. Anote o
+6. **R2:** crie o bucket `dmi-backups` e um token de API _Object Read & Write_ só nele. Anote o
    Account ID, o Access Key ID e o Secret.
 
 ## 4. Discord
@@ -84,6 +188,10 @@ Saia e entre de novo para o grupo `docker` valer.
 No [portal de desenvolvedores](https://discord.com/developers/applications), na aplicação do jogo,
 aba OAuth2: adicione o redirect `https://SEU-DOMINIO/api/auth/discord/callback` e copie o Client ID e
 o Client Secret.
+
+`OWNER_DISCORD_IDS` leva o seu ID do Discord (Configurações › Avançado › Modo desenvolvedor; depois,
+clique no seu perfil › Copiar ID do usuário). Vários IDs vão separados por vírgula. Essas contas
+entram sempre e são as únicas que veem **Opções › Admin** no site hospedado.
 
 ## 5. Primeira subida
 
@@ -103,9 +211,14 @@ pública em GitHub › Settings › Deploy keys, só leitura, e clone por `git@g
 
 ## 6. Convidados do alfa
 
+Entre com o seu Discord e abra **Opções › Admin**: a lista aceita o `@` da pessoa ou o ID, com uma
+nota. Quem é tirado da lista perde a sessão na hora e não entra mais; a conta fica guardada e volta
+com um convite novo. O mesmo pelo terminal:
+
 ```bash
-docker compose -f deploy/compose.yml exec api node dist/allowlist.mjs add 123456789012345678 nome
+docker compose -f deploy/compose.yml exec api node dist/allowlist.mjs add @fulano nota
 docker compose -f deploy/compose.yml exec api node dist/allowlist.mjs list
+docker compose -f deploy/compose.yml exec api node dist/allowlist.mjs remove @fulano
 ```
 
 ## 7. Backup
@@ -135,8 +248,9 @@ reinicia.
 
 ## 9. Antes de abrir ao público
 
-- Preencher na página de privacidade (`packages/content/src/texts.ts`, `privacy`) o responsável, o
-  contato e o prazo dos registros. Os logs dos containers giram por tamanho: até 5 arquivos de 20 MB.
+- A página de privacidade está fora do ar no alfa fechado. Antes de abrir, preencher no texto dela
+  (`packages/content/src/texts.ts`, `privacy`) o responsável, o contato e o prazo dos registros, e
+  devolver a página e os links (docs/SPEC.md, Conta e acesso). Os logs dos containers giram por tamanho: até 5 arquivos de 20 MB.
 - Decidir se o repositório fica privado. Público, qualquer um lê o código e baixa as sprites pelo
   GitHub.
 

@@ -1,5 +1,26 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — Alfa grátis: Render + Supabase + Cloudflare
+
+**Pedido do responsável:** hospedar o alfa sem pagar nada além do domínio, como no RPG Forge
+(Vercel + Render + Neon + Worker de keepalive), sabendo que o servidor dorme.
+**Feito:** `render.yaml` e `deploy/render.Dockerfile` sobem um processo só no Render; com
+`WEB_ROOT`, a API serve o site (`site.ts`) com os cabeçalhos de `security-headers.conf`, cache
+imutável em `assets/` e a página do jogo para caminho desconhecido. Origem única, então o cookie, a
+checagem de Origin e o redirect do Discord não mudam. Keepalive em `deploy/keepalive` (Worker com
+cron das 6h às 3h); backup diário em `.github/workflows/backup.yml` para o R2. O caminho do VPS
+continua no `deploy/compose.yml`.
+**Por quê:** dormir não perde farm, porque o acerto é pelo tempo passado no pedido seguinte, e uma
+aba visível pede a cada batalha e a cada 30 s. Neon não serve: o grátis dá ~190 h de banco ligado por
+mês e um jogo idle com aba aberta o mantém ligado. Supabase grátis não cobra hora ligada; fica em
+East US, ao lado do Render em Virginia, porque o acerto faz várias idas ao banco por pedido. O Render
+não chega no endereço direto do Supabase (só IPv6): vai pelo Session pooler, com o certificado do
+Supabase num Secret File. Site e API no mesmo processo evitam o proxy de um Worker na frente, que
+trocaria o `Host` (a checagem de Origin recusaria) e contaria cada pedido no limite de 100 mil por dia.
+**Em aberto:** conferir no ar qual IP o Fastify vê atrás de Cloudflare e Render (`request.ip`). Se for
+o da Cloudflare, os limites por endereço (login) ficam divididos por todos; com poucos testers não
+pesa, mas precisa de correção antes de abrir.
+
 ### 2026-12-21 — Momentos: nascer na cápsula, nível na carta e no campo
 
 **Pedido do responsável:** num segundo estudo com protótipos, ele escolheu "B · Na cápsula" para o
@@ -108,6 +129,17 @@ cortes de 1279, 899 e 480px.
 palco, ficaram ruins; e o medalhão da placa não deve mostrar tooltip.
 **Feito:** as duas engrenagens só acendem em ciano no hover, sem `rotate` em estado nenhum; o
 `title` do medalhão saiu (o nível e o progresso já estão na placa, e o `aria-label` continua).
+
+### 2026-12-20 — Hospedagem: a Oracle grátis não aceita pessoa física do Brasil, fica a Hostinger
+
+**Pedido do responsável:** nada pago no MVP além do domínio, já comprado no Cloudflare Registrar de
+outra conta da Cloudflare.
+**Tentado:** Oracle Cloud Always Free em São Paulo (ARM, mesmo compose; as imagens têm ARM e a API
+não usa módulo nativo). O cadastro com endereço no Brasil só ofereceu _Customer type: Corporate_, que
+pede CNPJ, embora o guia da Oracle fale em CPF. O responsável voltou para a Hostinger KVM 1.
+**Ficou:** o túnel só publica domínio da mesma conta da Cloudflare, então túnel e R2 ficam na conta
+do domínio (outro login entra como membro). O plano B grátis (Pages + Render + Neon) pedia proxy do
+`/api` para manter o cookie no mesmo domínio, API que dorme e servidor fora do Brasil.
 
 ### 2026-12-19 — Alfa fechado: lista por `@`, dono da lista e porta só do Discord
 

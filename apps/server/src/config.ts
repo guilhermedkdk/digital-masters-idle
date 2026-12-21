@@ -21,6 +21,8 @@ const configSchema = z
     // The admin panel's routes, which rewrite the signed-in account; local development only.
     ADMIN_TOOLS: z.stringbool().default(false),
     NODE_ENV: z.string().optional(),
+    // The built site's folder, when this process serves it too (Render); unset behind nginx.
+    WEB_ROOT: optionalText,
     DATABASE_URL: z.string().min(1),
     // Each settlement holds a connection for its transaction; Postgres allows 100 by default.
     DATABASE_POOL_SIZE: z.coerce.number().int().positive().default(10),

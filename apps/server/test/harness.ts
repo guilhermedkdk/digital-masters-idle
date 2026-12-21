@@ -49,6 +49,7 @@ export async function startServer(
     owners?: string[]
     world?: World
     trustProxy?: string
+    site?: string
   } = {},
 ): Promise<TestServer> {
   const client = new PGlite()
@@ -68,6 +69,7 @@ export async function startServer(
     owners: options.owners ?? [],
     logger: false,
     trustProxy: options.trustProxy ?? false,
+    site: options.site,
   })
 
   return {

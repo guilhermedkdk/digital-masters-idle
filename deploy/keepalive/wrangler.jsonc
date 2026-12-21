@@ -1,0 +1,15 @@
+// Deploy from this folder with `npx wrangler deploy` (docs/DEPLOY.md). Editing this file changes
+// nothing until the next deploy.
+{
+  "name": "dmi-keepalive",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    "SITE": "https://SEU-DOMINIO"
+  },
+  "triggers": {
+    // Every 10 minutes from 06:00 to 02:59 in Brasília (UTC-3). The night stays out so the service
+    // keeps well inside Render's 750 free hours a month.
+    "crons": ["*/10 9-23 * * *", "*/10 0-5 * * *"]
+  }
+}
