@@ -46,6 +46,7 @@ export async function startServer(
     guestLogin?: boolean
     adminTools?: boolean
     discord?: boolean
+    owners?: string[]
     world?: World
     trustProxy?: string
   } = {},
@@ -64,6 +65,7 @@ export async function startServer(
     devLogin: options.devLogin ?? false,
     guestLogin: options.guestLogin ?? false,
     adminTools: options.adminTools ?? false,
+    owners: options.owners ?? [],
     logger: false,
     trustProxy: options.trustProxy ?? false,
   })

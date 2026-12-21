@@ -183,6 +183,13 @@
       "when": 1797391194681,
       "tag": "0025_portrait",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797699812242,
+      "tag": "0026_allowlist_handles",
+      "breakpoints": true
     }
   ]
 }

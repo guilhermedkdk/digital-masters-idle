@@ -15,6 +15,7 @@ test('defaults bind to localhost, plain cookies, no proxy trust, no dev tools an
     DATABASE_URL: database.DATABASE_URL,
     DATABASE_POOL_SIZE: 10,
     discord: null,
+    owners: [],
   })
 })
 
@@ -68,4 +69,15 @@ test('refuses the admin tools in production', () => {
 
 test('needs a database', () => {
   expect(() => readConfig({})).toThrow()
+})
+
+test('reads the owners of the guest list, and refuses what is not a Discord user id', () => {
+  const config = readConfig({
+    ...database,
+    OWNER_DISCORD_IDS: '123456789012345678, 223456789012345678',
+  })
+  expect(config.owners).toEqual(['123456789012345678', '223456789012345678'])
+  expect(readConfig({ ...database, OWNER_DISCORD_IDS: '' }).owners).toEqual([])
+
+  expect(() => readConfig({ ...database, OWNER_DISCORD_IDS: '@dk' })).toThrow(/OWNER_DISCORD_IDS/)
 })

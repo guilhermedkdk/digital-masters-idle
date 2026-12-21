@@ -2,6 +2,7 @@ import type { World } from '@dmi/game'
 import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
 import Fastify, { type FastifyServerOptions } from 'fastify'
+import { registerAllowlistRoutes } from './admin/allowlist'
 import { registerAdminRoutes } from './admin/routes'
 import type { OAuthProviders } from './auth/oauth'
 import { registerAuthRoutes } from './auth/routes'
@@ -19,6 +20,8 @@ export interface Deps {
   devLogin: boolean
   guestLogin: boolean
   adminTools: boolean
+  /** The Discord user ids that manage the guest list. */
+  owners: readonly string[]
 }
 
 /** Builds the HTTP app without listening, so tests drive it through `inject`. */
@@ -38,6 +41,7 @@ export function buildApp(deps: Deps & Pick<FastifyServerOptions, 'logger' | 'tru
   app.register(async (scope) => {
     registerAuthRoutes(scope, rest)
     registerGameRoutes(scope, rest)
+    registerAllowlistRoutes(scope, rest)
     if (rest.adminTools) registerAdminRoutes(scope, rest)
   })
 

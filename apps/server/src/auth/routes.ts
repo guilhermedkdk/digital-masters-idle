@@ -11,10 +11,11 @@ import { and, eq } from 'drizzle-orm'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import type { Deps } from '../app'
-import { accounts, allowlist, identities, pendingSignups } from '../db/schema'
+import { accounts, identities, pendingSignups } from '../db/schema'
 import { createAccount, NOTHING_NEW, readState } from '../game/state'
 import { HttpError, uniqueViolation } from '../http'
-import { OAUTH_PROVIDERS, suggestNickname } from './oauth'
+import { admit } from './allowlist'
+import { OAUTH_PROVIDERS, type OAuthUser, suggestNickname } from './oauth'
 import {
   cookieOptions,
   digest,
@@ -53,14 +54,16 @@ function home(error?: SignInError): string {
 export function registerAuthRoutes(app: FastifyInstance, deps: Deps) {
   const { db, oauth, clock, world, secureCookies } = deps
 
-  // An existing identity gets a session. A new one gets a pending signup, but only if invited:
-  // the alpha is open to the Discord users on the allowlist (docs/SPEC.md, Conta e acesso).
+  // Discord is by invitation, at every sign-in: leaving the list closes the door to an account
+  // that already exists (docs/SPEC.md, Conta e acesso). An identity with an account gets a
+  // session, a new one a pending signup.
   async function signIn(
     reply: FastifyReply,
     provider: string,
-    user: { id: string; name: string | null },
+    user: OAuthUser,
   ): Promise<'signed-in' | 'signup' | 'not-invited'> {
     const now = clock()
+    if (provider === 'discord' && !(await admit(db, user, deps.owners))) return 'not-invited'
     const [identity] = await db
       .select({ accountId: identities.accountId })
       .from(identities)
@@ -68,10 +71,6 @@ export function registerAuthRoutes(app: FastifyInstance, deps: Deps) {
     if (identity) {
       await startSession(db, reply, identity.accountId, now, secureCookies)
       return 'signed-in'
-    }
-    if (provider === 'discord') {
-      const [invited] = await db.select().from(allowlist).where(eq(allowlist.discordId, user.id))
-      if (!invited) return 'not-invited'
     }
     const signup = {
       provider,

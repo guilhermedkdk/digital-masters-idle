@@ -21,7 +21,7 @@ Um jeito de autenticar numa conta: Discord ou Google. Uma conta pode ter várias
 _Evite_: login, provedor, método de login
 
 **Lista de convidados** (`allowlist`):
-Os IDs do Discord que podem criar conta no Alfa.
+Quem pode entrar pelo Discord no Alfa, convidado pelo `@` ou pelo ID. Sair da lista fecha a entrada.
 _Evite_: whitelist, convite
 
 **Apelido** (`nickname`):
