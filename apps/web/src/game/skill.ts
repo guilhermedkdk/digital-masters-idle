@@ -400,6 +400,58 @@ export function describeTrait(sheet: Sheet): string | null {
       })
     case 'shieldedGuard':
       return fill(traitEffects.shieldedGuard, { percent: percent(1 - trait.factor) })
+    case 'layer':
+      return withClauses(
+        fill(traitEffects.layer, {
+          every: String(trait.every),
+          percent: percent(1 - trait.factor),
+        }),
+        [
+          trait.allies !== undefined &&
+            fill(traitEffects.layerAllies, { percent: percent(1 - trait.allies) }),
+        ],
+      )
+    case 'slowLayer':
+    case 'slowFastest':
+      return fill(traitEffects[trait.kind], {
+        every: String(trait.every),
+        percent: percent(trait.intensity),
+        seconds: seconds(trait.durationMs),
+      })
+    case 'extraImpacts': {
+      const [first] = trait.impacts
+      const impacts = trait.impacts
+        .map(({ coefficient, target }) =>
+          fill(traitEffects.extraImpact[target], { percent: percent(coefficient) }),
+        )
+        .join(traitEffects.extraImpactsJoin)
+      return withClauses(fill(traitEffects.extraImpacts, { every: String(trait.every), impacts }), [
+        first.energy > 0 &&
+          fill(traitEffects.extraEnergy, {
+            energy: decimal.format(first.energy / ENERGY_TENTHS),
+          }),
+        trait.shield !== undefined &&
+          fill(traitEffects.extraShield, {
+            percent: percent(trait.shield.coefficient),
+            seconds: seconds(trait.shield.durationMs),
+          }),
+      ])
+    }
+    case 'atkStreak':
+      return fill(traitEffects.atkStreak, {
+        percent: percent(trait.perBasic),
+        cap: percent(trait.cap),
+      })
+    case 'recoil':
+      return fill(traitEffects.recoil, {
+        percent: percent(trait.share),
+        cap: percent(trait.cap),
+        seconds: seconds(trait.cooldownMs),
+      })
+    case 'basicDamageVsBleeding':
+      return fill(traitEffects.basicDamageVsBleeding, { percent: percent(trait.factor - 1) })
+    case 'defAura':
+      return fill(traitEffects.defAura, { percent: percent(trait.intensity) })
     default: {
       const unknown: never = trait
       throw new Error(`Unknown passive ${String(unknown)}`)

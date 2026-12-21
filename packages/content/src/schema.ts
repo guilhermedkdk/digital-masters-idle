@@ -148,6 +148,11 @@ const skill = z
 
 const share = z.number().gt(0).max(1)
 const factor = z.number().positive()
+const extraImpact = z.object({
+  coefficient: factor,
+  energy: z.number().int().min(0),
+  target: z.enum(['front', 'random']),
+})
 const trait = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('basicDamageWhileHealthy'),
@@ -197,6 +202,34 @@ const trait = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('shieldedGuard'), factor: fraction }),
   z.object({ kind: z.literal('focusEnergy'), energy: z.number().int().min(0) }),
   z.object({ kind: z.literal('suppressedAttackerGuard'), factor: fraction }),
+  z.object({
+    kind: z.literal('layer'),
+    every: z.number().int().min(1),
+    factor: fraction,
+    allies: fraction.exactOptional(),
+  }),
+  z.object({
+    kind: z.literal('slowLayer'),
+    every: z.number().int().min(1),
+    intensity: share,
+    durationMs: positiveMs,
+  }),
+  z.object({
+    kind: z.literal('extraImpacts'),
+    every: z.number().int().min(1),
+    impacts: z.tuple([extraImpact], extraImpact),
+    shield: z.object({ coefficient: factor, durationMs: positiveMs }).exactOptional(),
+  }),
+  z.object({
+    kind: z.literal('slowFastest'),
+    every: z.number().int().min(1),
+    intensity: share,
+    durationMs: positiveMs,
+  }),
+  z.object({ kind: z.literal('atkStreak'), perBasic: share, cap: share }),
+  z.object({ kind: z.literal('recoil'), share, cap: factor, cooldownMs: z.number().int().min(0) }),
+  z.object({ kind: z.literal('basicDamageVsBleeding'), factor }),
+  z.object({ kind: z.literal('defAura'), intensity: share }),
 ])
 
 const designState = z.enum(['approved', 'candidate', 'provisional'])

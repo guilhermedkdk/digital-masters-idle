@@ -848,7 +848,7 @@ const speciesList = {
 
   // Map 2, the mountain (GDD 12.56 for D68 to D76, 0.48 and 0.49 for D77 to D82).
 
-  // Stone Guard (D68, M2R01): its own DEF↑ for 5 s.
+  // Stone Guard (D68, M2R01): its own DEF↑ for 5 s. Rocky Shell (GOT-B).
   gotsumon: species({
     line: 'gotsumon',
     stage: 'rookie',
@@ -861,9 +861,10 @@ const speciesList = {
       property: 'def',
       magnitude: { intensity: aln(26, 0.1491, 60), durationMs: 5000 },
     }),
+    trait: { kind: 'layer', every: 3, factor: 0.7 },
     state: 'approved',
   }),
-  // Feather Slash (D69): two hits of 85% SKI on the first enemy.
+  // Feather Slash (D69): two hits of 85% SKI on the first enemy. Swift Wings (HAW-B).
   hawkmon: species({
     line: 'hawkmon',
     stage: 'rookie',
@@ -871,10 +872,15 @@ const speciesList = {
     points: points(45, 65, 55, 35),
     basic: { intervalMs: 1400, energy: 120 },
     skill: skill(1300, 800, { kind: 'damage', target: 'firstEnemy', coefficient: 0.85, hits: 2 }),
+    trait: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [{ coefficient: 0.5, energy: 60, target: 'front' }],
+    },
     state: 'approved',
   }),
   // Crack Bite (D70, M2R03): 120% SKI on the first enemy, and a conventional Fragmentation on a
-  // survivor.
+  // survivor. Ceaseless Assault (MON-B).
   monodramon: species({
     line: 'monodramon',
     stage: 'rookie',
@@ -887,6 +893,7 @@ const speciesList = {
       coefficient: 1.2,
       fragmentation: { intensity: aln(9, 0.031, 20) },
     }),
+    trait: { kind: 'atkStreak', perBasic: 0.05, cap: 0.15 },
     state: 'approved',
   }),
   // Baby Breath (D71): 180% SKI on the first enemy, 1.3 times that beside another Dracomon; the
@@ -907,6 +914,7 @@ const speciesList = {
     state: 'approved',
   }),
   // Rock Guard (D72, M2C01): its own DEF↑ for 5 s, 10 points more for each earlier use (H21).
+  // Crystalline Shell (GOL-A).
   golemon: species({
     line: 'gotsumon',
     stage: 'champion',
@@ -919,9 +927,11 @@ const speciesList = {
       property: 'def',
       magnitude: { intensity: aln(26, 0.1065, 70, 10), durationMs: 5000 },
     }),
+    trait: { kind: 'layer', every: 3, factor: 0.7 },
     state: 'approved',
   }),
-  // Blast Rings (D73): four hits of 50% SKI, each on an enemy drawn at random.
+  // Blast Rings (D73): four hits of 50% SKI, each on an enemy drawn at random. Aerial Arrows
+  // (AQU-B).
   aquilamon: species({
     line: 'hawkmon',
     stage: 'champion',
@@ -934,10 +944,18 @@ const speciesList = {
       coefficient: 0.5,
       hits: 4,
     }),
+    trait: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [
+        { coefficient: 0.25, energy: 30, target: 'front' },
+        { coefficient: 0.25, energy: 30, target: 'random' },
+      ],
+    },
     state: 'approved',
   }),
   // Strike Fang (D74, M2C03): 160% SKI on the first enemy, and a conventional Fragmentation on a
-  // survivor.
+  // survivor. Relentless Assault (STR-B).
   strikedramon: species({
     line: 'monodramon',
     stage: 'champion',
@@ -950,6 +968,7 @@ const speciesList = {
       coefficient: 1.6,
       fragmentation: { intensity: aln(22, 0.0452, 50) },
     }),
+    trait: { kind: 'atkStreak', perBasic: 0.05, cap: 0.2 },
     state: 'approved',
   }),
   // Blue Flare Breath (D75, M2C04): 180% SKI on the first enemy, and its own basics faster for
@@ -992,7 +1011,7 @@ const speciesList = {
     state: 'approved',
   }),
   // Crystal Guard (D77, M2U01): its own DEF↑ for 6 s, 10 points more for each earlier use (H21),
-  // and half of it on the other allies.
+  // and half of it on the other allies. Guardian Shell (GOG-B).
   gogmamon: species({
     line: 'gotsumon',
     stage: 'ultimate',
@@ -1015,10 +1034,11 @@ const speciesList = {
         magnitude: { intensity: half(crystalGuard), durationMs: 6000 },
       },
     ),
+    trait: { kind: 'layer', every: 3, factor: 0.7, allies: 0.85 },
     state: 'approved',
   }),
   // Wing Blade (D78): six hits of 40% SKI on enemies drawn at random, 10% stronger on each repeat
-  // on the same enemy (H30).
+  // on the same enemy (H30). Aerial Barrage (GAR-B).
   garudamon: species({
     line: 'hawkmon',
     stage: 'ultimate',
@@ -1032,10 +1052,18 @@ const speciesList = {
       hits: 6,
       growth: 0.1,
     }),
+    trait: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [
+        { coefficient: 0.25, energy: 30, target: 'random' },
+        { coefficient: 0.25, energy: 30, target: 'random' },
+      ],
+    },
     state: 'approved',
   }),
   // Erase Claw (D79, M2U03): 200% SKI on the first enemy, and a cumulative Fragmentation on a
-  // survivor, up to 75% (H28).
+  // survivor, up to 75% (H28). Unstoppable Assault (CYB-B).
   cyberdramon: species({
     line: 'monodramon',
     stage: 'ultimate',
@@ -1048,6 +1076,7 @@ const speciesList = {
       coefficient: 2,
       fragmentation: { intensity: aln(17, 0.0292, 40), cumulativeCap: 0.75 },
     }),
+    trait: { kind: 'atkStreak', perBasic: 0.05, cap: 0.25 },
     state: 'approved',
   }),
   // Blaze Sonic Breath (D80, M2U04): 200% SKI on the first enemy, and its own basics faster for
@@ -1088,9 +1117,10 @@ const speciesList = {
     bond: draconicBond('wingdramon'),
     state: 'approved',
   }),
-  // Dual Sonic Arrow (D82): six impacts drawn among every living fighter; an enemy takes 55% SKI and
-  // an ally a shield of 25% SKI for 5 s, growing with each repeat (H29 to H31). The Jogress of
-  // Aquilamon and Gatomon, on the line of its first parent as Paildramon (E7).
+  // Dual Sonic Arrow (D82): six impacts drawn among every living fighter; an enemy takes 55% SKI
+  // and an ally a shield of 25% SKI for 5 s, growing with each repeat (H29 to H31). The Jogress of
+  // Aquilamon and Gatomon, on the line of its first parent as Paildramon (E7). Guardian Barrage
+  // (SIL-A).
   silphymon: species({
     line: 'hawkmon',
     stage: 'ultimate',
@@ -1104,12 +1134,18 @@ const speciesList = {
       damage: { coefficient: 0.55, growth: 0.1 },
       shield: { coefficient: 0.25, growth: 0.06, durationMs: 5000 },
     }),
+    trait: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [{ coefficient: 0.25, energy: 0, target: 'random' }],
+      shield: { coefficient: 0.1, durationMs: 5000 },
+    },
     state: 'approved',
   }),
 
   // Map 3, the glacier (GDD 0.50 for D83 to D85, 0.51 for the Champions and D90 to D93.1).
 
-  // Marching Fishes (D83, M3R01): its own direct resistance for 5 s (H32).
+  // Marching Fishes (D83, M3R01): its own direct resistance for 5 s (H32). Cold Recoil (GOM-B).
   gomamon: species({
     line: 'gomamon',
     stage: 'rookie',
@@ -1122,9 +1158,11 @@ const speciesList = {
       property: 'directResistance',
       magnitude: { intensity: aln(37, 0.0828, 55), durationMs: 5000 },
     }),
+    trait: { kind: 'recoil', share: 0.2, cap: 0.25, cooldownMs: 1800 },
     state: 'approved',
   }),
-  // Double Backhand (D84): a Bleed of 95% SKI on the first enemy for 8 s (H33).
+  // Double Backhand (D84): a Bleed of 95% SKI on the first enemy for 8 s (H33). Open Wounds
+  // (GAO-A).
   gaomon: species({
     line: 'gaomon',
     stage: 'rookie',
@@ -1137,10 +1175,12 @@ const speciesList = {
       coefficient: 0.95,
       durationMs: 8000,
     }),
+    trait: { kind: 'basicDamageVsBleeding', factor: 1.15 },
     state: 'approved',
   }),
   // Dark Purge (GB1, M3R03): lifts DEF debuffs from the ally with the fewest HP points that has
-  // one; with none, a shield of 50% SKI on the ally with the fewest HP points for 5 s (H34).
+  // one; with none, a shield of 50% SKI on the ally with the fewest HP points for 5 s (H34). Virus
+  // Presence (GAB-BK-A).
   gabumonblack: species({
     line: 'gabumonblack',
     stage: 'rookie',
@@ -1155,10 +1195,11 @@ const speciesList = {
         { kind: 'shield', target: 'lowestAbsoluteHpAlly', coefficient: 0.5, durationMs: 5000 },
       ],
     }),
+    trait: { kind: 'defAura', intensity: 0.15 },
     state: 'approved',
   }),
-  // Harpoon Torpedo (IK1, M3C01): 160% SKI on the first enemy, and its own direct resistance for
-  // 5 s (H32).
+  // Harpoon Torpedo (IK1, M3C01): 160% SKI on the first enemy, and its own direct resistance for 5
+  // s (H32). Frigid Recoil (IKK-A).
   ikkakumon: species({
     line: 'gomamon',
     stage: 'champion',
@@ -1176,9 +1217,11 @@ const speciesList = {
         magnitude: { intensity: aln(37, 0.0497, 60), durationMs: 5000 },
       },
     ),
+    trait: { kind: 'recoil', share: 0.25, cap: 0.3, cooldownMs: 1800 },
     state: 'approved',
   }),
-  // Dash Double Claw (GG1): 120% SKI on the first enemy, and a Bleed of 95% SKI on a survivor for 8 s.
+  // Dash Double Claw (GG1): 120% SKI on the first enemy, and a Bleed of 95% SKI on a survivor for 8
+  // s. Exposed Wounds (GAOG-A).
   gaogamon: species({
     line: 'gaomon',
     stage: 'champion',
@@ -1191,10 +1234,11 @@ const speciesList = {
       { kind: 'damage', target: 'firstEnemy', coefficient: 1.2 },
       { kind: 'bleed', target: 'firstEnemy', coefficient: 0.95, durationMs: 8000 },
     ),
+    trait: { kind: 'basicDamageVsBleeding', factor: 1.2 },
     state: 'approved',
   }),
   // Black Hole (GB-C-A, M3C03): lifts DEF debuffs from up to two allies, fewest HP points first;
-  // with none, a shield of 75% SKI on the first ally for 5 s.
+  // with none, a shield of 75% SKI on the first ally for 5 s. Virus Aura (GBK-C-A).
   garurumonblack: species({
     line: 'gabumonblack',
     stage: 'champion',
@@ -1207,10 +1251,11 @@ const speciesList = {
       count: 2,
       otherwise: [{ kind: 'shield', target: 'firstAlly', coefficient: 0.75, durationMs: 5000 }],
     }),
+    trait: { kind: 'defAura', intensity: 0.2 },
     state: 'approved',
   }),
   // Iceball Bomb (IC1, M3C04): 160% SKI on the enemy with the most frequent basics, and a
-  // survivor's basics slower for 5 s.
+  // survivor's basics slower for 5 s. Frost Armor (ICE-B).
   icemon: species({
     line: 'gotsumon',
     stage: 'champion',
@@ -1228,10 +1273,11 @@ const speciesList = {
         magnitude: { intensity: aln(31, 0.0678, 60), durationMs: 5000 },
       },
     ),
+    trait: { kind: 'slowLayer', every: 3, intensity: 0.25, durationMs: 4000 },
     state: 'approved',
   }),
   // Vulcan's Hammer (D90, M3U01): 160% SKI on the first enemy plus the Retaliation it stored, and
-  // its own direct resistance for 6 s (H35).
+  // its own direct resistance for 6 s (H35). Freezing Recoil (ZUD-A).
   zudomon: species({
     line: 'gomamon',
     stage: 'ultimate',
@@ -1254,10 +1300,11 @@ const speciesList = {
         magnitude: { intensity: aln(36, 0.0465, 65), durationMs: 6000 },
       },
     ),
+    trait: { kind: 'recoil', share: 0.3, cap: 0.35, cooldownMs: 1800 },
     state: 'approved',
   }),
   // Winning Knuckle (D91): 125% SKI on the enemy with the most frequent basics, and a Bleed of 100%
-  // SKI on a survivor for 8 s.
+  // SKI on a survivor for 8 s. Deep Wounds (MACH-A).
   machgaogamon: species({
     line: 'gaomon',
     stage: 'ultimate',
@@ -1270,10 +1317,11 @@ const speciesList = {
       { kind: 'damage', target: 'fastestEnemy', coefficient: 1.25 },
       { kind: 'bleed', target: 'fastestEnemy', coefficient: 1, durationMs: 8000 },
     ),
+    trait: { kind: 'basicDamageVsBleeding', factor: 1.25 },
     state: 'approved',
   }),
   // Shadow Purification (GB-U-A, M3U03): lifts DEF debuffs from every ally; with none, every ally
-  // ignores new ones and gets a shield of 30% SKI, both for 5 s (H36).
+  // ignores new ones and gets a shield of 30% SKI, both for 5 s (H36). Virus Soul (GBK-U-A).
   weregarurumonblack: species({
     line: 'gabumonblack',
     stage: 'ultimate',
@@ -1289,10 +1337,11 @@ const speciesList = {
         { kind: 'shield', target: 'allAllies', coefficient: 0.3, durationMs: 5000 },
       ],
     }),
+    trait: { kind: 'defAura', intensity: 0.25 },
     state: 'approved',
   }),
-  // Galactic Flare (D93, D93.1, M3U04): its own basics three times as fast for 8 s, worth 6
-  // energy meanwhile, and the other allies' faster for as long.
+  // Galactic Flare (D93, D93.1, M3U04): its own basics three times as fast for 8 s, worth 6 energy
+  // meanwhile, and the other allies' faster for as long. Time Distortion (MET-B).
   meteormon: species({
     line: 'gotsumon',
     stage: 'ultimate',
@@ -1316,6 +1365,7 @@ const speciesList = {
         magnitude: { intensity: aln(16, 0.045, 40), durationMs: 8000 },
       },
     ),
+    trait: { kind: 'slowFastest', every: 3, intensity: 0.25, durationMs: 4000 },
     state: 'approved',
   }),
 } satisfies Record<string, SpeciesDef>

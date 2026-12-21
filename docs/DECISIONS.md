@@ -1,5 +1,23 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — Fase 15 B: passivas dos Mapas 2 e 3 e reações por impacto
+
+**Feito:** os oito tipos novos de passiva (`layer`, `slowLayer`, `extraImpacts`, `slowFastest`,
+`atkStreak`, `recoil`, `basicDamageVsBleeding`, `defAura`) e a fila de reações do `simulateBattle`:
+o que um impacto dispara resolve logo depois dele (PC02), não no fim do lote de básicos.
+**Por quê do formato:** `cause` do `hit` não ganhou valores novos porque `strikeCause` no cliente
+(`battle/staging.ts`) só compila com os de hoje; o impacto adicional sai como `basic` com
+`origin: 'extra'` e a Retaliação como `counter` com `origin: 'recoil'`. O ATK↑ da sequência e a aura
+Black não são `modifier`: não têm `untilMs`, e o cliente não sabe tirar um `modifier`; viraram
+`stack` e `aura`, com intensidade 0 quando desligam.
+**Armadilhas:**
+
+- A Carga (GOB-B) continua armando no fim do lote: o GD proíbe que ela fortaleça um básico do mesmo
+  instante. A Camada, não: arma na hora e já protege o impacto seguinte, até do mesmo instante.
+- A ATK↑ da sequência e a aura disputam com os buffs pelo maior (H10) dentro de `modified`; não são
+  `Modifier`, então Purificação e imunidade não os enxergam.
+- O `taken` serve a Carga, o contra-ataque e as Camadas: um Digimon tem uma passiva só.
+
 ### 2026-12-21 — Alfa grátis: Render + Supabase + Cloudflare
 
 **Pedido do responsável:** hospedar o alfa sem pagar nada além do domínio, como no RPG Forge

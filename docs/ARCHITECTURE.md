@@ -68,7 +68,11 @@ interface que os testes de TDD passam.
   (`taunt`, `mark`, `bleed`, `immunity`, `cleanse`, `energyDrain`, `barrage`), e o registro ganha os
   eventos `fragment`, `taunt`, `mark`, `bleed`, `immunity` e `cleanse`. No `hit`, `absorbed` conta
   os pontos de escudo gastos, que com o bônus contra escudo (H19) podem passar do dano. Todo chefe
-  começa com as duas barras em `BOSS_START_ENERGY` (B6).
+  começa com as duas barras em `BOSS_START_ENERGY` (B6). As passivas dos Mapas 2 e 3 (1.18) somam
+  ao registro `layer`, `layerSpent`, `stack` e `aura`, e o `hit` ganha `origin`: `extra` num
+  impacto adicional (registrado como `basic`) e `recoil` na Retaliação (registrada como `counter`),
+  para o cliente seguir compilando. As reações a um impacto (contra-ataque, Retaliação, Armadura
+  Glacial) resolvem logo depois dele, numa fila (PC02).
 - `settleFarm` pega o farm (mapa, equipe com HP atual, Tamer, conta, poção automática, último acerto,
   até quando o farm está online, a cota offline gasta no dia, início da próxima batalha e o seu
   índice, os relógios do chefe por mapa, quando a equipe saiu de combate e a primeira eclosão da

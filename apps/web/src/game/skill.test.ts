@@ -76,8 +76,36 @@ test("each starter Rookie's passive reads with its numbers", () => {
   expect(describeTrait(sheet('salamon'))).toMatch(/aliados com Escudo levam 10% menos dano direto$/)
   expect(describeTrait(sheet('veemon'))).toMatch(/^\+10% de dano direto/)
   expect(describeTrait(sheet('guilmon'))).toMatch(/^\+15% .* 50% ou menos$/)
-  // PAS4: a form not migrated yet has no passive.
-  expect(describeTrait(sheet('gotsumon'))).toBeNull()
+  // Dracomon's passive is its team limit, which the sheet lists apart.
+  expect(describeTrait(sheet('dracomon'))).toBeNull()
+})
+
+test('the passives of Maps 2 and 3 read with their numbers (GDD 1.18)', () => {
+  expect(describeTrait(sheet('gogmamon'))).toBe(
+    'A cada 3 impactos básicos recebidos, ganha uma Camada: o próximo causa 30% menos dano; e cada aliado vivo ganha uma de 15%',
+  )
+  expect(describeTrait(sheet('aquilamon'))).toBe(
+    'A cada 4 básicos, um Impacto Adicional de 25% no alvo do básico e um Impacto Adicional de 25% num inimigo sorteado; cada um dá 3 de energia',
+  )
+  expect(describeTrait(sheet('silphymon'))).toBe(
+    'A cada 4 básicos, um Impacto Adicional de 25% num inimigo sorteado; depois, Escudo de 10% do SKI num aliado sorteado por 5 s',
+  )
+  expect(describeTrait(sheet('strikedramon'))).toBe(
+    'Cada básico seguido no mesmo inimigo dá +5% de ATK Up ao próximo, até 20%',
+  )
+  expect(describeTrait(sheet('ikkakumon'))).toBe(
+    'Ao sobreviver a dano direto, Retaliação no agressor com 25% do HP perdido, até 30% do ATK, no máximo a cada 1,8 s',
+  )
+  expect(describeTrait(sheet('gaogamon'))).toBe('+20% de dano dos básicos em alvos com Sangramento')
+  expect(describeTrait(sheet('icemon'))).toBe(
+    'A cada 3 impactos básicos recebidos, arma uma Camada: o próximo aplica 25% de Lentidão no agressor por 4 s',
+  )
+  expect(describeTrait(sheet('meteormon'))).toBe(
+    'A cada 3 básicos, aplica 25% de Lentidão por 4 s no inimigo mais rápido',
+  )
+  expect(describeTrait(sheet('weregarurumonblack'))).toBe(
+    'Enquanto este Digimon vive, cada aliado sem Debuff de atributo, de básico ou de energia ganha 25% de DEF Up',
+  )
 })
 
 test('the passives of GDD 1.6 to 1.9 read with their numbers', () => {
@@ -220,8 +248,14 @@ test('an evolution shows the new skill, and the basic only when one of its numbe
 
 test('an evolution shows the passive when it reads differently, and never one the new form lacks', () => {
   const at = { ski: 120, level: 45 }
-  // PAS4: Golemon waits for its passive, as Gotsumon does.
-  expect(moveChanges('gotsumon', 'golemon', at).map((change) => change.kind)).not.toContain('trait')
+  // Coredramon's passive is its bond, which the sheet lists apart.
+  expect(moveChanges('dracomon', 'coredramonblue', at).map((change) => change.kind)).not.toContain(
+    'trait',
+  )
+  // Golemon's reads as Gotsumon's, under a new name.
+  expect(
+    moveChanges('gotsumon', 'golemon', at).find((change) => change.kind === 'trait'),
+  ).toMatchObject({ name: texts.traits.golemon, fresh: true })
   const trait = moveChanges('gabumon', 'garurumon', at).find((change) => change.kind === 'trait')
   expect(trait).toMatchObject({
     name: texts.traits.garurumon,

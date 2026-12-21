@@ -75,6 +75,7 @@ export type {
   Egg,
   EnemyTarget,
   Evolution,
+  ExtraImpact,
   Farm,
   FarmMember,
   FighterRef,

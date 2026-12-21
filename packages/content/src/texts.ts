@@ -564,6 +564,28 @@ const ui = {
         'Enquanto este Digimon vive, a equipe leva {percent}% menos dano dos básicos de inimigos com {debuffs}',
       shieldedGuard:
         'Enquanto este Digimon vive, aliados com Escudo levam {percent}% menos dano direto',
+      layer:
+        'A cada {every} impactos básicos recebidos, ganha uma Camada: o próximo causa {percent}% menos dano',
+      layerAllies: 'e cada aliado vivo ganha uma de {percent}%',
+      slowLayer:
+        'A cada {every} impactos básicos recebidos, arma uma Camada: o próximo aplica {percent}% de Lentidão no agressor por {seconds}',
+      extraImpacts: 'A cada {every} básicos, {impacts}',
+      extraImpact: {
+        front: 'um Impacto Adicional de {percent}% no alvo do básico',
+        random: 'um Impacto Adicional de {percent}% num inimigo sorteado',
+      },
+      extraImpactsJoin: ' e ',
+      extraEnergy: 'cada um dá {energy} de energia',
+      extraShield: 'depois, Escudo de {percent}% do SKI num aliado sorteado por {seconds}',
+      slowFastest:
+        'A cada {every} básicos, aplica {percent}% de Lentidão por {seconds} no inimigo mais rápido',
+      atkStreak:
+        'Cada básico seguido no mesmo inimigo dá +{percent}% de ATK Up ao próximo, até {cap}%',
+      recoil:
+        'Ao sobreviver a dano direto, Retaliação no agressor com {percent}% do HP perdido, até {cap}% do ATK, no máximo a cada {seconds}',
+      basicDamageVsBleeding: '+{percent}% de dano dos básicos em alvos com Sangramento',
+      defAura:
+        'Enquanto este Digimon vive, cada aliado sem Debuff de atributo, de básico ou de energia ganha {percent}% de DEF Up',
     },
     teamLimit: 'Vai até {limit} na mesma equipe',
     bond: 'Vínculo Dracônico: com {partner} vivo na equipe, leva {percent}% menos dano dos básicos inimigos',

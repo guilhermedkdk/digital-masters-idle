@@ -132,9 +132,9 @@ test('the schema checks a passive: shares, chances and factors in range', () => 
   expect(worldSchema.safeParse(broken).success).toBe(false)
 })
 
-test('the 38 migrated forms have the Alpha passives and skills of GDD 1.9', () => {
-  // GDD 5.1.2, 5.2.1, 5.3.1, 5.4.1, 5.5.2 and 5.6.1: PAS3, one passive per form; formulas 4.1 to
-  // 4.6 for the numbers. The other 26 forms wait for their migration (PAS4).
+test('the 59 forms with a passive field have the Alpha passives and skills of GDD 1.18', () => {
+  // GDD §5: PAS3, one passive per form; formulas 4.1 to 4.6 and 8.2 for the numbers. Dracomon's
+  // passive is its team limit and Baby Breath's bonus, and the four Draconic Bonds are `bond`.
   const traits = Object.fromEntries(
     Object.entries(world.species).flatMap(([id, each]) => (each.trait ? [[id, each.trait]] : [])),
   )
@@ -212,6 +212,50 @@ test('the 38 migrated forms have the Alpha passives and skills of GDD 1.9', () =
     megaseadramon: { kind: 'focusedSkill', basics: 2, factor: 1.15 },
     mephistomon: { kind: 'basicDamageVsWounded', share: 0.5, factor: 1.3 },
     etemon: { kind: 'counter', every: 3, share: 0.4, cooldownMs: 3000 },
+    gotsumon: { kind: 'layer', every: 3, factor: 0.7 },
+    hawkmon: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [{ coefficient: 0.5, energy: 60, target: 'front' }],
+    },
+    monodramon: { kind: 'atkStreak', perBasic: 0.05, cap: 0.15 },
+    golemon: { kind: 'layer', every: 3, factor: 0.7 },
+    aquilamon: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [
+        { coefficient: 0.25, energy: 30, target: 'front' },
+        { coefficient: 0.25, energy: 30, target: 'random' },
+      ],
+    },
+    strikedramon: { kind: 'atkStreak', perBasic: 0.05, cap: 0.2 },
+    gogmamon: { kind: 'layer', every: 3, factor: 0.7, allies: 0.85 },
+    garudamon: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [
+        { coefficient: 0.25, energy: 30, target: 'random' },
+        { coefficient: 0.25, energy: 30, target: 'random' },
+      ],
+    },
+    cyberdramon: { kind: 'atkStreak', perBasic: 0.05, cap: 0.25 },
+    silphymon: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [{ coefficient: 0.25, energy: 0, target: 'random' }],
+      shield: { coefficient: 0.1, durationMs: 5000 },
+    },
+    gomamon: { kind: 'recoil', share: 0.2, cap: 0.25, cooldownMs: 1800 },
+    gaomon: { kind: 'basicDamageVsBleeding', factor: 1.15 },
+    gabumonblack: { kind: 'defAura', intensity: 0.15 },
+    ikkakumon: { kind: 'recoil', share: 0.25, cap: 0.3, cooldownMs: 1800 },
+    gaogamon: { kind: 'basicDamageVsBleeding', factor: 1.2 },
+    garurumonblack: { kind: 'defAura', intensity: 0.2 },
+    icemon: { kind: 'slowLayer', every: 3, intensity: 0.25, durationMs: 4000 },
+    zudomon: { kind: 'recoil', share: 0.3, cap: 0.35, cooldownMs: 1800 },
+    machgaogamon: { kind: 'basicDamageVsBleeding', factor: 1.25 },
+    weregarurumonblack: { kind: 'defAura', intensity: 0.25 },
+    meteormon: { kind: 'slowFastest', every: 3, intensity: 0.25, durationMs: 4000 },
   })
 
   // UT05: the HoT replaces Golden Triangle's damage, never adds to it.

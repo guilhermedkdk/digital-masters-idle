@@ -325,6 +325,14 @@ export type Passive = {
  * Guards: while the holder lives, its side takes `factor` times the basics of an attacker under
  * one of `debuffs` (WO-B, ST-A) or the direct damage on a shielded ally (SA-C); the holder takes
  * `factor` times the direct damage of a suppressed attacker (MKA-B).
+ *
+ * Maps 2 and 3: every `every` basic impacts taken arm a layer that multiplies the next one by
+ * `factor`, and by `allies` on each other living ally (GOT-B, GOL-A, GOG-B), or that slows the
+ * aggressor of the next one (ICE-B); every `every` natural basics add extra impacts (HAW-B, AQU-B,
+ * GAR-B, SIL-A) or slow the fastest enemy (MET-B); basics in a row on one enemy raise ATK
+ * (MON-B, STR-B, CYB-B); direct HP lost strikes back the aggressor (GOM-B, IKK-A, ZUD-A); basics
+ * deal `factor` times on a bleeding target (GAO-A, GAOG-A, MACH-A); a DEF↑ aura covers every
+ * living ally with no debuff of the PC08 catalog (GAB-BK-A, GBK-C-A, GBK-U-A).
  */
 export type Trait =
   | {
@@ -369,6 +377,31 @@ export type Trait =
   | { kind: 'debuffedAttackerGuard'; debuffs: readonly Modifiable[]; factor: number }
   | { kind: 'shieldedGuard'; factor: number }
   | { kind: 'suppressedAttackerGuard'; factor: number }
+  | { kind: 'layer'; every: number; factor: number; allies?: number }
+  | { kind: 'slowLayer'; every: number; intensity: number; durationMs: number }
+  | {
+      kind: 'extraImpacts'
+      every: number
+      impacts: readonly [ExtraImpact, ...ExtraImpact[]]
+      /** After the impacts, a shield of `coefficient` times SKI on a random living ally (SIL-A). */
+      shield?: { coefficient: number; durationMs: number }
+    }
+  | { kind: 'slowFastest'; every: number; intensity: number; durationMs: number }
+  | { kind: 'atkStreak'; perBasic: number; cap: number }
+  | { kind: 'recoil'; share: number; cap: number; cooldownMs: number }
+  | { kind: 'basicDamageVsBleeding'; factor: number }
+  | { kind: 'defAura'; intensity: number }
+
+/**
+ * One extra basic impact of a passive: `coefficient` times the ATK of the natural basic that set
+ * it off, worth `energy` tenths, on the front target (Taunt, then mark, then the first enemy) or a
+ * random enemy unless a Taunt holds (HAW-B, AQU-B, GAR-B, SIL-A).
+ */
+export interface ExtraImpact {
+  coefficient: number
+  energy: number
+  target: 'front' | 'random'
+}
 
 /**
  * A species' special action, used only in boss battles in the MVP. Its effects land together, in
@@ -451,6 +484,11 @@ export type BattleEvent =
       absorbed?: number
       /** The target's HP after the hit. */
       hp: number
+      /**
+       * A passive's extra basic impact, logged as a `basic` (HAW-B, AQU-B, GAR-B, SIL-A), or a
+       * recoil, logged as a `counter` (GOM-B, IKK-A, ZUD-A).
+       */
+      origin?: 'extra' | 'recoil'
     }
   | {
       kind: 'heal'
@@ -504,6 +542,23 @@ export type BattleEvent =
       maxHp: number
       hp: number
     }
+  /**
+   * A layer armed on the target: its next basic impact taken is multiplied by `factor` (GOT-B,
+   * GOL-A, GOG-B), or, with no factor, slows its aggressor (ICE-B).
+   */
+  | { kind: 'layer'; atMs: number; source: FighterRef; target: FighterRef; factor?: number }
+  /** The target's layer from `source` is gone: spent on an impact, or its source fell. */
+  | { kind: 'layerSpent'; atMs: number; source: FighterRef; target: FighterRef }
+  /**
+   * The ATK↑ the source's basics in a row on `target` give it from now on; 0 when a basic on
+   * another enemy starts over (MON-B, STR-B, CYB-B).
+   */
+  | { kind: 'stack'; atMs: number; source: FighterRef; target: FighterRef; intensity: number }
+  /**
+   * The DEF↑ a Black aura of `source` gives the target from now on; 0 when it switches off (PC08,
+   * GAB-BK-A, GBK-C-A, GBK-U-A).
+   */
+  | { kind: 'aura'; atMs: number; source: FighterRef; target: FighterRef; intensity: number }
   | { kind: 'defeat'; atMs: number; fighter: FighterRef }
   /** A side's bar after a change, in tenths of a point. Boss battles only. */
   | { kind: 'energy'; atMs: number; side: Side; energy: number }
