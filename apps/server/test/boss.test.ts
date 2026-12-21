@@ -1,6 +1,7 @@
 import type { GameState } from '@dmi/protocol'
+import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { digimon, farms, tamers } from '../src/db/schema'
+import { digimon, farms, inventory, tamers } from '../src/db/schema'
 import { type Browser, newPlayer, startServer, type TestServer } from './harness'
 
 let server: TestServer
@@ -119,8 +120,13 @@ test('the Hub pauses the boss clock, and ten minutes out of combat reset it', as
 })
 
 test('nine and a half minutes, the Hub, then back: the tenth minute farmed rolls for the boss', async () => {
-  // HUNT5 and HUNT6 through the routes, a request every 10 s as an open page makes.
+  // HUNT5 and HUNT6 through the routes, a request every 10 s as an open page makes. A strong team
+  // with potions to spare, so it lasts whatever the seed: a fall would pause the clock (HUNT6).
   await server.db.update(digimon).set({ level: 50 })
+  await server.db
+    .update(inventory)
+    .set({ item: 'potion:superior', quantity: 1000 })
+    .where(eq(inventory.item, 'potion:small'))
   const wait = async (ms: number) => {
     for (let spent = 0; spent < ms; spent += 10_000) {
       server.advance(Math.min(10_000, ms - spent))
