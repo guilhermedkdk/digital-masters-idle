@@ -1,4 +1,4 @@
-import type { Combatant, Sheet, Trait } from '../src'
+import type { Combatant, Magnitude, Sheet, Trait } from '../src'
 
 // Sheets from the game design, at the state it records (GDD 12.23 to 12.41).
 
@@ -15,7 +15,7 @@ export const agumon: Sheet = {
   },
 }
 
-/** Approved: Data debuffer, Blue Blaster cuts DEF by the candidate GC01 for 4.5 s (DEV-44). */
+/** Approved: Data debuffer, Blue Blaster cuts DEF by GC01 for 4.5 s (ALN8). */
 export const gabumon: Sheet = {
   stage: 'rookie',
   affinity: 'data',
@@ -30,8 +30,7 @@ export const gabumon: Sheet = {
         target: 'firstEnemy',
         property: 'def',
         magnitude: {
-          scales: 'linear',
-          intensity: { base: 0.18256, perSki: 0.00065028, cap: 0.6 },
+          intensity: { base: 0.18, perSki: 0.00065, cap: 0.6 },
           durationMs: 4500,
         },
       },
@@ -52,7 +51,7 @@ export const vmon: Sheet = {
   },
 }
 
-/** Approved: Free support, Sticky Net slows every enemy's basics by the candidate GC02 for 4 s. */
+/** Approved: Free support, Sticky Net slows every enemy's basics by GC02 for 4 s (ALN8). */
 export const wormmon: Sheet = {
   stage: 'rookie',
   affinity: 'free',
@@ -67,8 +66,7 @@ export const wormmon: Sheet = {
         target: 'allEnemies',
         property: 'basicRate',
         magnitude: {
-          scales: 'linear',
-          intensity: { base: 0.18698, perSki: 0.00062988, cap: 0.6 },
+          intensity: { base: 0.19, perSki: 0.000629, cap: 0.6 },
           durationMs: 4000,
         },
       },
@@ -92,7 +90,7 @@ export const terriermon: Sheet = {
   },
 }
 
-/** Approved: Virus basics, Digital Hazard converts natural DEF into ATK by the candidate GC03. */
+/** Approved: Virus basics, Digital Hazard converts natural DEF into ATK by GC03 (ALN8). */
 export const guilmon: Sheet = {
   stage: 'rookie',
   affinity: 'virus',
@@ -104,7 +102,7 @@ export const guilmon: Sheet = {
     effects: [
       {
         kind: 'conversion',
-        fraction: { base: 0.29419, perSki: 0.00165759, cap: 0.85 },
+        fraction: { base: 0.29, perSki: 0.001657, cap: 0.85 },
         durationMs: 6000,
       },
     ],
@@ -187,4 +185,9 @@ export function fighter(
   overrides: Partial<Omit<Combatant, 'sheet'>> = {},
 ): Combatant {
   return { species: 'fixture', sheet, level: 1, size: 100, ...overrides }
+}
+
+/** A buff or debuff of a fixed intensity, whatever the SKI, for a fixed time. */
+export function steady(intensity: number, durationMs: number): Magnitude {
+  return { intensity: { base: intensity, perSki: 0, cap: intensity }, durationMs }
 }

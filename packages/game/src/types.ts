@@ -95,23 +95,15 @@ export type AllyTarget =
   | 'otherAllies'
 
 /**
- * A limited effect scaled by the ELN (GDD H13): `reference` at the reference SKI `k0`, the
- * natural SKI of the form at level 1 and size 100. It never reaches twice `reference`.
- */
-export interface Scaled {
-  reference: number
-  k0: number
-  /** A floor under the scaled value, as the 1 s of D57 and D58. */
-  minimum?: number
-}
-
-/**
  * A percentage that grows with the executor's effective SKI up to a cap, as fractions:
- * `min(cap, base + perSki × SKI)` (ALN3).
+ * `min(cap, base + perSki × SKI + perApplication × c)`, with `c` the executor's earlier
+ * successful applications of its skill in the battle (ALN3, ALN8, H21). A fixed one has no
+ * `perSki`.
  */
 export interface Linear {
   base: number
   perSki: number
+  perApplication?: number
   cap: number
 }
 
@@ -130,21 +122,11 @@ export type Modifiable =
   | 'healReceived'
   | 'directResistance'
 
-/**
- * SKI scales either the intensity or the duration of an effect, never both (GDD H7): by the ELN
- * of the inherited sheets, or linearly with a fixed duration in the Alpha ones (ALN3, ALN4). A
- * fixed intensity may grow by `step` with each application of the skill in the battle, up to
- * `cap` (H21).
- */
-export type Magnitude =
-  | { scales: 'intensity'; intensity: Scaled; durationMs: number }
-  | { scales: 'linear'; intensity: Linear; durationMs: number }
-  | {
-      scales: 'duration'
-      intensity: number
-      durationMs: Scaled
-      perApplication?: { step: number; cap: number }
-    }
+/** SKI scales the intensity of a buff or debuff, and its duration is fixed (H7, ALN3, ALN4). */
+export interface Magnitude {
+  intensity: Linear
+  durationMs: number
+}
 
 /**
  * A cut to the target's max HP that lasts the battle (H23): HP is clamped to the new max and
@@ -152,7 +134,7 @@ export type Magnitude =
  * a cumulative one adds up to `cumulativeCap` (H28).
  */
 export interface Fragmentation {
-  intensity: Scaled
+  intensity: Linear
   cumulativeCap?: number
 }
 
@@ -176,23 +158,35 @@ export interface ImmunityEffect {
   kind: 'immunity'
   target: AllyTarget
   property: Modifiable
-  durationMs: Scaled
+  durationMs: number
 }
 
+/** A shield of `coefficient` times the executor's SKI on each target (H11). */
+export interface ShieldEffect {
+  kind: 'shield'
+  target: AllyTarget
+  coefficient: number
+  durationMs: number
+}
+
+/** What a cleanse does instead when nobody carries the debuff it lifts (H34, D85, GB-U-A). */
+export type CleanseFallback = BuffEffect | ImmunityEffect | ShieldEffect
+
 /**
- * Each tick deals a fraction of the target's original max HP, through DEF and affinity (GDD H9):
- * a fixed one for a duration the ELN scales, or, in the Alpha sheets, one that grows with the
- * applicator's SKI at each tick for a fixed duration (ALN3, H15).
+ * Each tick deals a share of the target's original max HP, through DEF and affinity, read from
+ * the applicator's SKI at that tick, for a fixed duration (GDD H9, ALN3, H15).
  */
-export type DotEffect = {
+export interface DotEffect {
   kind: 'dot'
   target: EnemyTarget
   tickMs: number
+  intensity: Linear
+  durationMs: number
   /** How many shield points each point of a tick takes before HP (H19); 1 when omitted. */
   shieldBonus?: number
   /** A Poison, the DoT category some passives look for (M1R02-R). */
   poison?: boolean
-} & ({ fractionOfMaxHp: number; durationMs: Scaled } | { intensity: Linear; durationMs: number })
+}
 
 /** One thing a skill does, in one of seven categories (GDD H1, H14). */
 export type Effect =
@@ -227,7 +221,7 @@ export type Effect =
       retaliation?: { share: number; cap: number }
     }
   | { kind: 'heal'; target: AllyTarget; coefficient: number }
-  | { kind: 'shield'; target: AllyTarget; coefficient: number; durationMs: number }
+  | ShieldEffect
   | BuffEffect
   | {
       kind: 'debuff'
@@ -240,8 +234,8 @@ export type Effect =
        */
       appropriation?: number
     }
-  /** Stops basics and the start of skills; the duration scales with SKI unless fixed (H14-A). */
-  | { kind: 'control'; target: EnemyTarget; durationMs: Scaled | number }
+  /** Stops basics and the start of skills for a fixed time (H12, H14-A). */
+  | { kind: 'control'; target: EnemyTarget; durationMs: number }
   /**
    * Heals `coefficient` times the applicator's SKI every `tickMs`, `ticks` times, the first one
    * tick after the application, on the ally chosen then (H14-A).
@@ -268,13 +262,13 @@ export type Effect =
   | ImmunityEffect
   /**
    * Lifts every debuff of `property` from the `count` living allies carrying one with the fewest
-   * HP points, the executor included; with none to lift it applies `otherwise` (H34).
+   * HP points, the executor included; with none to lift it applies `otherwise`, in order (H34).
    */
   | {
       kind: 'cleanse'
       property: Modifiable
       count: number | 'all'
-      otherwise: BuffEffect | ImmunityEffect
+      otherwise: readonly [CleanseFallback, ...CleanseFallback[]]
     }
   /** Takes energy, in tenths, from the enemy bar without giving it to anyone (D63). */
   | { kind: 'energyDrain'; amount: number }

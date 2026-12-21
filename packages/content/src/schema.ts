@@ -5,14 +5,14 @@ const id = z.string().min(1)
 const positiveMs = z.number().int().positive()
 const fraction = z.number().min(0).max(1)
 
-const scaled = z.object({
-  reference: z.number().min(0),
-  k0: z.number().positive(),
-  minimum: z.number().min(0).exactOptional(),
+// ALN3 in fractions, with the c term of H21; ALN5 asks a cap per effect. A fixed buff may pass
+// 100% (D93); the world check keeps a debuff at most 100%.
+const linear = z.object({
+  base: z.number().min(0),
+  perSki: z.number().min(0),
+  perApplication: z.number().min(0).exactOptional(),
+  cap: z.number().min(0),
 })
-
-// ALN3 in fractions; ALN5 asks a cap per effect.
-const linear = z.object({ base: fraction, perSki: z.number().min(0), cap: fraction })
 
 const enemyTarget = z.enum([
   'firstEnemy',
@@ -41,17 +41,7 @@ const modifiable = z.enum([
   'healReceived',
   'directResistance',
 ])
-// A fixed buff may pass 100% (D93); the world check keeps a debuff at most 100%.
-const magnitude = z.discriminatedUnion('scales', [
-  z.object({ scales: z.literal('intensity'), intensity: scaled, durationMs: positiveMs }),
-  z.object({ scales: z.literal('linear'), intensity: linear, durationMs: positiveMs }),
-  z.object({
-    scales: z.literal('duration'),
-    intensity: z.number().min(0),
-    durationMs: scaled,
-    perApplication: z.object({ step: z.number().min(0), cap: z.number().min(0) }).exactOptional(),
-  }),
-])
+const magnitude = z.object({ intensity: linear, durationMs: positiveMs })
 
 const buff = z.object({
   kind: z.literal('buff'),
@@ -64,24 +54,17 @@ const immunity = z.object({
   kind: z.literal('immunity'),
   target: allyTarget,
   property: modifiable,
-  durationMs: scaled,
+  durationMs: positiveMs,
 })
+const shield = z.object({
+  kind: z.literal('shield'),
+  target: allyTarget,
+  coefficient: z.number().min(0),
+  durationMs: positiveMs,
+})
+const cleanseFallback = z.discriminatedUnion('kind', [buff, immunity, shield])
 
-// A DoT with a fixed share for an ELN duration, or a linear share for a fixed one (ALN3).
-const dotBase = {
-  kind: z.literal('dot'),
-  target: enemyTarget,
-  tickMs: positiveMs,
-  shieldBonus: z.number().min(1).exactOptional(),
-  poison: z.boolean().exactOptional(),
-}
-const dot = z.union([
-  z.object({ ...dotBase, fractionOfMaxHp: fraction, durationMs: scaled }).strict(),
-  z.object({ ...dotBase, intensity: linear, durationMs: positiveMs }).strict(),
-])
-
-// A plain union: the two shapes of a DoT share one kind.
-const effect = z.union([
+const effect = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('damage'),
     target: enemyTarget,
@@ -93,17 +76,12 @@ const effect = z.union([
     missingHpBonus: z.number().min(0).exactOptional(),
     withAlly: z.object({ species: id, factor: z.number().positive() }).exactOptional(),
     fragmentation: z
-      .object({ intensity: scaled, cumulativeCap: z.number().min(0).lt(1).exactOptional() })
+      .object({ intensity: linear, cumulativeCap: z.number().min(0).lt(1).exactOptional() })
       .exactOptional(),
     retaliation: z.object({ share: fraction, cap: z.number().min(0) }).exactOptional(),
   }),
   z.object({ kind: z.literal('heal'), target: allyTarget, coefficient: z.number().min(0) }),
-  z.object({
-    kind: z.literal('shield'),
-    target: allyTarget,
-    coefficient: z.number().min(0),
-    durationMs: positiveMs,
-  }),
+  shield,
   buff,
   z.object({
     kind: z.literal('debuff'),
@@ -112,11 +90,7 @@ const effect = z.union([
     magnitude,
     appropriation: fraction.exactOptional(),
   }),
-  z.object({
-    kind: z.literal('control'),
-    target: enemyTarget,
-    durationMs: z.union([positiveMs, scaled]),
-  }),
+  z.object({ kind: z.literal('control'), target: enemyTarget, durationMs: positiveMs }),
   z.object({
     kind: z.literal('hot'),
     target: allyTarget,
@@ -124,7 +98,15 @@ const effect = z.union([
     tickMs: positiveMs,
     ticks: z.number().int().min(1),
   }),
-  ...dot.options,
+  z.object({
+    kind: z.literal('dot'),
+    target: enemyTarget,
+    tickMs: positiveMs,
+    intensity: linear,
+    durationMs: positiveMs,
+    shieldBonus: z.number().min(1).exactOptional(),
+    poison: z.boolean().exactOptional(),
+  }),
   z.object({ kind: z.literal('conversion'), fraction: linear, durationMs: positiveMs }),
   z.object({ kind: z.literal('taunt'), target: enemyTarget, durationMs: positiveMs }),
   z.object({ kind: z.literal('mark'), target: enemyTarget }),
@@ -140,7 +122,7 @@ const effect = z.union([
     kind: z.literal('cleanse'),
     property: modifiable,
     count: z.union([z.number().int().min(1), z.literal('all')]),
-    otherwise: z.discriminatedUnion('kind', [buff, immunity]),
+    otherwise: z.tuple([cleanseFallback], cleanseFallback),
   }),
   z.object({
     kind: z.literal('barrage'),
@@ -306,13 +288,8 @@ const milestone = z.object({
   partnerEgg: z.enum(['D', 'C', 'B', 'A', 'S', 'SS', 'SSS']).nullable(),
 })
 
-// The highest intensity a magnitude reaches: ELN at most doubles a scaled reference (H13), a
-// linear one stops at its cap (ALN5) and a per-application growth climbs to its cap.
-function ceiling(value: z.infer<typeof magnitude>) {
-  if (value.scales === 'intensity') return 2 * value.intensity.reference
-  if (value.scales === 'linear') return value.intensity.cap
-  return Math.max(value.intensity, value.perApplication?.cap ?? 0)
-}
+// The highest intensity a magnitude reaches: its cap (ALN5).
+const ceiling = (value: z.infer<typeof magnitude>) => value.intensity.cap
 
 // H14-A: Terrier Tornado's stun and heal over time, an exception that frees no other Rookie.
 const TWO_EFFECT_ROOKIES: readonly string[] = ['terriermon']
@@ -387,7 +364,7 @@ export const worldSchema = z
       }
       // A cleanse's fallback meets the same checks as any other effect.
       const effects = each.skill.effects.flatMap((skillEffect): z.infer<typeof effect>[] =>
-        skillEffect.kind === 'cleanse' ? [skillEffect, skillEffect.otherwise] : [skillEffect],
+        skillEffect.kind === 'cleanse' ? [skillEffect, ...skillEffect.otherwise] : [skillEffect],
       )
       for (const skillEffect of effects) {
         if (skillEffect.kind === 'debuff' && ceiling(skillEffect.magnitude) > 1) {
@@ -442,22 +419,13 @@ export const worldSchema = z
           const { species: ally } = skillEffect.withAlly
           if (!world.species[ally]) issue(`unknown ally ${ally}`, ['species', speciesId, 'skill'])
         }
-        // H13: a scaled Fragmentation stays under 100%, as a scaled reduction does.
+        // A Fragmentation takes at most half of the max HP at once (DEV-35).
         if (
           skillEffect.kind === 'damage' &&
           skillEffect.fragmentation &&
-          skillEffect.fragmentation.intensity.reference > 0.5
+          skillEffect.fragmentation.intensity.cap > 0.5
         ) {
-          issue('a Fragmentation has a reference of at most 50%', ['species', speciesId, 'skill'])
-        }
-        // GDD 12.23: under the ELN a DEF debuff keeps a fixed intensity and scales its duration;
-        // the Alpha sheets scale it linearly (ALN3, GC01).
-        if (
-          skillEffect.kind === 'debuff' &&
-          skillEffect.property === 'def' &&
-          skillEffect.magnitude.scales === 'intensity'
-        ) {
-          issue('a DEF debuff scales its duration', ['species', speciesId, 'skill'])
+          issue('a Fragmentation takes at most 50%', ['species', speciesId, 'skill'])
         }
       }
     }

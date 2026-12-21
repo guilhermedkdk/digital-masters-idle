@@ -3,6 +3,7 @@ import type {
   DesignState,
   Effect,
   HuntDef,
+  Linear,
   MapDef,
   Milestone,
   Skill,
@@ -61,19 +62,25 @@ function species(input: {
 // H27: the Draconic Bond, between the two forms of a pair only.
 const draconicBond = (partner: string) => ({ partner, basicDamageTaken: 0.85 })
 
-// A fixed buff or debuff whose duration scales with SKI.
-const byDuration = (intensity: number, reference: number, k0: number, minimum?: number) => ({
-  scales: 'duration' as const,
-  intensity,
-  durationMs: { reference, k0, ...(minimum === undefined ? {} : { minimum }) },
+// An intensity as Fórmulas 8.1 prints it, in percentage points: base, k per point of effective
+// SKI and cap, plus the c term of H21 when the sheet has one (ALN3, ALN8).
+const aln = (base: number, perSki: number, cap: number, perApplication?: number): Linear => ({
+  base: base / 100,
+  perSki: perSki / 100,
+  ...(perApplication === undefined ? {} : { perApplication: perApplication / 100 }),
+  cap: cap / 100,
+})
+
+// Half of an intensity, as Crystal Guard gives the other allies (M2U01).
+const half = ({ base, perSki, perApplication, cap }: Linear): Linear => ({
+  base: base / 2,
+  perSki: perSki / 2,
+  ...(perApplication === undefined ? {} : { perApplication: perApplication / 2 }),
+  cap: cap / 2,
 })
 
 // The fixed anticure of Needle Spray and Temptation while their Poison runs (M1C02, M1U02).
-const halfFor5s = {
-  scales: 'linear' as const,
-  intensity: { base: 0.5, perSki: 0, cap: 0.5 },
-  durationMs: 5000,
-}
+const halfFor5s = { intensity: aln(50, 0, 50), durationMs: 5000 }
 
 const skill = (executionMs: number, applicationMs: number, ...effects: [Effect, ...Effect[]]) => ({
   executionMs,
@@ -97,6 +104,8 @@ const points = (vit: number, atk: number, ski: number, def: number): Points => (
   ski,
   def,
 })
+
+const crystalGuard = aln(36, 0.0745, 80, 10)
 
 const speciesList = {
   // Rookie, approved (GDD 12.41). The starters carry the Alpha passives and skills of GDD 5.1.2
@@ -125,8 +134,7 @@ const speciesList = {
       target: 'firstEnemy',
       property: 'def',
       magnitude: {
-        scales: 'linear',
-        intensity: { base: 0.18256, perSki: 0.00065028, cap: 0.6 },
+        intensity: aln(18, 0.065, 60),
         durationMs: 4500,
       },
     }),
@@ -156,8 +164,7 @@ const speciesList = {
       target: 'allEnemies',
       property: 'basicRate',
       magnitude: {
-        scales: 'linear',
-        intensity: { base: 0.18698, perSki: 0.00062988, cap: 0.6 },
+        intensity: aln(19, 0.0629, 60),
         durationMs: 4000,
       },
     }),
@@ -174,7 +181,7 @@ const speciesList = {
     basic: { intervalMs: 2200, energy: 80 },
     skill: skill(1300, 900, {
       kind: 'conversion',
-      fraction: { base: 0.29419, perSki: 0.00165759, cap: 0.85 },
+      fraction: aln(29, 0.1657, 85),
       durationMs: 6000,
     }),
     trait: { kind: 'basicDamageWhileWounded', share: 0.5, factor: 1.15 },
@@ -253,8 +260,7 @@ const speciesList = {
       target: 'allEnemies',
       property: 'def',
       magnitude: {
-        scales: 'linear',
-        intensity: { base: 0.21, perSki: 0.00045, cap: 0.6 },
+        intensity: aln(21, 0.045, 60),
         durationMs: 5000,
       },
     }),
@@ -284,8 +290,7 @@ const speciesList = {
       target: 'firstEnemy',
       property: 'atk',
       magnitude: {
-        scales: 'linear',
-        intensity: { base: 0.18, perSki: 0.0004, cap: 0.6 },
+        intensity: aln(18, 0.04, 60),
         durationMs: 5000,
       },
     }),
@@ -304,8 +309,7 @@ const speciesList = {
       target: 'self',
       property: 'atk',
       magnitude: {
-        scales: 'linear',
-        intensity: { base: 0.15, perSki: 0.00065, cap: 0.4 },
+        intensity: aln(15, 0.065, 40),
         durationMs: 6000,
       },
     }),
@@ -400,8 +404,7 @@ const speciesList = {
         target: 'allEnemies',
         property: 'def',
         magnitude: {
-          scales: 'linear',
-          intensity: { base: 0.19, perSki: 0.00032, cap: 0.6 },
+          intensity: aln(19, 0.032, 60),
           durationMs: 5500,
         },
       },
@@ -410,8 +413,7 @@ const speciesList = {
         target: 'priorityEnemy',
         property: 'def',
         magnitude: {
-          scales: 'linear',
-          intensity: { base: 0.29, perSki: 0.00032, cap: 0.6 },
+          intensity: aln(29, 0.032, 60),
           durationMs: 5500,
         },
       },
@@ -452,8 +454,7 @@ const speciesList = {
         target: 'self',
         property: 'atk',
         magnitude: {
-          scales: 'linear',
-          intensity: { base: 0.18, perSki: 0.0005, cap: 0.5 },
+          intensity: aln(18, 0.05, 50),
           durationMs: 6000,
         },
       },
@@ -462,8 +463,7 @@ const speciesList = {
         target: 'self',
         property: 'def',
         magnitude: {
-          scales: 'linear',
-          intensity: { base: 0.05, perSki: 0.00012, cap: 0.15 },
+          intensity: aln(5, 0.012, 15),
           durationMs: 6000,
         },
       },
@@ -558,7 +558,7 @@ const speciesList = {
     skill: skill(1200, 800, {
       kind: 'dot',
       target: 'firstEnemy',
-      intensity: { base: 0.03302340620941, perSki: 0.00009563006417, cap: 0.1 },
+      intensity: aln(3, 0.0095, 10),
       tickMs: 1000,
       durationMs: 5000,
       poison: true,
@@ -587,7 +587,7 @@ const speciesList = {
     skill: skill(1200, 800, {
       kind: 'dot',
       target: 'firstEnemy',
-      intensity: { base: 0.07302340620941, perSki: 0.0000887993453, cap: 0.13 },
+      intensity: aln(7, 0.0088, 13),
       tickMs: 1000,
       durationMs: 6000,
     }),
@@ -606,8 +606,7 @@ const speciesList = {
       target: 'firstEnemy',
       property: 'atk',
       magnitude: {
-        scales: 'linear',
-        intensity: { base: 0.30814043725646, perSki: 0.00124319083427, cap: 0.7 },
+        intensity: aln(31, 0.1243, 70),
         durationMs: 5000,
       },
     }),
@@ -631,8 +630,7 @@ const speciesList = {
         target: 'firstEnemy',
         property: 'energyGain',
         magnitude: {
-          scales: 'linear',
-          intensity: { base: 0.313986, perSki: 0.00056767, cap: 0.6 },
+          intensity: aln(31, 0.0567, 60),
           durationMs: 5000,
         },
       },
@@ -660,7 +658,7 @@ const speciesList = {
       {
         kind: 'dot',
         target: 'firstEnemy',
-        intensity: { base: 0.06619585830148, perSki: 0.00008109638214, cap: 0.14 },
+        intensity: aln(7, 0.0081, 14),
         tickMs: 1000,
         durationMs: 5000,
         poison: true,
@@ -691,7 +689,7 @@ const speciesList = {
     skill: skill(1500, 1000, {
       kind: 'dot',
       target: 'allEnemies',
-      intensity: { base: 0.06849654858456, perSki: 0.00006450848579, cap: 0.13 },
+      intensity: aln(7, 0.0064, 13),
       tickMs: 1000,
       durationMs: 6000,
     }),
@@ -714,8 +712,7 @@ const speciesList = {
         target: 'firstEnemy',
         property: 'atk',
         magnitude: {
-          scales: 'linear',
-          intensity: { base: 0.23098, perSki: 0.0008515, cap: 0.6 },
+          intensity: aln(23, 0.0851, 60),
           durationMs: 5000,
         },
       },
@@ -744,8 +741,7 @@ const speciesList = {
         target: 'firstEnemy',
         property: 'energyGain',
         magnitude: {
-          scales: 'linear',
-          intensity: { base: 0.3495646, perSki: 0.00051950384, cap: 0.7 },
+          intensity: aln(35, 0.0519, 70),
           durationMs: 5000,
         },
       },
@@ -767,7 +763,7 @@ const speciesList = {
       {
         kind: 'dot',
         target: 'firstEnemy',
-        intensity: { base: 0.06989115, perSki: 0.00005729822, cap: 0.16 },
+        intensity: aln(7, 0.0057, 16),
         tickMs: 1000,
         durationMs: 5000,
         shieldBonus: 1.5,
@@ -815,7 +811,7 @@ const speciesList = {
       {
         kind: 'dot',
         target: 'allEnemies',
-        intensity: { base: 0.07991292, perSki: 0.00004329199, cap: 0.15 },
+        intensity: aln(8, 0.0043, 15),
         tickMs: 1000,
         durationMs: 6000,
       },
@@ -840,8 +836,7 @@ const speciesList = {
         target: 'allEnemies',
         property: 'atk',
         magnitude: {
-          scales: 'linear',
-          intensity: { base: 0.09934691, perSki: 0.00106262148, cap: 0.6 },
+          intensity: aln(10, 0.1062, 60),
           durationMs: 5000,
         },
       },
@@ -853,7 +848,7 @@ const speciesList = {
 
   // Map 2, the mountain (GDD 12.56 for D68 to D76, 0.48 and 0.49 for D77 to D82).
 
-  // Stone Guard (D68): its own DEF +30% for 5 s.
+  // Stone Guard (D68, M2R01): its own DEF↑ for 5 s.
   gotsumon: species({
     line: 'gotsumon',
     stage: 'rookie',
@@ -864,7 +859,7 @@ const speciesList = {
       kind: 'buff',
       target: 'self',
       property: 'def',
-      magnitude: byDuration(0.3, 5000, 25),
+      magnitude: { intensity: aln(26, 0.1491, 60), durationMs: 5000 },
     }),
     state: 'approved',
   }),
@@ -878,7 +873,8 @@ const speciesList = {
     skill: skill(1300, 800, { kind: 'damage', target: 'firstEnemy', coefficient: 0.85, hits: 2 }),
     state: 'approved',
   }),
-  // Crack Bite (D70): 120% SKI on the first enemy, and a Fragmentation of 10% on a survivor.
+  // Crack Bite (D70, M2R03): 120% SKI on the first enemy, and a conventional Fragmentation on a
+  // survivor.
   monodramon: species({
     line: 'monodramon',
     stage: 'rookie',
@@ -889,7 +885,7 @@ const speciesList = {
       kind: 'damage',
       target: 'firstEnemy',
       coefficient: 1.2,
-      fragmentation: { intensity: { reference: 0.1, k0: 40 } },
+      fragmentation: { intensity: aln(9, 0.031, 20) },
     }),
     state: 'approved',
   }),
@@ -910,7 +906,7 @@ const speciesList = {
     teamLimit: 2,
     state: 'approved',
   }),
-  // Rock Guard (D72): its own DEF +30% for 5 s, 10 points more with each use, up to 70% (H21).
+  // Rock Guard (D72, M2C01): its own DEF↑ for 5 s, 10 points more for each earlier use (H21).
   golemon: species({
     line: 'gotsumon',
     stage: 'champion',
@@ -921,7 +917,7 @@ const speciesList = {
       kind: 'buff',
       target: 'self',
       property: 'def',
-      magnitude: { ...byDuration(0.3, 5000, 35), perApplication: { step: 0.1, cap: 0.7 } },
+      magnitude: { intensity: aln(26, 0.1065, 70, 10), durationMs: 5000 },
     }),
     state: 'approved',
   }),
@@ -940,7 +936,8 @@ const speciesList = {
     }),
     state: 'approved',
   }),
-  // Strike Fang (D74): 160% SKI on the first enemy, and a Fragmentation of 20% on a survivor.
+  // Strike Fang (D74, M2C03): 160% SKI on the first enemy, and a conventional Fragmentation on a
+  // survivor.
   strikedramon: species({
     line: 'monodramon',
     stage: 'champion',
@@ -951,11 +948,12 @@ const speciesList = {
       kind: 'damage',
       target: 'firstEnemy',
       coefficient: 1.6,
-      fragmentation: { intensity: { reference: 0.2, k0: 55 } },
+      fragmentation: { intensity: aln(22, 0.0452, 50) },
     }),
     state: 'approved',
   }),
-  // Blue Flare Breath (D75): 180% SKI on the first enemy, and its own basics 25% faster for 5 s.
+  // Blue Flare Breath (D75, M2C04): 180% SKI on the first enemy, and its own basics faster for
+  // 5 s (H25).
   coredramonblue: species({
     line: 'dracomon',
     stage: 'champion',
@@ -970,7 +968,7 @@ const speciesList = {
         kind: 'buff',
         target: 'self',
         property: 'basicRate',
-        magnitude: byDuration(0.25, 5000, 105),
+        magnitude: { intensity: aln(21, 0.0355, 50), durationMs: 5000 },
       },
     ),
     bond: draconicBond('coredramongreen'),
@@ -993,13 +991,13 @@ const speciesList = {
     bond: draconicBond('coredramonblue'),
     state: 'approved',
   }),
-  // Crystal Guard (D77): its own DEF +40% and the other allies' +20% for 6 s, growing by 10 and 5
-  // points with each use, up to 80% and 40% (H21).
+  // Crystal Guard (D77, M2U01): its own DEF↑ for 6 s, 10 points more for each earlier use (H21),
+  // and half of it on the other allies.
   gogmamon: species({
     line: 'gotsumon',
     stage: 'ultimate',
     affinity: 'data',
-    points: points(165, 65, 50, 170),
+    points: points(165, 50, 65, 170),
     basic: { intervalMs: 2000, energy: 120 },
     skill: skill(
       1600,
@@ -1008,14 +1006,13 @@ const speciesList = {
         kind: 'buff',
         target: 'self',
         property: 'def',
-        magnitude: { ...byDuration(0.4, 6000, 50), perApplication: { step: 0.1, cap: 0.8 } },
+        magnitude: { intensity: crystalGuard, durationMs: 6000 },
       },
       {
         kind: 'buff',
         target: 'otherAllies',
         property: 'def',
-        // "Half the intensity": the step halves along with the start and the cap.
-        magnitude: { ...byDuration(0.2, 6000, 50), perApplication: { step: 0.05, cap: 0.4 } },
+        magnitude: { intensity: half(crystalGuard), durationMs: 6000 },
       },
     ),
     state: 'approved',
@@ -1037,7 +1034,7 @@ const speciesList = {
     }),
     state: 'approved',
   }),
-  // Erase Claw (D79): 200% SKI on the first enemy, and a cumulative Fragmentation of 20% on a
+  // Erase Claw (D79, M2U03): 200% SKI on the first enemy, and a cumulative Fragmentation on a
   // survivor, up to 75% (H28).
   cyberdramon: species({
     line: 'monodramon',
@@ -1049,11 +1046,12 @@ const speciesList = {
       kind: 'damage',
       target: 'firstEnemy',
       coefficient: 2,
-      fragmentation: { intensity: { reference: 0.2, k0: 85 }, cumulativeCap: 0.75 },
+      fragmentation: { intensity: aln(17, 0.0292, 40), cumulativeCap: 0.75 },
     }),
     state: 'approved',
   }),
-  // Blaze Sonic Breath (D80): 200% SKI on the first enemy, and its own basics 35% faster for 6 s.
+  // Blaze Sonic Breath (D80, M2U04): 200% SKI on the first enemy, and its own basics faster for
+  // 6 s (H25).
   wingdramon: species({
     line: 'dracomon',
     stage: 'ultimate',
@@ -1068,7 +1066,7 @@ const speciesList = {
         kind: 'buff',
         target: 'self',
         property: 'basicRate',
-        magnitude: byDuration(0.35, 6000, 165),
+        magnitude: { intensity: aln(31, 0.0226, 60), durationMs: 6000 },
       },
     ),
     bond: draconicBond('groundramon'),
@@ -1111,7 +1109,7 @@ const speciesList = {
 
   // Map 3, the glacier (GDD 0.50 for D83 to D85, 0.51 for the Champions and D90 to D93.1).
 
-  // Marching Fishes (D83): its own direct resistance +40% for 5 s (H32).
+  // Marching Fishes (D83, M3R01): its own direct resistance for 5 s (H32).
   gomamon: species({
     line: 'gomamon',
     stage: 'rookie',
@@ -1122,7 +1120,7 @@ const speciesList = {
       kind: 'buff',
       target: 'self',
       property: 'directResistance',
-      magnitude: byDuration(0.4, 5000, 30),
+      magnitude: { intensity: aln(37, 0.0828, 55), durationMs: 5000 },
     }),
     state: 'approved',
   }),
@@ -1141,8 +1139,8 @@ const speciesList = {
     }),
     state: 'approved',
   }),
-  // Dark Purge (D85): lifts DEF debuffs from the ally with the fewest HP points that has one;
-  // with none, that ally's DEF +30% for 5 s (H34).
+  // Dark Purge (GB1, M3R03): lifts DEF debuffs from the ally with the fewest HP points that has
+  // one; with none, a shield of 50% SKI on the ally with the fewest HP points for 5 s (H34).
   gabumonblack: species({
     line: 'gabumonblack',
     stage: 'rookie',
@@ -1153,16 +1151,14 @@ const speciesList = {
       kind: 'cleanse',
       property: 'def',
       count: 1,
-      otherwise: {
-        kind: 'buff',
-        target: 'lowestAbsoluteHpAlly',
-        property: 'def',
-        magnitude: byDuration(0.3, 5000, 40),
-      },
+      otherwise: [
+        { kind: 'shield', target: 'lowestAbsoluteHpAlly', coefficient: 0.5, durationMs: 5000 },
+      ],
     }),
     state: 'approved',
   }),
-  // Harpoon Torpedo (IK1): 160% SKI on the first enemy, and its own direct resistance +40% for 5 s.
+  // Harpoon Torpedo (IK1, M3C01): 160% SKI on the first enemy, and its own direct resistance for
+  // 5 s (H32).
   ikkakumon: species({
     line: 'gomamon',
     stage: 'champion',
@@ -1177,7 +1173,7 @@ const speciesList = {
         kind: 'buff',
         target: 'self',
         property: 'directResistance',
-        magnitude: byDuration(0.4, 5000, 50),
+        magnitude: { intensity: aln(37, 0.0497, 60), durationMs: 5000 },
       },
     ),
     state: 'approved',
@@ -1197,8 +1193,8 @@ const speciesList = {
     ),
     state: 'approved',
   }),
-  // Black Hole (GB-C1): lifts DEF debuffs from up to two allies, fewest HP points first; with none,
-  // the first ally's DEF +30% for 5 s.
+  // Black Hole (GB-C-A, M3C03): lifts DEF debuffs from up to two allies, fewest HP points first;
+  // with none, a shield of 75% SKI on the first ally for 5 s.
   garurumonblack: species({
     line: 'gabumonblack',
     stage: 'champion',
@@ -1209,17 +1205,12 @@ const speciesList = {
       kind: 'cleanse',
       property: 'def',
       count: 2,
-      otherwise: {
-        kind: 'buff',
-        target: 'firstAlly',
-        property: 'def',
-        magnitude: byDuration(0.3, 5000, 60),
-      },
+      otherwise: [{ kind: 'shield', target: 'firstAlly', coefficient: 0.75, durationMs: 5000 }],
     }),
     state: 'approved',
   }),
-  // Iceball Bomb (IC1): 160% SKI on the enemy with the most frequent basics, and a survivor's
-  // basics 35% slower for 5 s.
+  // Iceball Bomb (IC1, M3C04): 160% SKI on the enemy with the most frequent basics, and a
+  // survivor's basics slower for 5 s.
   icemon: species({
     line: 'gotsumon',
     stage: 'champion',
@@ -1234,13 +1225,13 @@ const speciesList = {
         kind: 'debuff',
         target: 'fastestEnemy',
         property: 'basicRate',
-        magnitude: byDuration(0.35, 5000, 55),
+        magnitude: { intensity: aln(31, 0.0678, 60), durationMs: 5000 },
       },
     ),
     state: 'approved',
   }),
-  // Vulcan's Hammer (D90): 160% SKI on the first enemy plus the Retaliation it stored, and its own
-  // direct resistance +40% for 6 s (H35).
+  // Vulcan's Hammer (D90, M3U01): 160% SKI on the first enemy plus the Retaliation it stored, and
+  // its own direct resistance for 6 s (H35).
   zudomon: species({
     line: 'gomamon',
     stage: 'ultimate',
@@ -1260,7 +1251,7 @@ const speciesList = {
         kind: 'buff',
         target: 'self',
         property: 'directResistance',
-        magnitude: byDuration(0.4, 6000, 80),
+        magnitude: { intensity: aln(36, 0.0465, 65), durationMs: 6000 },
       },
     ),
     state: 'approved',
@@ -1281,8 +1272,8 @@ const speciesList = {
     ),
     state: 'approved',
   }),
-  // Shadow Purification (D92): lifts DEF debuffs from every ally; with none, every ally ignores new ones for
-  // 5 s (H36).
+  // Shadow Purification (GB-U-A, M3U03): lifts DEF debuffs from every ally; with none, every ally
+  // ignores new ones and gets a shield of 30% SKI, both for 5 s (H36).
   weregarurumonblack: species({
     line: 'gabumonblack',
     stage: 'ultimate',
@@ -1293,17 +1284,15 @@ const speciesList = {
       kind: 'cleanse',
       property: 'def',
       count: 'all',
-      otherwise: {
-        kind: 'immunity',
-        target: 'allAllies',
-        property: 'def',
-        durationMs: { reference: 5000, k0: 75 },
-      },
+      otherwise: [
+        { kind: 'immunity', target: 'allAllies', property: 'def', durationMs: 5000 },
+        { kind: 'shield', target: 'allAllies', coefficient: 0.3, durationMs: 5000 },
+      ],
     }),
     state: 'approved',
   }),
-  // Galactic Flare (D93, D93.1): its own basics three times as fast for 8 s, worth 6 energy
-  // meanwhile, and the other allies' 20% faster.
+  // Galactic Flare (D93, D93.1, M3U04): its own basics three times as fast for 8 s, worth 6
+  // energy meanwhile, and the other allies' faster for as long.
   meteormon: species({
     line: 'gotsumon',
     stage: 'ultimate',
@@ -1317,14 +1306,14 @@ const speciesList = {
         kind: 'buff',
         target: 'self',
         property: 'basicRate',
-        magnitude: byDuration(2, 8000, 70),
+        magnitude: { intensity: aln(200, 0, 200), durationMs: 8000 },
         energyPerBasic: 60,
       },
       {
         kind: 'buff',
         target: 'otherAllies',
         property: 'basicRate',
-        magnitude: byDuration(0.2, 8000, 70),
+        magnitude: { intensity: aln(16, 0.045, 40), durationMs: 8000 },
       },
     ),
     state: 'approved',

@@ -1,14 +1,5 @@
-import {
-  BASE_BUDGET,
-  ELN_LEVEL_GAIN,
-  ELN_LINEAR_LIMIT,
-  ELN_SOFT_WIDTH,
-  GROWTH_EXPONENT,
-  GROWTH_K,
-  HP_PER_VIT,
-  STAGE_MULTIPLIER,
-} from './balance'
-import type { Linear, Scaled, Sheet, Stage, Stats } from './types'
+import { BASE_BUDGET, GROWTH_EXPONENT, GROWTH_K, HP_PER_VIT, STAGE_MULTIPLIER } from './balance'
+import type { Linear, Sheet, Stage, Stats } from './types'
 
 /** The level curve G(N) that scales every natural stat (GDD 11). */
 export function growth(level: number): number {
@@ -43,19 +34,12 @@ export function maxHp(input: { sheet: Sheet; level: number; size: number }): num
 }
 
 /**
- * A limited effect's value by the ELN (formulas 3.22, GDD H13): `reference × F(r)`, with
- * `r = SKI / (k0 × G(N)) × [1 + 0.1 × (1 − 1/G(N))]`. F is linear up to r = 1.8 and then bends
- * toward, never reaching, twice the reference. `ski` is the executor's effective SKI.
+ * An Alpha intensity at the executor's effective SKI, after `applications` earlier successful
+ * applications of its skill (ALN3, ALN8, H21): `min(cap, base + perSki × SKI + perApplication × c)`.
  */
-export function eln(scaled: Scaled, executor: { ski: number; level: number }): number {
-  const g = growth(executor.level)
-  const r = (Math.max(0, executor.ski) / (scaled.k0 * g)) * (1 + ELN_LEVEL_GAIN * (1 - 1 / g))
-  const f =
-    r <= ELN_LINEAR_LIMIT ? r : 2 - ELN_SOFT_WIDTH / (1 + (r - ELN_LINEAR_LIMIT) / ELN_SOFT_WIDTH)
-  return Math.max(scaled.minimum ?? 0, scaled.reference * f)
-}
-
-/** An Alpha intensity at the executor's effective SKI (ALN3): `min(cap, base + perSki × SKI)`. */
-export function linearIntensity(value: Linear, ski: number): number {
-  return Math.min(value.cap, value.base + value.perSki * Math.max(0, ski))
+export function linearIntensity(value: Linear, ski: number, applications = 0): number {
+  return Math.min(
+    value.cap,
+    value.base + value.perSki * Math.max(0, ski) + (value.perApplication ?? 0) * applications,
+  )
 }

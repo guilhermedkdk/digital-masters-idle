@@ -57,7 +57,7 @@ export {
 } from './farm'
 export { nextHuntBattle, openHunts, prepareHunt, settleHunt } from './hunt'
 export { openMaps, openMilestones } from './progression'
-export { eln, growth, linearIntensity, maxHp, naturalStats } from './stats'
+export { growth, linearIntensity, maxHp, naturalStats } from './stats'
 export { formConflicts, hasRepeatedForm } from './team'
 export type {
   Affinity,
@@ -67,6 +67,7 @@ export type {
   BattleLog,
   BattleMode,
   BossMember,
+  CleanseFallback,
   Combatant,
   DesignState,
   Digimon,
@@ -91,9 +92,9 @@ export type {
   Modifiable,
   Passive,
   PotionKind,
-  Scaled,
   Settlement,
   Sheet,
+  ShieldEffect,
   Side,
   SideHp,
   Skill,

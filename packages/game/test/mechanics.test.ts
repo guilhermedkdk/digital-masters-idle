@@ -2,13 +2,14 @@ import { expect, test } from 'vitest'
 import {
   type BattleEvent,
   type BattleLog,
+  type CleanseFallback,
   type Combatant,
   type Effect,
   type EnemyTarget,
   type Sheet,
   simulateBattle,
 } from '../src'
-import { agumon, fighter, quiet, virusTarget } from './fixtures'
+import { agumon, fighter, quiet, steady, virusTarget } from './fixtures'
 
 // The combat rules of GDD 0.48 to 0.51 (H18 to H28) and the unique mechanics of D63 to D71.
 
@@ -90,7 +91,7 @@ test('a debuff applied at the instant of a hit leaves that hit alone and counts 
     kind: 'debuff',
     target: 'firstEnemy',
     property,
-    magnitude: { scales: 'intensity', intensity: { reference: 0.5, k0: 35 }, durationMs: 8000 },
+    magnitude: steady(0.5, 8000),
   })
   const run = (property: 'def' | 'healReceived') => {
     const sheet: Sheet = {
@@ -143,9 +144,9 @@ test('a shield bonus spends more shield per point it stops, the rest reaching HP
         caster({
           kind: 'dot',
           target: 'firstEnemy',
-          fractionOfMaxHp: 0.1,
+          intensity: { base: 0.1, perSki: 0, cap: 0.1 },
           tickMs: 1000,
-          durationMs: { reference: 4000, k0: 35 },
+          durationMs: 4000,
           shieldBonus: 1.5,
         }),
       ),
@@ -219,6 +220,34 @@ test('between two taunters the latest wins (provisional, DEV-35)', () => {
   ])
 })
 
+test('two taunts landing at one instant go through H4 (PC04)', () => {
+  // Slot 2 lands at the end of its window, 3 s, and slot 3 at the start of its own, also 3 s;
+  // slot 2 is a level above, so it holds the basics from then on.
+  const timed = (executionMs: number, applicationMs: number): Sheet => ({
+    ...taunt,
+    skill: { ...taunt.skill, executionMs, applicationMs },
+  })
+  const log = boss(
+    [fighter(virusTarget), fighter(timed(1000, 1000), { level: 2 }), fighter(timed(1500, 0))],
+    [fighter(pecker)],
+    { skillOrder: [2, 3, 1] },
+  )
+
+  expect(
+    eventsOf(log, 'taunt')
+      .slice(0, 2)
+      .map(({ atMs, source }) => [atMs, source.slot]),
+  ).toEqual([
+    [3000, 2],
+    [3000, 3],
+  ])
+  expect(pecked(log).slice(3, 6)).toEqual([
+    [4000, 2],
+    [5000, 2],
+    [6000, 1],
+  ])
+})
+
 test("a mark sends the executor's basics to the last enemy while its DoT runs there (D66)", () => {
   // Basics at 2, 4 and 7.5 s; the bar fills at 4 s and the skill lands at 5 s.
   const mephistomon = (durationMs: number): Sheet => ({
@@ -226,9 +255,9 @@ test("a mark sends the executor's basics to the last enemy while its DoT runs th
       {
         kind: 'dot',
         target: 'allEnemies',
-        fractionOfMaxHp: 0.001,
+        intensity: { base: 0.001, perSki: 0, cap: 0.001 },
         tickMs: 1000,
-        durationMs: { reference: durationMs, k0: 35 },
+        durationMs: durationMs,
       },
       { kind: 'mark', target: 'lastEnemy' },
     ),
@@ -255,7 +284,7 @@ test("a mark sends the executor's basics to the last enemy while its DoT runs th
   ])
 })
 
-test('a skill counter raises a fixed buff with each application, up to its cap (H21)', () => {
+test("a skill's earlier applications raise its buff by the c term, up to the cap (H21, ALN8)", () => {
   const log = boss(
     [
       fighter(
@@ -264,10 +293,8 @@ test('a skill counter raises a fixed buff with each application, up to its cap (
           target: 'self',
           property: 'def',
           magnitude: {
-            scales: 'duration',
-            intensity: 0.3,
-            durationMs: { reference: 5000, k0: 35 },
-            perApplication: { step: 0.1, cap: 0.7 },
+            intensity: { base: 0.3, perSki: 0, perApplication: 0.1, cap: 0.7 },
+            durationMs: 5000,
           },
         }),
       ),
@@ -291,11 +318,7 @@ test('other allies leave the executor out', () => {
           kind: 'buff',
           target: 'otherAllies',
           property: 'atk',
-          magnitude: {
-            scales: 'duration',
-            intensity: 0.2,
-            durationMs: { reference: 5000, k0: 35 },
-          },
+          magnitude: steady(0.2, 5000),
         }),
       ),
       fighter(virusTarget),
@@ -368,13 +391,13 @@ const fragmenting = (coefficient: number, reference: number, cumulativeCap?: num
     target: 'firstEnemy',
     coefficient,
     fragmentation: {
-      intensity: { reference, k0: 35 },
+      intensity: { base: reference, perSki: 0, cap: reference },
       ...(cumulativeCap === undefined ? {} : { cumulativeCap }),
     },
   })
 
 test('Fragmentation cuts the max HP of a survivor; conventional ones do not add up (H23)', () => {
-  // 1.2 × 35 × 0.6 = 25.2 → 25 a cast; at SKI 35 the ELN gives f = 10%, so 300 becomes 270.
+  // 1.2 × 35 × 0.6 = 25.2 → 25 a cast; a fixed f = 10% turns 300 into 270.
   const log = boss([fighter(fragmenting(1.2, 0.1))], [fighter(virusTarget)])
 
   expect(
@@ -496,7 +519,7 @@ test('an anticure hands half of the healing it prevents to its most wounded ally
     kind: 'debuff',
     target: 'firstEnemy',
     property: 'healReceived',
-    magnitude: { scales: 'duration', intensity: 0.5, durationMs: { reference: 5000, k0: 35 } },
+    magnitude: steady(0.5, 5000),
     appropriation: 0.5,
   })
   const log = boss([fighter(lillymon, { hp: 100 })], [fighter(lateHealer(4), { hp: 30 })])
@@ -516,7 +539,7 @@ test('an appropriation with no room to heal emits nothing (D64)', () => {
     kind: 'debuff',
     target: 'firstEnemy',
     property: 'healReceived',
-    magnitude: { scales: 'duration', intensity: 0.5, durationMs: { reference: 5000, k0: 35 } },
+    magnitude: steady(0.5, 5000),
     appropriation: 0.5,
   })
   const log = boss(
@@ -537,7 +560,7 @@ const weaken = (target: EnemyTarget): Effect => ({
   kind: 'debuff',
   target,
   property: 'atk',
-  magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 5000, k0: 35 } },
+  magnitude: steady(0.3, 5000),
 })
 
 test('a follow-up lands on the target of the damage, for every single-target selector (DEV-36)', () => {
@@ -583,24 +606,26 @@ test('a tie on the selector goes to the higher level, size and grade, then field
   expect(healTo({ level: 1 }, { level: 2 })).toBe(3)
   expect(healTo({ size: 100 }, { size: 120 })).toBe(3)
   expect(healTo({ grade: 'B' }, { grade: 'A' })).toBe(3)
-  // No grade on one side skips that step (DEV-42).
-  expect(healTo({}, { grade: 'A' })).toBe(2)
+  // No grade ranks below any grade, and two without one tie on that step (PC10, H4).
+  expect(healTo({}, { grade: 'D' })).toBe(3)
+  expect(healTo({ grade: 'D' }, {})).toBe(2)
 })
 
-test('the fastest enemy has the highest effective basic rate, ties to the lower slot (IC1)', () => {
-  // Slots 2 and 3 tie at one basic a second; the Slow follows the damage onto slot 2.
+test('the fastest enemy has the highest effective basic rate, ties through H4 (IC1, PC10)', () => {
+  // Slots 2 and 3 tie at one basic a second, slot 3 a level above; the Slow follows the damage
+  // onto it.
   const icemon = caster(
     { kind: 'damage', target: 'fastestEnemy', coefficient: 0.01 },
     {
       kind: 'debuff',
       target: 'fastestEnemy',
       property: 'basicRate',
-      magnitude: { scales: 'duration', intensity: 0.35, durationMs: { reference: 5000, k0: 35 } },
+      magnitude: steady(0.35, 5000),
     },
   )
   const log = boss(
     [fighter(icemon)],
-    [fighter(ticking(2000)), fighter(ticking(1000)), fighter(ticking(1000))],
+    [fighter(ticking(2000)), fighter(ticking(1000)), fighter(ticking(1000), { level: 2 })],
   )
 
   expect(
@@ -611,7 +636,7 @@ test('the fastest enemy has the highest effective basic rate, ties to the lower 
           (event.kind === 'modifier' || (event.kind === 'hit' && event.cause === 'skill')),
       )
       .map((event) => (event.kind === 'hit' || event.kind === 'modifier' ? event.target.slot : 0)),
-  ).toEqual([2, 2])
+  ).toEqual([3, 3])
 })
 
 test('the fastest enemy ignores a stun (IC1)', () => {
@@ -619,7 +644,7 @@ test('the fastest enemy ignores a stun (IC1)', () => {
   const stunner = caster({
     kind: 'control',
     target: 'firstEnemy',
-    durationMs: { reference: 5000, k0: 35 },
+    durationMs: 5000,
   })
   const striker = caster({ kind: 'damage', target: 'fastestEnemy', coefficient: 0.01 })
   const log = boss(
@@ -636,7 +661,7 @@ test('the lowest absolute HP ally is the one with the fewest HP points, not the 
     kind: 'buff',
     target: 'lowestAbsoluteHpAlly',
     property: 'def',
-    magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 5000, k0: 35 } },
+    magnitude: steady(0.3, 5000),
   })
   const log = boss(
     [fighter(gabumonBlack), fighter(virusTarget, { hp: 50 }), fighter(quiet(agumon), { hp: 45 })],
@@ -753,15 +778,15 @@ test('direct resistance cuts basics and skill damage before the shield, never Do
     kind: 'buff',
     target: 'self',
     property: 'directResistance',
-    magnitude: { scales: 'duration', intensity: 0.4, durationMs: { reference: 5000, k0: 35 } },
+    magnitude: steady(0.4, 5000),
   })
   const attacker: Sheet = {
     ...caster({
       kind: 'dot',
       target: 'firstEnemy',
-      fractionOfMaxHp: 0.1,
+      intensity: { base: 0.1, perSki: 0, cap: 0.1 },
       tickMs: 1000,
-      durationMs: { reference: 4000, k0: 35 },
+      durationMs: 4000,
     }),
     basic: { intervalMs: 2000, energy: 1000, coefficient: 1 },
   }
@@ -819,11 +844,7 @@ test("each Bleed activation reads the applicator's SKI of that instant (H33)", (
             kind: 'buff',
             target: 'self',
             property: 'ski',
-            magnitude: {
-              scales: 'duration',
-              intensity: 1,
-              durationMs: { reference: 2000, k0: 35 },
-            },
+            magnitude: steady(1, 2000),
           },
         ),
       ),
@@ -875,7 +896,7 @@ test("only a property debuff counts for Matt's bonus, not a Bleed, a Fragmentati
       kind: 'debuff',
       target: 'firstEnemy',
       property: 'healReceived',
-      magnitude: { scales: 'intensity', intensity: { reference: 0.5, k0: 35 }, durationMs: 8000 },
+      magnitude: steady(0.5, 8000),
     }),
   ).toEqual([39, 47])
   expect(
@@ -886,7 +907,7 @@ test("only a property debuff counts for Matt's bonus, not a Bleed, a Fragmentati
       kind: 'damage',
       target: 'firstEnemy',
       coefficient: 0.01,
-      fragmentation: { intensity: { reference: 0.1, k0: 35 } },
+      fragmentation: { intensity: { base: 0.1, perSki: 0, cap: 0.1 } },
     }),
   ).toEqual([39, 39])
   expect(basics({ kind: 'taunt', target: 'allEnemies', durationMs: 3000 })).toEqual([39, 39])
@@ -896,20 +917,20 @@ const defDown = (intensity: number, target: EnemyTarget = 'allEnemies'): Effect 
   kind: 'debuff',
   target,
   property: 'def',
-  magnitude: { scales: 'duration', intensity, durationMs: { reference: 20_000, k0: 35 } },
+  magnitude: steady(intensity, 20_000),
 })
 
-const defUp: Effect = {
+const defUp: CleanseFallback = {
   kind: 'buff',
   target: 'lowestAbsoluteHpAlly',
   property: 'def',
-  magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 5000, k0: 35 } },
+  magnitude: steady(0.3, 5000),
 }
 
 // A cleanser whose bar fills on its second basic, so its skill lands at 5 s, after the enemy's
 // DEF debuffs of 3 s.
 const cleanser = (count: number | 'all'): Sheet => ({
-  ...caster({ kind: 'cleanse', property: 'def', count, otherwise: defUp }),
+  ...caster({ kind: 'cleanse', property: 'def', count, otherwise: [defUp] }),
   basic: { intervalMs: 2000, energy: 500, coefficient: 0 },
 })
 
@@ -920,7 +941,7 @@ test('a weaker debuff of the same property is dropped, not kept for later (H10)'
     kind: 'debuff',
     target: 'firstEnemy',
     property: 'def',
-    magnitude: { scales: 'intensity', intensity: { reference: intensity, k0: 35 }, durationMs },
+    magnitude: steady(intensity, durationMs),
   })
   const striker: Sheet = {
     ...caster(fixed(0.3, 2000), fixed(0.2, 20_000)),
@@ -946,7 +967,7 @@ test('an equal debuff renews only when it would outlast the current one (H10)', 
     kind: 'debuff',
     target: 'firstEnemy',
     property: 'def',
-    magnitude: { scales: 'intensity', intensity: { reference: 0.3, k0: 35 }, durationMs },
+    magnitude: steady(0.3, durationMs),
   })
   const striker: Sheet = {
     ...caster(fixed(4000), fixed(2000)),
@@ -957,6 +978,24 @@ test('an equal debuff renews only when it would outlast the current one (H10)', 
   expect(eventsOf(log, 'modifier').filter((event) => event.atMs === 3000)).toEqual([
     expect.objectContaining({ untilMs: 7000 }),
   ])
+})
+
+test('a buff and a debuff of one attribute add up, so equal ones cancel out (PC01, H10)', () => {
+  // At 3 s the enemy raises its own DEF by 50% and the ally cuts it by 50%; neither touches the
+  // skill hit of that instant. Additive, the hit at 6.5 s meets the same DEF; multiplied, it
+  // would meet 75% of it.
+  const half = (direction: 'buff' | 'debuff'): Effect =>
+    direction === 'buff'
+      ? { kind: 'buff', target: 'self', property: 'def', magnitude: steady(0.5, 60_000) }
+      : { kind: 'debuff', target: 'firstEnemy', property: 'def', magnitude: steady(0.5, 60_000) }
+  const log = boss(
+    [fighter(caster(half('debuff'), { kind: 'damage', target: 'firstEnemy', coefficient: 4 }))],
+    [fighter(caster(half('buff')), { level: 30 })],
+  )
+
+  const [first, second] = hits(log, 'skill').map((hit) => hit.damage)
+  expect(first).toBeGreaterThan(0)
+  expect(second).toBe(first)
 })
 
 test('a cleanse lifts every DEF debuff from the affected allies with the fewest HP points (H34)', () => {
@@ -1028,13 +1067,58 @@ test('with no DEF debuff to lift, a cleanse does what its sheet says instead (D8
   })
 })
 
+test('with nobody to cleanse, every fallback of the sheet lands in order (GB-U-A)', () => {
+  // Shadow Purification: an immunity to DEF debuffs and a shield of 30% SKI, 35 × 0.3 = 10.5 → 11,
+  // on every living ally, both for 5 s.
+  const purifier = caster({
+    kind: 'cleanse',
+    property: 'def',
+    count: 'all',
+    otherwise: [
+      { kind: 'immunity', target: 'allAllies', property: 'def', durationMs: 5000 },
+      { kind: 'shield', target: 'allAllies', coefficient: 0.3, durationMs: 5000 },
+    ],
+  })
+  const log = boss([fighter(purifier), fighter(virusTarget)], [fighter(virusTarget)])
+
+  expect(
+    log.events
+      .filter((event) => event.atMs === 3000 && event.kind !== 'energy')
+      .map((event) => [event.kind, 'target' in event ? event.target.slot : 0]),
+  ).toEqual([
+    ['immunity', 1],
+    ['immunity', 2],
+    ['shield', 1],
+    ['shield', 2],
+  ])
+  expect(eventsOf(log, 'shield')[0]).toMatchObject({ amount: 11, untilMs: 8000 })
+})
+
+test("a cleanse's fallback shield lands before the damage of the same instant (C14)", () => {
+  // Both skills land at 3 s: the enemy's Dark Purge shields it for 35 before the ally's 35 raw.
+  const purge = caster({
+    kind: 'cleanse',
+    property: 'def',
+    count: 1,
+    otherwise: [
+      { kind: 'shield', target: 'lowestAbsoluteHpAlly', coefficient: 1, durationMs: 5000 },
+    ],
+  })
+  const log = boss(
+    [fighter(caster({ kind: 'damage', target: 'firstEnemy', coefficient: 1 }))],
+    [fighter(purge)],
+  )
+
+  expect(hits(log, 'skill')[0]).toMatchObject({ atMs: 3000, absorbed: expect.any(Number) })
+})
+
 test('an immunity blocks new debuffs of its property only, and none already there (H36)', () => {
   // The immunity lands at 3 s, before the enemy's debuffs of the same instant.
   const weregarurumonBlack = caster({
     kind: 'immunity',
     target: 'allAllies',
     property: 'def',
-    durationMs: { reference: 5000, k0: 35 },
+    durationMs: 5000,
   })
   const log = boss(
     [fighter(weregarurumonBlack), fighter(virusTarget)],
@@ -1069,6 +1153,41 @@ test('retaliation stores half of the direct damage lost and adds it to the next 
   expect(skills(1, 0.5)).toEqual([43, 43])
 })
 
+test('the stored reserve survives a lower cap, which only holds back what it gains next (PC09, H35)', () => {
+  // The enemy's basic takes 38 HP at 2 s: 38 stored under a cap of 1.5 × 35. At 3 s its skill
+  // halves the ally's SKI, so the cap falls to 26.25; the 38 more lost at 5.5 s add nothing, and
+  // the 38 stay. The skill at 7 s deals 1.6 × 17.5 + 38 = 66 raw → 38.3 → 38.
+  const zudomon: Sheet = {
+    ...caster({
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 1.6,
+      retaliation: { share: 1, cap: 1.5 },
+    }),
+    basic: { intervalMs: 2000, energy: 340, coefficient: 0 },
+  }
+  const weakener: Sheet = {
+    ...caster({
+      kind: 'debuff',
+      target: 'firstEnemy',
+      property: 'ski',
+      magnitude: steady(0.5, 60_000),
+    }),
+    basic: { intervalMs: 2000, energy: 1000, coefficient: 1 },
+  }
+  const log = boss([fighter(zudomon)], [fighter(weakener)])
+
+  expect(
+    hits(log, 'basic', 'enemy')
+      .slice(0, 2)
+      .map((hit) => [hit.atMs, hit.damage]),
+  ).toEqual([
+    [2000, 38],
+    [5500, 38],
+  ])
+  expect(hits(log, 'skill')[0]).toMatchObject({ atMs: 7000, damage: 38 })
+})
+
 test("Meteormon's own acceleration sets the energy of its basics while it lasts (D93.1)", () => {
   // The bar starts at 90; the basic of 3 s fills it and the buff lands at 4 s until 12 s. From
   // 4.5 s basics come every second and add 6, until the expiry; the next one adds 18 again.
@@ -1077,7 +1196,7 @@ test("Meteormon's own acceleration sets the energy of its basics while it lasts 
       kind: 'buff',
       target: 'self',
       property: 'basicRate',
-      magnitude: { scales: 'duration', intensity: 2, durationMs: { reference: 8000, k0: 35 } },
+      magnitude: steady(2, 8000),
       energyPerBasic: 60,
     }),
     basic: { intervalMs: 3000, energy: 180, coefficient: 0 },
