@@ -114,8 +114,8 @@ const FLOAT_MS = 900
 const STRIKE_LEAD_MS = 360
 const STRIKE_MS = 900
 const PULSE_MS = 900
-/** How long a fighter flinches after a hit hurts it. */
-export const HURT_MS = 260
+// How long a fighter flinches after a hit hurts it.
+const HURT_MS = 260
 // The bar's drained part holds a moment, then catches up.
 const TRAIL_MS = 600
 /** Every fall plays over this long, whatever its strip, so every defeat takes the same time. */

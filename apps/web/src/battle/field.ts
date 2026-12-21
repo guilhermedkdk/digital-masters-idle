@@ -21,8 +21,8 @@ const SHORTEST_ZOOM = 0.5
 // The widest idle art drawn at full size (Seadramon); longer serpents shrink to it so three allies
 // still fit the field.
 const MAX_ART_WIDE = 220
-/** Under this width the stage is a phone's: a smaller head, and bars that stack tighter. */
-export const NARROW_STAGE_PX = 520
+// Under this width the stage is a phone's: a smaller head, and bars that stack tighter.
+const NARROW_STAGE_PX = 520
 // What the stage keeps clear around the fight, in stage pixels: its head's one line at the top
 // and, at the bottom, the energy bars of a boss fight. A narrow stage's bars grow a row while a
 // skill sequence runs, so its band lies between the two heights.

@@ -95,11 +95,9 @@ function bossShowsUp(index: number, seed: string): boolean {
   return createRandom(`${seed}:boss:${index}`).integer(1, DROP_SCALE) <= BOSS_CHANCE
 }
 
-/**
- * Whether the farm's battle at `battleIndex`, fought online, is the map's boss: the clock full and
- * the roll a hit (HUNT5). Leaving the map during that battle gives the boss up (B7.1).
- */
-export function isBossBattle(input: {
+// Whether the farm's battle at `battleIndex`, fought online, is the map's boss: the clock full and
+// the roll a hit (HUNT5). Leaving the map during that battle gives the boss up (B7.1).
+function isBossBattle(input: {
   map: MapDef
   bossClockMs: number
   battleIndex: number

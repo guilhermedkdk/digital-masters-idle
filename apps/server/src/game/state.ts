@@ -68,7 +68,7 @@ export async function eggCount(tx: Database, accountId: string): Promise<number>
   return row?.value ?? 0
 }
 
-export function speciesOf(world: World, id: string): SpeciesDef {
+function speciesOf(world: World, id: string): SpeciesDef {
   const species = world.species[id]
   if (!species) throw new Error(`Unknown species ${id}`)
   return species
@@ -88,7 +88,7 @@ export function toDigimon(row: DigimonRow): Digimon {
   }
 }
 
-export function fullHp(world: World, row: Pick<DigimonRow, 'species' | 'level' | 'size'>): number {
+function fullHp(world: World, row: Pick<DigimonRow, 'species' | 'level' | 'size'>): number {
   return maxHp({ sheet: speciesOf(world, row.species), level: row.level, size: row.size })
 }
 

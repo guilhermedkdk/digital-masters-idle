@@ -94,8 +94,8 @@ export function stands(grid: WalkGrid, spot: Spot): boolean {
   )
 }
 
-/** The centre of the reachable cell closest to `spot` on the ground. */
-export function nearestReachable(grid: WalkGrid, spot: Spot): Spot | null {
+// The centre of the reachable cell closest to `spot` on the ground.
+function nearestReachable(grid: WalkGrid, spot: Spot): Spot | null {
   let best: Spot | null = null
   let bestDistance = Number.POSITIVE_INFINITY
   for (const at of grid.reachable) {

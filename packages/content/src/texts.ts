@@ -270,9 +270,7 @@ const ui = {
   },
   resources: {
     bits: 'Bits',
-    potions: 'Poções',
     protections: 'Proteções',
-    dna: 'DNA',
     noDna: 'Nenhum DNA ainda. Vença Digimon nos mapas.',
     lineDna: 'DNA {species}',
     energy: 'Energia',
@@ -300,8 +298,6 @@ const ui = {
     maxLevel: 'Máx.',
   },
   battle: {
-    farming: 'Farmando',
-    stopped: 'No Hub',
     stoppedHint: 'A equipe está no Hub, curada.',
     defeatHint: 'A equipe caiu e voltou ao Hub, curada.',
     resume: 'Voltar a farmar',
@@ -328,7 +324,6 @@ const ui = {
     talkKey: 'E',
     hint: 'WASD ou clique para andar · E para falar',
     hintTouch: 'Toque no chão para andar, toque na placa para abrir',
-    city: 'A cidade do Hub: ande com WASD, as setas ou o clique, e fale com quem tem placa',
   },
   confirm: { cancel: 'Cancelar', wait: '{label} ({seconds})' },
   mapEarnings: {
@@ -407,10 +402,7 @@ const ui = {
   },
   collection: {
     title: 'Coleção',
-    stats: 'Atributos',
     statNames: { hp: 'HP', vit: 'VIT', atk: 'ATK', ski: 'SKI', def: 'DEF' },
-    origin: 'Ovo de origem',
-    starter: 'Inicial',
     evolve: 'Evoluir para {species}',
     evolveChips: '{have}/{count} {chip}',
     favorite: 'Favorito',
@@ -437,12 +429,10 @@ const ui = {
     stage: { rookie: 'Rookie', champion: 'Champion', ultimate: 'Ultimate' },
   },
   sheet: {
-    stage: 'Estágio',
     affinity: 'Afinidade',
     element: 'Elemento',
     subspecies: 'Subespécie',
     classification: 'Classificação',
-    level: 'Nível {level}',
     maxLevel: 'Nível máximo',
     size: 'Tamanho',
     grade: 'Grade do ovo de origem',
@@ -604,7 +594,6 @@ const ui = {
     sortName: 'Nome',
     sortGrade: 'Grade',
     dnaPick: 'DNA de {species}: {count}',
-    eggsReady: 'Dá {count} ovos',
     eggOf: 'Ovo de {species}',
     costDna: '{count} DNA',
     costBits: '{count} bits',
@@ -677,7 +666,6 @@ const ui = {
     queue: 'Fila de resgate',
     queueHint:
       'Os ovos de chefe esperam aqui, sem prazo, até você resgatá-los. Os mais antigos saem primeiro, até os seus ovos chegarem a {limit}.',
-    empty: 'Nenhum ovo na fila.',
     rescue: 'Resgatar ovos',
   },
   mapsScreen: {
@@ -1086,8 +1074,6 @@ const skills: Names = {
 /** Every user-facing string, in pt-BR. */
 export const texts = {
   gameTitle: 'Digital Masters Idle',
-  fanProject: 'Projeto de fã',
-  area: 'Ilha File',
   hub: 'Hub',
   species,
   skills,
