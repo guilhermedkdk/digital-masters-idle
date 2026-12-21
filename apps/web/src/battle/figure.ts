@@ -134,8 +134,8 @@ export function ground(
   contact.alpha = CONTACT_ALPHA * (1 - high * 0.7) * presence
 }
 
-/** A hop of joy takes this long; a win is two of them. */
-export const HOP_MS = 380
+// A hop of joy takes this long; a win is two of them.
+const HOP_MS = 380
 const HOP_ART_PX = 16
 
 /** How high the feet are `since` ms into the two hops of a win, in art pixels; 0 outside them. */

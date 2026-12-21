@@ -50,7 +50,6 @@ export {
   bossClocksOnLeave,
   bossSoon,
   hasBossClock,
-  isBossBattle,
   nextFarmBattle,
   serverDay,
   settleFarm,

@@ -117,32 +117,7 @@
   top: max(16px, env(safe-area-inset-top));
   left: 50%;
   translate: -50% 0;
-  display: flex;
-  gap: 10px;
   width: min(560px, calc(100% - 32px));
-  margin: 0;
-  padding: 12px 16px;
-  border-radius: 4px;
-  background: #3b2830;
-  box-shadow:
-    inset 0 0 0 1px rgb(255 107 107 / 0.55),
-    0 12px 30px rgb(0 0 0 / 0.35);
-  color: #ffd9d9;
-  text-wrap: balance;
-}
-
-.entry-alert::before {
-  content: "!";
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--danger);
-  color: var(--felt-deep);
-  font-weight: 700;
-  line-height: 1;
 }
 
 .entry-card {
@@ -151,6 +126,20 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 18px;
+}
+
+/* The status screen (index.html holds the rest) projects its card under the logo, as the table's
+   parts light up. */
+.status-card {
+  width: 100%;
+  mask: linear-gradient(#000, #000) top / 100% 100% no-repeat;
+  animation: arrive-down 240ms var(--ease-project) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-card {
+    animation: none;
+  }
 }
 
 /* Which phase of the game this door opens, in the tag the chat column wears. */
@@ -286,24 +275,6 @@
 
 .create-identity .button {
   margin-left: auto;
-}
-
-/* Pills that name a Digimon's affinity (in its color) and its stage. */
-.affinity-pill,
-.stage-pill {
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.affinity-pill {
-  background: var(--c);
-  color: #fff;
-}
-
-.stage-pill {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
 }
 
 /* Account creation, laid out as the game's own table: the stage with the chosen pair and Tamer on
@@ -1707,11 +1678,8 @@
   top: 12px;
   left: 50%;
   z-index: 12;
+  width: max-content;
   max-width: 90%;
-  padding: 8px 14px;
-  border: 1px solid var(--danger);
-  border-radius: 4px;
-  background: #3a2030;
   translate: -50% 0;
 }
 
@@ -4758,6 +4726,65 @@
   min-height: 0;
 }
 
+/* The game measures the door once the window is in the page. Left to inherit, what it writes
+   then would restyle every element of the window a second time; registered, it restyles the
+   window's box and the four parts below, which ask for it by name. */
+@property --door-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --door-right {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --door-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --door-left {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --from-top {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --from-right {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --from-bottom {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --from-left {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.float > :is(.float-stack, .float-light),
+.float-stack > :is(.projected-layer, .projected-light) {
+  --from-top: inherit;
+  --from-right: inherit;
+  --from-bottom: inherit;
+  --from-left: inherit;
+}
+
 .float-stack {
   animation: float-grow 220ms var(--ease-project);
 }
@@ -4881,6 +4908,19 @@
   opacity: 0;
   pointer-events: none;
   animation: peek-line 170ms var(--ease-sweep);
+}
+
+/* Held (`data-held`, by the game) for the frames a new window takes to be drawn: whole and all
+   but invisible, so every part of it is ready, with the light still at the door. */
+.float[data-held="open"] > .float-stack,
+.float[data-held="swap"] > .float-stack > .projected-layer[data-over] {
+  opacity: 0.001;
+  animation: none;
+}
+
+.float[data-held="open"] > .float-light,
+.float[data-held="swap"] > .float-stack > .projected-light {
+  animation: none;
 }
 
 @keyframes peek-across {
@@ -7781,8 +7821,7 @@
   }
 }
 
-.fusion-picks,
-.map-actions {
+.fusion-picks {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

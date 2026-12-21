@@ -67,10 +67,12 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
   const open = locked || (picker === 'swap' && !digimon) ? null : picker
   const order = orderOf(state.farm.team, state.farm.skillOrder)
 
-  // The box lies over the window's body, not inside what scrolls under it.
+  // The box lies over the window's body, not inside what scrolls under it. Looked up only once a
+  // box opens: found on arrival, it would redraw the whole screen a second time for nothing.
+  const boxed = open !== null
   useLayoutEffect(() => {
-    setHost(root.current?.closest('.screen') ?? null)
-  }, [])
+    if (boxed) setHost(root.current?.closest('.screen') ?? null)
+  }, [boxed])
 
   // The box starts where the rail ends, whatever width the window leaves the rail.
   useLayoutEffect(() => {

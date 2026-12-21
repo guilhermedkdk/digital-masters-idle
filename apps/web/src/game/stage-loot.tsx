@@ -3,6 +3,7 @@ import {
   type RefObject,
   useCallback,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -144,8 +145,12 @@ export function useStageLoot(input: {
   )
   const flying = { bits: 0, dna: 0 }
   for (const drop of drops) flying[drop.kind] += drop.worth
+  const landedBits = bits - flying.bits
+  const landedDna = dna - flying.dna
+  // The same object while the counters read the same, so they are not redrawn for nothing.
+  const landed = useMemo(() => ({ bits: landedBits, dna: landedDna }), [landedBits, landedDna])
   return {
-    landed: { bits: bits - flying.bits, dna: dna - flying.dna },
+    landed,
     layer: drops.length ? (
       <div className="stage-loot" aria-hidden="true">
         {drops.map((drop) => (

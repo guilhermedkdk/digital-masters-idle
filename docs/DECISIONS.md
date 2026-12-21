@@ -34,6 +34,78 @@ Black não são `modifier`: não têm `untilMs`, e o cliente não sabe tirar um 
   `Modifier`, então Purificação e imunidade não os enxergam.
 - O `taken` serve a Carga, o contra-ataque e as Camadas: um Digimon tem uma passiva só.
 
+### 2026-12-21 — Carregamento e erro: uma tela só e nada em fonte de reserva
+
+**Pedido do responsável:** a tela de carregamento às vezes aparecia com o título em outra fonte, e
+as telas de carregamento, de erro e de conexão não seguiam um padrão.
+**Causa:** o carregamento escrevia "Digital Masters Idle" em texto Oxanium. O Fontsource declara
+`font-display: swap`, então numa carga sem cache o navegador desenha em `system-ui` e troca quando a
+fonte chega; com cache, já vem certa. Daí as duas fontes.
+**Feito:** carregamento e erro são a `StatusScreen` (logo em imagem e um risco ciano de trabalho);
+o `index.html` desenha a mesma marcação com o CSS em linha antes do script. O `App` recebe `ready`
+(`main.tsx` espera as faces da primeira tela, teto de 1,5 s) e só troca de fase depois dele.
+Todo erro de servidor ou rede passou a ser o `Alert` (`ui.tsx`, `.alert`). Sem rede, a tela tenta
+de novo a cada 5 s, como a mensagem promete.
+**Armadilha:** o CSS da tela de status mora no `index.html`, não no `layout.css`: no `vite dev` o
+CSS do pacote só entra quando o JS roda, e a tela tem de estar certa antes disso. Por isso ele usa
+cores literais em vez das variáveis do `:root`.
+
+### 2026-12-21 — Janela: a luz só sai com a janela já desenhada
+
+**Pedido do responsável:** abrir pela carta da mesa parecia liso; pelo menu "cortava quadros", e de
+um menu para outro ficava pior.
+**O que a medida mostrou:** carta e menu abrem a mesma tela pela mesma animação (`onOpen('team')`
+e `toggle`), sem diferença consistente entre os dois. O que corta é a animação começar com a janela ainda sendo
+desenhada: o relógio dela corre enquanto o navegador monta, pinta e decodifica imagem, e o primeiro
+quadro visível já mostra de 24% a 45% da janela (10 de 16 aberturas e trocas; Mapas decodifica 7 MP).
+Na troca havia um defeito a mais: a camada (180 ms) avisava o fim e levava a luz (270 ms) junto, no
+meio do apagar.
+**Feito:** `whenDrawn` (`motion.tsx`) segura a janela inteira e invisível (`data-held`, opacidade
+0,001, sem animação) até as imagens dela decodificarem (teto de 160 ms) e três quadros saírem; só
+então a luz parte. `Projected` só solta a camada de baixo quando camada e luz terminaram. Depois:
+13 de 16 no passo natural da curva, e a primeira abertura de Mapas espera ~120 ms e toca inteira.
+**Armadilhas:** perfil novo de Chrome compila os shaders da GPU na primeira vez de cada efeito
+(buracos de 150 a 330 ms que somem na segunda sessão): medir animação com perfil já usado.
+`requestAnimationFrame` mostra o ritmo da thread principal, não o que chegou à tela; o que chegou
+está nos eventos `PipelineReporter` do trace. Com `opacity: 0` o compositor pula a camada e nada é
+desenhado antes; por isso 0,001.
+**Teste do chefe instável:** `boss.test.ts` ("nine and a half minutes") farmava 9,5 min com semente
+aleatória e 20 poções; em parte das sementes a equipe caía por desgaste e o relógio parava (HUNT6),
+certo pela regra. O teste agora dá poções de sobra, como o `farm.test.ts` já fazia.
+
+### 2026-12-21 — Peso na tela: o que era, o que mudou e como medir
+
+**Pedido do responsável:** o jogo "não está fluido" em animação e clique, no localhost.
+**Como medir (armadilha):** o React de desenvolvimento chama `console.createTask` por elemento, e
+com um depurador ligado (DevTools aberto ou o navegador do MCP) isso passa a ser 85–90% do tempo de
+cada redesenho. Um redesenho de 5–9 ms aparece como 40–80 ms. Medida honesta: Chrome sem o domínio
+Debugger (CDP cru só com `Runtime.evaluate`, `Tracing` e `Profiler`), uma aba só visível. Uma
+segunda janela com o jogo aberto quadruplica as travadas do mesmo teste (2.077 ms contra ~530 ms).
+**Causas confirmadas e correções:**
+
+- O `setTick` de 1 Hz do `Game.tsx` redesenhava o jogo inteiro a cada segundo. O relógio agora é
+  lido por quem conta tempo (`useNow(serverNow)` em `ui.tsx`, com um timer só para todos os leitores,
+  senão duas contagens do mesmo ovo viram em segundos diferentes); menu, palco, telas e painéis
+  ficaram `memo` com props estáveis.
+- `--door-*` era gravado no `.float` depois da medida e, por ser propriedade herdada, recalculava
+  o estilo da janela inteira uma segunda vez a cada abertura. Registradas com `@property … inherits:
+  false` e herdadas à mão só pelas quatro camadas que as leem (`layout.css`): passes de estilo
+  grandes caíram de 17 para 7 em 12 aberturas.
+- A tela de Equipe se redesenhava duas vezes ao abrir (um `setHost` na chegada); agora só quando
+  uma caixa abre. O ticker do Hub lia `element.clientWidth` a cada quadro (layout forçado); lê
+  `app.screen.width`.
+  **Resultado (dev, sem depurador, mesma condição, 2 rodadas cada):** travadas somadas no roteiro de
+  abrir e fechar telas, 546/516 ms antes e 392/349 ms depois; primeira abertura de Equipe 52→40 ms,
+  Ovos 50→32, Itens 23→15. Build de produção reabre tela em 7–21 ms.
+  **Medido e descartado:** `contain: layout size` na janela e no centro (sem ganho); carregar todas as
+  faces de fonte na chegada (dentro do ruído); `startTransition` (o `Game.tsx` grava refs durante o
+  render).
+  **Em aberto:** o que resta ao abrir uma tela é estilo, layout e pintura do navegador (73% do tempo
+  ocupado), com toda raiz de layout no documento. Candidatos, nenhum feito: animar a abertura só com
+  `transform`/`opacity` (muda o motion aprovado), pausar as animações de ambiente (cápsula,
+  `strip-idle`) com a aba coberta, `backdrop-filter` das sete portas do menu, dividir o pacote de
+  1,4 MB.
+
 ### 2026-12-21 — Alfa grátis: Render + Supabase + Cloudflare
 
 **Pedido do responsável:** hospedar o alfa sem pagar nada além do domínio, como no RPG Forge
