@@ -23,6 +23,7 @@ import {
   Portrait,
   Steady,
   useCountUp,
+  useNow,
 } from '../ui'
 import type { Act } from './Game'
 import { IncubatorNest, IncubatorPod, IncubatorStatus } from './incubator'
@@ -113,8 +114,8 @@ export const TamerPanel = memo(function TamerPanel(props: {
   )
 })
 
-/** What stands for the account: the portrait it picked, or its active Tamer. */
-export function portraitOf(state: GameState): AccountPortrait {
+// What stands for the account: the portrait it picked, or its active Tamer.
+function portraitOf(state: GameState): AccountPortrait {
   return state.account.portrait ?? { kind: 'tamer', id: state.account.activeTamer }
 }
 
@@ -203,14 +204,15 @@ function PlateOptions({ options }: { options: PlateOption[] }) {
  * picker already open when it is free. A Digimon just born takes the panel until the player meets
  * it; the egg it left stays under it for the flare it hatches in.
  */
-export function IncubatorPanel(props: {
+export const IncubatorPanel = memo(function IncubatorPanel(props: {
   state: GameState
-  now: number
+  serverNow: () => number
   onOpen: Open
   born: { id: string; egg: GameState['incubator'] } | null
   onMeet: () => void
 }) {
-  const { state, now, onOpen } = props
+  const { state, onOpen } = props
+  const now = useNow(props.serverNow)
   const newborn = props.born ? state.digimon.find(({ id }) => id === props.born?.id) : undefined
   const left = newborn ? (props.born?.egg ?? null) : null
   const incubator = left ?? state.incubator
@@ -236,7 +238,7 @@ export function IncubatorPanel(props: {
       ) : null}
     </section>
   )
-}
+})
 
 const POTION_KINDS = (Object.keys(POTIONS) as PotionKind[]).reverse()
 

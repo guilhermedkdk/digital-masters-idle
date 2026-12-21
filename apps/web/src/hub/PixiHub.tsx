@@ -379,7 +379,9 @@ function play(
     }
     drawHealing(sparks, me, (now - arrivedAt) / HEAL_MS, calm)
 
-    const phone = element.clientWidth < PHONE_BELOW_PX
+    // The renderer's own width, which follows the element's: reading the element here would force
+    // a layout on every frame the page had changed in.
+    const phone = app.screen.width < PHONE_BELOW_PX
     const zoom = phone ? PHONE_ZOOM : 1
     const viewWidth = app.screen.width / zoom
     const viewHeight = app.screen.height / zoom

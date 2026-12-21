@@ -17,7 +17,7 @@ import {
 } from '@dmi/content'
 import { type Affinity, affinity } from '@dmi/game'
 import { Application, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
-import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, memo, useEffect, useRef, useState } from 'react'
 import { textures as cache } from '../textures'
 import { BossShow } from './BossShow'
 import {
@@ -964,7 +964,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
 }
 
 /** The battle display, drawn with PixiJS from the scene's log on the server clock. */
-export const PixiBattle: BattleView = ({
+export const PixiBattle: BattleView = memo(function PixiBattle({
   scene,
   serverNow,
   onEnd,
@@ -972,7 +972,7 @@ export const PixiBattle: BattleView = ({
   tamer,
   effects = ALL_EFFECTS,
   risen,
-}) => {
+}) {
   const host = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const layers = useRef<Layers | null>(null)
@@ -1415,4 +1415,4 @@ export const PixiBattle: BattleView = ({
       {scene?.staging && bill ? <BossShow scene={scene} serverNow={serverNow} bill={bill} /> : null}
     </>
   )
-}
+})

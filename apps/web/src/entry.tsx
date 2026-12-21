@@ -8,6 +8,7 @@ import { SpeciesTile } from './game/tile'
 import { moves } from './motion'
 import {
   AccountMedal,
+  Alert,
   ArtIcon,
   Closeup,
   DiscordMark,
@@ -86,11 +87,7 @@ export function SignIn({ api, onSignedIn }: { api: Api; onSignedIn: () => void }
       </picture>
       <div className="entry-door">
         <h1 className="visually-hidden">{texts.gameTitle}</h1>
-        {alert ? (
-          <p className="entry-alert" role="alert">
-            {alert}
-          </p>
-        ) : null}
+        {alert ? <Alert className="entry-alert">{alert}</Alert> : null}
         {options ? (
           <div className="panel entry-card">
             <p className="entry-phase">{texts.ui.signIn.alpha}</p>
@@ -433,7 +430,7 @@ export function CreateAccount({
               </div>
             ) : null}
           </div>
-          {error ? <p className="error">{error}</p> : null}
+          {error ? <Alert>{error}</Alert> : null}
           <button className="button button-primary create-start" type="submit" disabled={busy}>
             {guest ? texts.ui.createAccount.startGuest : texts.ui.createAccount.start}
           </button>

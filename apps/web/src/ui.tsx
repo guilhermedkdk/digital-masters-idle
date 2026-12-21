@@ -64,6 +64,18 @@ export function DiscordMark({ size }: { size: number }) {
 }
 
 /**
+ * A failure the player has to read: the wine plate with the danger rim and "!". Every error the
+ * server or the network gives is this plate, wherever it stands.
+ */
+export function Alert({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <p className={className ? `alert ${className}` : 'alert'} role="alert">
+      {children}
+    </p>
+  )
+}
+
+/**
  * The way back to the view a screen opened from: a cut key with a cyan arrow plate and the painted
  * icon of where it leads. Every "Voltar a…" inside a window is this key.
  */
@@ -646,6 +658,34 @@ export function useCountUp(target: number, ms = COUNT_MS): number {
     return () => cancelAnimationFrame(frame)
   }, [target, ms])
   return shown
+}
+
+/**
+ * The server clock, read again every second by the one part that counts time: the game around it
+ * is not redrawn for a second going by.
+ */
+export function useNow(serverNow: () => number): number {
+  const [, setTick] = useState(0)
+  useEffect(() => onSecond(() => setTick((tick) => tick + 1)), [])
+  return serverNow()
+}
+
+// One timer for every reader: two countdowns of the same egg, side by side, turn in the same
+// frame instead of each on its own second.
+const secondReaders = new Set<() => void>()
+let secondTimer: number | undefined
+
+function onSecond(reader: () => void): () => void {
+  secondReaders.add(reader)
+  secondTimer ??= window.setInterval(() => {
+    for (const each of secondReaders) each()
+  }, 1000)
+  return () => {
+    secondReaders.delete(reader)
+    if (secondReaders.size > 0) return
+    window.clearInterval(secondTimer)
+    secondTimer = undefined
+  }
 }
 
 /**

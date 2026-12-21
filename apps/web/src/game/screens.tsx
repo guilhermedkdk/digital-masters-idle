@@ -16,7 +16,15 @@ import {
   upgradeCost,
 } from '@dmi/game'
 import type { AdminAccess, DigimonView, GameState } from '@dmi/protocol'
-import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  memo,
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import type { Api } from '../api'
 import { isHunting } from '../battle/scene'
 import { expandFrom, Projected } from '../motion'
@@ -41,6 +49,7 @@ import {
   TamerFigure,
   TamerPortrait,
   useDismiss,
+  useNow,
 } from '../ui'
 import { AccountScreen } from './account'
 import { AdminScreen } from './admin'
@@ -77,7 +86,8 @@ export interface ScreenProps {
   api: Api
   act: Act
   run: Run
-  now: number
+  /** The server clock, for the part that counts time to read each second (`useNow`). */
+  serverNow: () => number
   onOpen: Open
   onClose: () => void
 }
@@ -95,8 +105,11 @@ const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
   admin: { title: texts.ui.admin.title, icon: 'admin' },
 }
 
-/** The screen the player opened, risen over the lower half of the table while the battle runs. */
-export function Screens(
+/**
+ * The screen the player opened, risen over the lower half of the table while the battle runs.
+ * Kept between renders: a window is redrawn by what it shows, never by the game around it.
+ */
+export const Screens = memo(function Screens(
   props: ScreenProps & {
     screen: ScreenId
     focus?: string | undefined
@@ -136,7 +149,7 @@ export function Screens(
       </div>
     </section>
   )
-}
+})
 
 const SIZE_MIN = Math.min(...Object.values(SIZE_RANGES).map(({ min }) => min))
 const SIZE_MAX = Math.max(...Object.values(SIZE_RANGES).map(({ max }) => max))
@@ -672,7 +685,7 @@ function sortEggs(eggs: Egg[], sort: EggSort) {
   )
 }
 
-function EggsScreen({ state, api, act, run, now }: ScreenProps) {
+function EggsScreen({ state, api, act, run, serverNow }: ScreenProps) {
   const [protect, setProtect] = useState(false)
   // BAL4: an attempt that can break the egg unprotected waits for the player's word.
   const [asking, setAsking] = useState<{
@@ -705,7 +718,7 @@ function EggsScreen({ state, api, act, run, now }: ScreenProps) {
       <section className="screen-block egg-bay" aria-label={texts.ui.eggs.hatchery}>
         <IncubatorStage
           state={state}
-          now={now}
+          serverNow={serverNow}
           eggs={sortEggs(state.eggs, 'grade')}
           onIncubate={(id) => act(() => api.incubate(id))}
         />
@@ -905,11 +918,12 @@ function EggFace({ egg }: { egg: Egg }) {
 // picking one drops it in.
 function IncubatorStage(props: {
   state: GameState
-  now: number
+  serverNow: () => number
   eggs: Egg[]
   onIncubate: (id: string) => void
 }) {
-  const { state, now, eggs } = props
+  const { state, eggs } = props
+  const now = useNow(props.serverNow)
   const incubator = state.incubator
   const [open, setOpen] = useState(false)
   const area = useRef<HTMLDivElement>(null)

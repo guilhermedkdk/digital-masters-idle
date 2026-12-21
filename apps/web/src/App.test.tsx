@@ -329,7 +329,7 @@ test('over the field the map shows only its name, its earnings and the boss, eac
   const stage = await screen.findByRole('region', { name: texts.maps.forest ?? '' })
   // No level or status badges.
   expect(within(stage).queryByText('Nv. 1–5')).toBeNull()
-  expect(within(stage).queryByText(texts.ui.battle.farming)).toBeNull()
+  expect(within(stage).queryByText('Farmando')).toBeNull()
 
   const earnings = within(stage).getByRole('button', { name: texts.ui.mapEarnings.open })
   expect(earnings.textContent).toContain('340')
@@ -1229,6 +1229,38 @@ test('an unreachable server shows the reason and a retry instead of the sign-in'
 
   fireEvent.click(screen.getByRole('button', { name: texts.ui.signIn.retry }))
   expect(await screen.findByText('Taichi')).toBeDefined()
+})
+
+test('a lost connection tries the server again on its own, as its message says', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const me = vi
+      .fn<Api['me']>()
+      .mockRejectedValueOnce(new ApiError(0, 'network'))
+      .mockResolvedValueOnce(sampleState())
+    render(<App api={fakeApi({ me })} Battle={Battle} />)
+
+    expect(await screen.findByText(texts.errors.network ?? '')).toBeDefined()
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(await screen.findByText('Taichi')).toBeDefined()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('a refusal other than the network waits for the player to retry', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const me = vi.fn<Api['me']>().mockRejectedValue(new ApiError(500, 'unknown'))
+    render(<App api={fakeApi({ me })} Battle={Battle} />)
+
+    expect(await screen.findByText(texts.errors.unknown ?? '')).toBeDefined()
+    const calls = me.mock.calls.length
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(me).toHaveBeenCalledTimes(calls)
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 test('a signup whose session expired goes back to the sign-in', async () => {
