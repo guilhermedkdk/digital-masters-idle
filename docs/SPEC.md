@@ -161,13 +161,20 @@ marcado depois de conferido no navegador, e a prova diz isso.
 ## Conta e acesso
 
 - Entrar com Discord no Alfa. Google vem no beta e se liga à mesma conta.
-- No Alfa, só entra pelo Discord quem está na lista de convidados (IDs do Discord, geridos com
-  `pnpm allowlist`). No beta, inscrição com fila de espera e vagas que o responsável libera.
+- No Alfa, só entra pelo Discord quem está na lista de convidados, pelo `@` ou pelo ID do Discord. A
+  lista vale a cada entrada: quem sai dela perde a sessão e não entra mais, e a conta fica guardada
+  para um convite novo. Um convite pelo `@` se prende ao ID na primeira entrada, então trocar de `@`
+  não tira o jogador e quem pegar o `@` antigo não entra. O responsável gere a lista no painel de
+  admin (aba Convidados, aberta no site só às contas de `OWNER_DISCORD_IDS`, que entram sempre) ou
+  com `pnpm allowlist`. No beta, inscrição com fila de espera e vagas que o responsável libera.
+- Entrar digitando um nome (`DEV_LOGIN`) e os atalhos do painel de admin (`ADMIN_TOOLS`) existem só
+  em desenvolvimento: o servidor não sobe com eles em `NODE_ENV=production`.
 - Com `GUEST_LOGIN`, o jogador entra como convidado sem Discord: a conta fica presa ao navegador e some
   se a sessão acabar ou os cookies forem limpos. Serve aos testes do Alfa e não passa pela lista.
 - A sessão acaba após 30 dias sem nenhuma requisição; jogar empurra o fim para frente.
-- O jogador exclui a própria conta digitando o apelido; tudo dela sai do banco na hora (LGPD). O site
-  tem uma página de privacidade com o que guardamos.
+- O jogador exclui a própria conta digitando o apelido; tudo dela sai do banco na hora (LGPD). A
+  página de privacidade com o que guardamos fica fora do ar no Alfa fechado e volta, preenchida,
+  antes de o site abrir ao público.
 - Sem trava de idade até haver vendas.
 - A conta tem um apelido único, de 3 a 16 caracteres (letras, números e `_`), que não muda. É o nome
   que outros jogadores veem.
@@ -768,7 +775,7 @@ o game design decidir.
 | Chefe e farm                     | A batalha de chefe conta como uma batalha do farm: o HP segue e as poções valem no intervalo seguinte. O impasse não rende nada, e o ciclo recomeça. Fora da batalha do chefe, trocar equipe, Tamer ou preset não mexe no relógio; no meio dela, isso, sair do mapa ou entrar numa Hunt conta como desistência e zera o relógio dele (B7.1)                                                    |
 | Trocar equipe, Tamer ou mapa     | Acerta antes; a batalha em curso é descartada e uma nova começa na hora. Durante a Hunt, recusado (HUNT10)                                                                                                                                                                                                                                                                                     |
 | Evolução e HP                    | Evoluir deixa o Digimon com o HP cheio da espécie nova                                                                                                                                                                                                                                                                                                                                         |
-| Convidados                       | Lista de IDs do Discord na tabela `allowlist`, mantida pelo responsável; quem já tem conta continua entrando                                                                                                                                                                                                                                                                                   |
+| Convidados                       | Lista de `@` e IDs do Discord na tabela `allowlist`, mantida pelo responsável; a lista vale a cada entrada, e sair dela fecha a conta sem apagar                                                                                                                                                                                                                                               |
 | DNA das linhas iniciais          | Nenhum mapa de farm: vêm do grupo inicial e do ovo do parceiro na trilha do Tamer, e a do Gabumon também do chefe do Mapa 3 (decisão do responsável, DEV-39)                                                                                                                                                                                                                                   |
 | Hunt no Alpha                    | Níveis 20 e 75 e acesso pela conta 15 e 60, os da baseline MVP (HUNT7, HUNT9; DEV-46)                                                                                                                                                                                                                                                                                                          |
 | Desconexão na Hunt               | Só conta a batalha que acaba até 20 s depois da última requisição (`HUNT_LINK_MS`); passou disso, a Hunt termina na última vitória contada. O cliente pergunta a cada 10 s (DEV-46)                                                                                                                                                                                                            |

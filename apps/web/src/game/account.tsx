@@ -10,7 +10,7 @@ const words = texts.ui.account
 
 /**
  * The account window: the active Tamer on the farmed map with who is playing, what the account
- * holds, leaving, the privacy page and, set apart, deleting the account.
+ * holds, leaving and, set apart, deleting the account.
  */
 export function AccountScreen(props: {
   state: GameState
@@ -65,6 +65,15 @@ export function AccountScreen(props: {
           </p>
           <Bar value={xp} max={toNext} tone="xp" label={texts.ui.tamer.accountXp} />
         </div>
+        <ul className="account-stats">
+          {stats.map((stat) => (
+            <li key={stat.art}>
+              <ArtIcon name={stat.art} size={32} />
+              <strong className="numeric">{formatNumber(stat.count)}</strong>
+              <span>{stat.label}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <Portraits
@@ -74,51 +83,29 @@ export function AccountScreen(props: {
         focused={props.focus === 'portrait'}
       />
 
-      <ul className="account-stats">
-        {stats.map((stat) => (
-          <li key={stat.art}>
-            <ArtIcon name={stat.art} size={36} />
-            <strong className="numeric">{formatNumber(stat.count)}</strong>
-            <span>{stat.label}</span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="account-cards">
-        <section className="account-card">
-          <ArtIcon name="session" size={48} />
+      <div className="account-doors">
+        <section className="account-door">
+          <ArtIcon name="session" size={44} />
           <h3>{words.sessionTitle}</h3>
-          <p>{words.sessionNote}</p>
           <button className="button button-small" type="button" onClick={props.onLogout}>
             {words.logout}
           </button>
         </section>
-        <section className="account-card">
-          <ArtIcon name="privacy" size={48} />
-          <h3>{words.privacy}</h3>
-          <p>{words.privacyNote}</p>
-          <a className="button button-small button-quiet" href="/privacidade">
-            {words.privacyOpen}
-          </a>
+        <section className="account-door account-danger" aria-label={words.deleteTitle}>
+          <ArtIcon name="trash" size={44} />
+          <h3>{words.deleteTitle}</h3>
+          {deleting ? null : (
+            <button
+              className="button button-small button-danger"
+              type="button"
+              onClick={() => setDeleting(true)}
+            >
+              {words.deleteOpen}
+            </button>
+          )}
         </section>
       </div>
-
-      <section className="account-card account-danger" aria-label={words.deleteTitle}>
-        <ArtIcon name="trash" size={48} />
-        <h3>{words.deleteTitle}</h3>
-        <p>{words.deleteNote}</p>
-        {deleting ? (
-          <DeleteAccount {...props} onCancel={() => setDeleting(false)} />
-        ) : (
-          <button
-            className="button button-small button-danger"
-            type="button"
-            onClick={() => setDeleting(true)}
-          >
-            {words.deleteOpen}
-          </button>
-        )}
-      </section>
+      {deleting ? <DeleteAccount {...props} onCancel={() => setDeleting(false)} /> : null}
     </div>
   )
 }
@@ -154,8 +141,7 @@ function Portraits(props: { state: GameState; api: Api; act: Act; focused: boole
   )
   return (
     <section className="account-portraits" aria-label={texts.ui.portrait.title} ref={box}>
-      <h3 className="portraits-title">{texts.ui.portrait.title}</h3>
-      <p className="portraits-hint">{texts.ui.portrait.hint}</p>
+      <h3 className="sheet-label">{texts.ui.portrait.title}</h3>
       <h4 className="portraits-group">{texts.ui.portrait.tamers}</h4>
       <ul className="portrait-grid">
         <li>

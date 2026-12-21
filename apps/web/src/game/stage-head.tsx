@@ -259,17 +259,30 @@ export function MapEarningsPeek(props: {
   )
 }
 
-/** A map's boss clock: what it reads at `since` on the server clock, or for good when stopped. */
+/**
+ * A map's boss clock: what it reads at `since` on the server clock, or for good when stopped.
+ * `resetsAt` marks a clock paused out of the map, and when the absence will reset it.
+ */
 export interface BossClock {
   ms: number
   since: number | null
+  resetsAt: number | null
 }
 
 // The clock as it reads now, read again each time it crosses a whole second: it ticks on its own
 // seconds, whatever else redraws the screen.
 function useBossClock(clock: BossClock, serverNow: () => number): number {
-  const { ms, since } = clock
+  const { ms, since, resetsAt } = clock
   const [, setTick] = useState(0)
+  // A paused clock reads zero once the absence resets it; the server only says so on its next
+  // answer.
+  useEffect(() => {
+    if (resetsAt === null) return
+    const wait = resetsAt - serverNow()
+    if (wait <= 0) return
+    const timer = window.setTimeout(() => setTick((tick) => tick + 1), wait + 4)
+    return () => window.clearTimeout(timer)
+  }, [resetsAt, serverNow])
   useEffect(() => {
     if (since === null) return
     let timer = 0
@@ -286,6 +299,7 @@ function useBossClock(clock: BossClock, serverNow: () => number): number {
     arm()
     return () => window.clearTimeout(timer)
   }, [ms, since, serverNow])
+  if (resetsAt !== null && serverNow() >= resetsAt) return 0
   return since === null ? ms : Math.max(0, ms + serverNow() - since)
 }
 
@@ -295,19 +309,26 @@ export function BossComing(props: { map: string; clock: BossClock; serverNow: ()
   const boss = world.maps.find(({ id }) => id === props.map)?.boss ?? []
   const clockMs = useBossClock(props.clock, props.serverNow)
   const left = BOSS_CYCLE_MS - clockMs
-  const ready = left <= 0
+  const paused = props.clock.resetsAt !== null
+  const ready = left <= 0 && !paused
   const filled = Math.min(1, Math.max(0, clockMs / BOSS_CYCLE_MS))
+  const long = ready
+    ? words.clockReady
+    : fill(paused ? words.paused : words.clock, { time: formatDuration(left) })
   return (
     <Peek
       label={words.about}
       className={`boss-coming ${ready ? 'boss-coming-ready' : ''}`}
       trigger={
-        <span className="stage-figure boss-figure" style={{ '--filled': filled } as CSSProperties}>
+        <span
+          className="stage-figure boss-figure"
+          data-paused={paused}
+          style={{ '--filled': filled } as CSSProperties}
+        >
           <ArtIcon name="boss" size={24} />
+          {paused ? <span className="boss-pause" aria-hidden="true" /> : null}
           <span className="clock-long">
-            <Steady
-              text={ready ? words.clockReady : fill(words.clock, { time: formatDuration(left) })}
-            />
+            <Steady text={long} />
           </span>
           <span className="clock-short">
             {
@@ -326,6 +347,11 @@ export function BossComing(props: { map: string; clock: BossClock; serverNow: ()
           </li>
         ))}
       </ul>
+      {paused ? (
+        <p className="peek-note boss-paused-note">
+          {fill(words.pausedNote, { map: texts.maps[props.map] ?? props.map })}
+        </p>
+      ) : null}
       <p className="peek-note">{words.howItWorks}</p>
       <p className="peek-note muted">{words.defeat}</p>
     </Peek>

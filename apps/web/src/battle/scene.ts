@@ -51,6 +51,8 @@ export interface BattleScene {
   lagMs?: number
   /** The stop the team walks in from, when not the one before: the stage skipped battles. */
   from?: number
+  /** Set on the battle that ends its Hunt, whose outcome the report tells. */
+  huntEnds?: boolean
 }
 
 /** What a farm boss paid, counted as it is beaten. */
@@ -82,6 +84,12 @@ export interface StageEffects {
   ambient: boolean
 }
 
+/** A member of the team whose level just went up, by its slot on the field. */
+export interface StageLevelUp {
+  slot: number
+  level: number
+}
+
 /** The component that draws a scene: PixiJS in the browser, a stand-in in tests. */
 export type BattleView = (props: {
   scene: BattleScene | null
@@ -93,6 +101,8 @@ export type BattleView = (props: {
   tamer?: StageTamer
   /** All on when not told. */
   effects?: StageEffects
+  /** Levels that just went up, marked on the field once for each new list. */
+  risen?: StageLevelUp[] | null
 }) => ReactNode
 
 export const refKey = (ref: Pick<FighterRef, 'side'> & { slot: number }) =>
@@ -230,6 +240,7 @@ export function huntScene(state: GameState, world: World): BattleScene | null {
     startsAt: battle.startsAt,
     allies,
     enemies: battle.enemies.map(({ species, size, level }) => ({ species, size, level })),
+    huntEnds: battle.ends !== null,
   }
 }
 

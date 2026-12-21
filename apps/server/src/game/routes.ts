@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import {
+  bossClocksOnLeave,
   convertDna,
   EGG_LIMIT,
   evolve,
@@ -7,7 +8,6 @@ import {
   fuse,
   hasRepeatedForm,
   hatchDurationMs,
-  isBossBattle,
   openHunts,
   openMaps,
   openMilestones,
@@ -99,17 +99,10 @@ async function farmOf(tx: Database, accountId: string) {
 }
 
 // The boss clocks once the battle under way is dropped, by leaving the map or changing the team or
-// the Tamer: a boss fight is given up, which zeroes that boss's clock as a defeat would (B7.1).
+// the Tamer: the clock keeps the time farmed up to now, and a boss fight is given up (B7.1).
 async function clocksOnDrop(tx: Database, accountId: string, now: number, world: World) {
   const farm = await farmOf(tx, accountId)
-  const map = world.maps.find((each) => each.id === farm.map)
-  const { [farm.map]: clock = 0, ...others } = farm.bossClocks
-  const fighting =
-    map !== undefined &&
-    farm.status === 'farming' &&
-    farm.nextBattleAt <= now &&
-    isBossBattle({ map, bossClockMs: clock, battleIndex: farm.battleIndex, seed: farm.id })
-  return fighting ? others : farm.bossClocks
+  return bossClocksOnLeave({ farm, world, now, seed: farm.id })
 }
 
 // The team, the skill order and the Tamer stay as they entered until the Hunt ends (HUNT10).

@@ -72,6 +72,9 @@
   --space-5: 24px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* What is projected arrives on the first; a line of light crosses on the second. */
+  --ease-project: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sweep: cubic-bezier(0.33, 1, 0.68, 1);
   /* How much of the stage's foot the team's cards cover; the field and the HUD keep above it. */
   --stage-covered: 0px;
 
@@ -183,16 +186,6 @@ p {
   pointer-events: none;
 }
 
-.panel-title {
-  margin: 0 0 10px;
-  color: var(--cy);
-  font-family: var(--display);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
 /* Arquivo keys: a cut plate with a steel edge and a cyan tab that runs across it on hover. The
    edge, face and tab are variables, so a variant changes colours without redrawing the shape. The
    edge is painted under the tab, never as a border or inset shadow, which would cross the tab's top
@@ -210,7 +203,8 @@ p {
   padding: 8px 18px;
   border: 0;
   background:
-    linear-gradient(var(--tab), var(--tab)) left 12px top 0 / var(--tab-w) 3px no-repeat,
+    linear-gradient(var(--tab), var(--tab)) var(--tab-at, left 12px top 0) / var(--tab-w) 3px
+    no-repeat,
     linear-gradient(225deg, transparent 50%, var(--edge) 50% calc(50% + 1.5px), transparent 0) right
     top / var(--k) var(--k) no-repeat,
     linear-gradient(225deg, transparent calc(50% - 1.5px), var(--edge) 0 50%, transparent 0) left
@@ -338,6 +332,32 @@ p {
   transform: scaleX(var(--ratio, 0));
   transform-origin: left;
   transition: transform 240ms var(--ease-out);
+}
+
+/* What the bar is about to reach: the same colour, striped and breathing behind the fill. */
+.bar > .bar-ahead {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--hp) 55%, transparent) 0 3px,
+    color-mix(in srgb, var(--hp) 25%, transparent) 3px 6px
+  );
+  animation: bar-ahead 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes bar-ahead {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar > .bar-ahead {
+    animation: none;
+  }
 }
 
 .chip {

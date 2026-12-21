@@ -16,7 +16,7 @@ import {
   world,
 } from '@dmi/content'
 import { type Affinity, affinity } from '@dmi/game'
-import { Application, Container, Rectangle, Sprite, Text, Texture } from 'pixi.js'
+import { Application, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { textures as cache } from '../textures'
 import { BossShow } from './BossShow'
@@ -39,6 +39,7 @@ import {
   type BattleView,
   refKey,
   type StageEffects,
+  type StageLevelUp,
   type StageTamer,
 } from './scene'
 import { outroAt, showAt, walkWindow } from './show'
@@ -99,6 +100,13 @@ const AHEAD_MS = 2500
 const ALERT_MS = 620
 const ALERT_STAGGER_MS = 90
 const ENEMY_SLOTS = 3
+const ALLY_SLOTS = 3
+// A level going up on the field: a ring opens at the feet and a beam rises through the Digimon,
+// then the new level stands over its name for a moment.
+const LEVEL_RING = { at: 160, ms: 640 }
+const LEVEL_BEAM = { at: 160, ms: 760 }
+const LEVEL_TAG = { at: 240, ms: 1400 }
+const LEVEL_LIGHT = 0xb5f0ff
 
 const ALL_EFFECTS: StageEffects = { impact: true, ambient: true }
 
@@ -180,6 +188,73 @@ function glowTexture(): Texture {
     context.fillRect(0, 0, size, size)
   }
   return Texture.from(canvas)
+}
+
+// A column of light, soft at its sides and brightest at its foot.
+function beamTexture(): Texture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 128
+  const context = canvas.getContext('2d')
+  if (context) {
+    const rise = context.createLinearGradient(0, 0, 0, 128)
+    rise.addColorStop(0, 'rgba(79,216,255,0)')
+    rise.addColorStop(0.55, 'rgba(79,216,255,0.5)')
+    rise.addColorStop(1, 'rgba(255,255,255,0.9)')
+    context.fillStyle = rise
+    context.fillRect(0, 0, 64, 128)
+    const sides = context.createLinearGradient(0, 0, 64, 0)
+    sides.addColorStop(0, 'rgba(0,0,0,1)')
+    sides.addColorStop(0.3, 'rgba(0,0,0,0)')
+    sides.addColorStop(0.7, 'rgba(0,0,0,0)')
+    sides.addColorStop(1, 'rgba(0,0,0,1)')
+    context.globalCompositeOperation = 'destination-out'
+    context.fillStyle = sides
+    context.fillRect(0, 0, 64, 128)
+  }
+  return Texture.from(canvas)
+}
+
+// What marks one ally's new level.
+interface LevelMark {
+  ring: Graphics
+  beam: Sprite
+  tag: Text
+}
+
+const easeOut = (t: number) => 1 - (1 - t) ** 3
+
+function drawLevelUp(
+  mark: LevelMark,
+  age: number,
+  at: { x: number; foot: number; tall: number; wide: number; over: number; scale: number },
+) {
+  const ring = (age - LEVEL_RING.at) / LEVEL_RING.ms
+  mark.ring.visible = ring >= 0 && ring < 1
+  if (mark.ring.visible) {
+    const wide = Math.max(at.wide, at.tall * 0.8) * 1.1
+    mark.ring.position.set(at.x, at.foot)
+    mark.ring.scale.set((wide / 100) * (0.35 + 1.15 * easeOut(ring)))
+    mark.ring.alpha = 1 - ring
+  }
+  const beam = (age - LEVEL_BEAM.at) / LEVEL_BEAM.ms
+  mark.beam.visible = beam >= 0 && beam < 1
+  if (mark.beam.visible) {
+    const up = Math.min(1, beam / 0.3)
+    const wide = Math.max(at.wide, at.tall * 0.7) * 0.8 * (1 - 0.3 * beam)
+    const tall = at.tall * 1.4 * (0.2 + 0.8 * easeOut(up) + 0.1 * beam)
+    mark.beam.position.set(at.x, at.foot)
+    mark.beam.scale.set(wide / 64, tall / 128)
+    mark.beam.alpha = 0.9 * (beam < 0.3 ? up : 1 - (beam - 0.3) / 0.7)
+  }
+  const tag = (age - LEVEL_TAG.at) / LEVEL_TAG.ms
+  mark.tag.visible = tag >= 0 && tag < 1
+  if (mark.tag.visible) {
+    const rise = tag < 0.12 ? 14 * (1 - easeOut(tag / 0.12)) : -16 * ((tag - 0.12) / 0.88)
+    mark.tag.position.set(at.x, at.over + rise * at.scale)
+    mark.tag.scale.set(at.scale)
+    mark.tag.alpha = tag < 0.12 ? tag / 0.12 : tag > 0.72 ? (1 - tag) / 0.28 : 1
+  }
 }
 
 async function loadStrip(strip: SpriteStrip): Promise<LoadedStrip> {
@@ -280,6 +355,7 @@ interface Layers {
   overlay: Container
   floats: Text[]
   tags: Text[]
+  levels: LevelMark[]
 }
 
 interface FrameRefs {
@@ -294,6 +370,8 @@ interface FrameRefs {
   veil: { current: number }
   // The stage's foot under the team's cards, in stage pixels.
   covered: number
+  // The levels that went up, and when the field was told.
+  risen: { ups: StageLevelUp[]; at: number } | null
   callbacks: {
     serverNow: () => number
     onEnd: (key: string) => void
@@ -513,6 +591,11 @@ function drawFrame(app: Application, refs: FrameRefs) {
   const nextEffect = pool(ready.effects)
   const nextGlow = pool(ready.glows)
   for (const alert of ready.alerts) alert.visible = false
+  for (const mark of ready.levels) {
+    mark.ring.visible = false
+    mark.beam.visible = false
+    mark.tag.visible = false
+  }
   if (!current) {
     // With no battle on, nothing of the map stays in memory (docs/SPEC.md, Arte e leveza).
     ready.map.clear()
@@ -793,6 +876,29 @@ function drawFrame(app: Application, refs: FrameRefs) {
     alert.position.set(plate.x, alertOver(plate.y, labelScale) - (1 - pop) * 8)
   })
 
+  const { risen } = refs
+  if (risen && !still) {
+    const age = performance.now() - risen.at
+    for (const up of risen.ups) {
+      const key = refKey({ side: 'ally', slot: up.slot })
+      const body = chest.get(key)
+      const plate = placed.get(key)
+      const mark = ready.levels[up.slot - 1]
+      if (!body || !plate || !mark) continue
+      const word = fill(texts.ui.team.level, { level: up.level }).toUpperCase()
+      // A new text rasterizes again, so it only changes with the level.
+      if (mark.tag.text !== word) mark.tag.text = word
+      drawLevelUp(mark, age, {
+        x: body.x,
+        foot: body.foot,
+        tall: body.tall,
+        wide: body.wide,
+        over: alertOver(plate.y, labelScale),
+        scale: labelScale,
+      })
+    }
+  }
+
   for (const pulse of frame.pulses) {
     const target = chest.get(refKey(pulse.target))
     const glow = target ? nextGlow() : undefined
@@ -865,6 +971,7 @@ export const PixiBattle: BattleView = ({
   bill,
   tamer,
   effects = ALL_EFFECTS,
+  risen,
 }) => {
   const host = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
@@ -880,6 +987,10 @@ export const PixiBattle: BattleView = ({
   const glyphsRef = useRef<ReadonlyMap<string, Texture> | null>(null)
   const ended = useRef<string | null>(null)
   const veil = useRef(0)
+  const risenRef = useRef<{ ups: StageLevelUp[]; at: number } | null>(null)
+  useEffect(() => {
+    if (risen) risenRef.current = { ups: risen, at: performance.now() }
+  }, [risen])
   // Flips once PixiJS is up, so a scene that arrived during init gets its fighters.
   const [ready, setReady] = useState(false)
   const callbacks = useRef({ serverNow, onEnd, effects, tamer })
@@ -1007,6 +1118,34 @@ export const PixiBattle: BattleView = ({
         textLayer.addChild(alert)
         return alert
       })
+      const levelLayer = new Container()
+      const beam = beamTexture()
+      const levels = Array.from({ length: ALLY_SLOTS }, () => {
+        const ring = new Graphics()
+          .ellipse(0, 0, 50, 13.5)
+          .stroke({ width: 5, color: 0x4fd8ff, alpha: 0.35 })
+          .ellipse(0, 0, 50, 13.5)
+          .stroke({ width: 2, color: LEVEL_LIGHT })
+        const column = new Sprite(beam)
+        column.anchor.set(0.5, 1)
+        column.blendMode = 'add'
+        const tag = new Text({
+          text: '',
+          style: {
+            fontFamily: FONT,
+            fontSize: 22,
+            fontWeight: '800',
+            fill: 0xffe07a,
+            stroke: { color: 0x0b1118, width: 4 },
+            letterSpacing: 1,
+          },
+        })
+        tag.anchor.set(0.5, 1)
+        for (const part of [ring, column, tag]) part.visible = false
+        levelLayer.addChild(column, ring)
+        textLayer.addChild(tag)
+        return { ring, beam: column, tag }
+      })
       app.stage.addChild(
         groundLayer,
         dustLayer,
@@ -1014,6 +1153,7 @@ export const PixiBattle: BattleView = ({
         shadeLayer,
         effectLayer,
         glowLayer,
+        levelLayer,
         airLayer,
         overlay,
         textLayer,
@@ -1028,6 +1168,7 @@ export const PixiBattle: BattleView = ({
         overlay,
         floats,
         tags,
+        levels,
       }
       appRef.current = app
       setReady(true)
@@ -1042,6 +1183,7 @@ export const PixiBattle: BattleView = ({
           ended,
           veil,
           covered: covered.current,
+          risen: risenRef.current,
           callbacks: callbacks.current,
         }),
       )

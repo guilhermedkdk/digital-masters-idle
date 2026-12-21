@@ -5,44 +5,66 @@ import {
   HUNT_PROTECTION_CHANCE,
   type HuntDef,
   type HuntResult,
+  type PotionKind,
   prepareHunt,
 } from '@dmi/game'
 import type { DigimonView, GameState, HuntView } from '@dmi/protocol'
-import { useId, useState } from 'react'
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 import type { Api } from '../api'
+import { OutcomeWord } from '../battle/OutcomeWord'
 import { fieldTeam, isHunting } from '../battle/scene'
+import { expandFrom } from '../motion'
 import {
   ArtIcon,
+  BackButton,
   Bar,
   Confirm,
   Emblem,
   formatDuration,
   formatNumber,
-  formatSize,
-  Icon,
   LevelSeal,
   Portrait,
+  TamerPortrait,
 } from '../ui'
 import type { Act, Run } from './Game'
+import { POTION_ICONS } from './panels'
 import type { Open } from './screens'
+import { teamOf } from './team'
 
 const words = texts.ui.huntsScreen
 
 const STAGES = ['rookie', 'champion'] as const
 
-// A result that paid what was asked reads as a victory; a fall, as a defeat; the rest, quietly.
-const RESULT_CLASS = {
-  target: 'stamp',
-  tickets: 'stamp',
-  defeat: 'stamp stamp-defeat',
-  impasse: 'stamp stamp-quiet',
-  gaveUp: 'stamp stamp-quiet',
-  disconnected: 'stamp stamp-quiet',
-} as const satisfies Record<HuntResult, string>
+// The battle's lettering for each way a Hunt ends: a paid target reads as a victory, a fall as a
+// defeat, the rest quietly, in the impasse's steel.
+const RESULT_LOOK = {
+  target: 'victory',
+  tickets: 'victory',
+  defeat: 'defeat',
+  impasse: 'impasse',
+  gaveUp: 'impasse',
+  disconnected: 'impasse',
+} as const satisfies Record<HuntResult, 'victory' | 'defeat' | 'impasse'>
+
+// The bits a victory throws off the word, as the farm boss's outcome throws them.
+const BITS = Array.from({ length: 16 }, (_, index) => {
+  const angle = (index / 16) * Math.PI * 2 + (index % 3) * 0.2
+  const reach = 90 + ((index * 37) % 70)
+  return {
+    '--x': `${Math.round(Math.cos(angle) * reach)}px`,
+    '--y': `${Math.round(Math.sin(angle) * reach * 0.7 + 40)}px`,
+    '--r': `${(index % 2 ? 1 : -1) * (120 + index * 20)}deg`,
+    '--s': `${5 + (index % 3) * 2}px`,
+    '--c': ['#59d0ff', '#bfeeff', '#ffd23f', '#fff'][index % 4],
+  } as CSSProperties
+})
 
 const percentOf = (chance: number) => formatNumber((chance / DROP_SCALE) * 100)
 
 const nameOf = (species: string) => texts.species[species] ?? species
+
+const cave = sprites.backgrounds.cave
+const caveStyle = cave ? { backgroundImage: `url("${cave}")` } : undefined
 
 function ticketsText(count: number): string {
   return count === 1
@@ -55,13 +77,9 @@ function skillsOf(def: HuntDef): string {
   return def.skillOrder.map((slot) => nameOf(def.boss[slot - 1]?.species ?? '')).join(' → ')
 }
 
-function teamOf(state: GameState): DigimonView[] {
-  return state.farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
-}
-
 /**
  * The Hunts by ticket (HUNT12): the six pairs by stage with what each one fights with and pays, the
- * entry with its warnings, the sequence under way and the report of the last one.
+ * entry facing the pair, the sequence under way and the report of the last one.
  */
 export function HuntsScreen(props: {
   state: GameState
@@ -72,19 +90,25 @@ export function HuntsScreen(props: {
   onOpen: Open
   onClose: () => void
 }) {
-  const { state, onOpen } = props
-  const [picked, setPicked] = useState<string | null>(null)
+  const { state } = props
+  // The entry grows out of the card it was picked on, and that card settles on the way back.
+  const [picked, setPicked] = useState<{ id: string; from: DOMRect | null } | null>(null)
+  const [back, setBack] = useState<string | null>(null)
   const hunt = state.hunt
   const hunting = isHunting(state)
   if (hunt?.report && hunt.status === 'ended' && props.focus === 'report') {
     return <HuntReport {...props} hunt={hunt} report={hunt.report} />
   }
-  const def = world.hunts.find(({ id }) => id === picked)
+  const def = world.hunts.find(({ id }) => id === picked?.id)
   if (def && !hunting) {
-    return <HuntEntry {...props} def={def} onCancel={() => setPicked(null)} />
+    const cancel = () => {
+      setPicked(null)
+      setBack(def.id)
+    }
+    return <HuntEntry {...props} def={def} from={picked?.from ?? null} onCancel={cancel} />
   }
   return (
-    <div className="screen-body hunts">
+    <div className="screen-body hunts hunt-board">
       {hunt && hunting ? (
         <section className="screen-block hunt-live" aria-label={words.inProgress}>
           <div className="screen-block-head">
@@ -96,115 +120,93 @@ export function HuntsScreen(props: {
           <p className="muted small">{words.lockedNote}</p>
         </section>
       ) : null}
-      {hunt?.report && hunt.status === 'ended' ? (
-        <p className="hunt-last">
-          <span>
-            {fill(words.last, { hunt: texts.hunts[hunt.hunt] ?? '' })} ·{' '}
-            <span className="muted">{words.results[hunt.report.result]}</span>
-          </span>
-          <button
-            className="button button-small"
-            type="button"
-            onClick={() => onOpen('hunts', 'report')}
-          >
-            {words.seeReport}
-          </button>
+      <section className="screen-block hunt-purse" aria-label={words.tickets}>
+        <p className="hunt-purse-tickets">
+          <ArtIcon name="ticket" size={44} />
+          <span className="hunt-purse-count numeric">{formatNumber(state.inventory.tickets)}</span>
+          <span className="hunt-purse-name">{words.tickets}</span>
         </p>
-      ) : null}
-      <section className="screen-block hunt-rules" aria-label={words.rewards}>
-        <p className="hunt-ticket">
-          <ArtIcon name="ticket" size={52} />
-          <span className="hunt-ticket-count numeric">{formatNumber(state.inventory.tickets)}</span>
-          <span className="hunt-ticket-text">
-            <span className="hunt-ticket-name">{words.tickets}</span>
-            <span className="muted small">{words.ticketsHint}</span>
-          </span>
-        </p>
-        <HuntOdds />
+        <HuntLoot />
       </section>
-      {STAGES.map((stage) => {
-        const hunts = world.hunts.filter((each) => each.stage === stage)
-        return (
-          <section key={stage} className="hunt-group" aria-label={words.stage[stage]}>
-            <div className="screen-block-head">
-              <h3 className="screen-block-title">{words.stage[stage]}</h3>
-              <span className="muted small">
-                {fill(words.opensAt, { level: hunts[0]?.unlock.accountLevel ?? 0 })}
-              </span>
-            </div>
-            <ul className="hunt-list">
-              {hunts.map((each) => (
-                <HuntCard
-                  key={each.id}
-                  def={each}
-                  state={state}
-                  onPick={() => setPicked(each.id)}
-                />
-              ))}
-            </ul>
-          </section>
-        )
-      })}
+      <ul className="hunt-list" aria-label={words.title}>
+        {STAGES.flatMap((stage) => world.hunts.filter((each) => each.stage === stage)).map(
+          (each) => (
+            <HuntCard
+              key={each.id}
+              def={each}
+              state={state}
+              back={each.id === back}
+              onPick={(from) => setPicked({ id: each.id, from })}
+            />
+          ),
+        )}
+      </ul>
     </div>
   )
 }
 
-// What every victory pays, the same in the six Hunts (HUNT11), and what it costs.
-function HuntOdds() {
+// What one victory pays, the same in the six Hunts (HUNT11), shown as the loot itself: the chips'
+// range and the protection's chance, with the full odds in the hover and for a screen reader.
+function HuntLoot() {
+  const amounts = HUNT_CHIP_ODDS.map(({ amount }) => amount)
+  const range = { min: Math.min(...amounts), max: Math.max(...amounts) }
+  const odds = HUNT_CHIP_ODDS.map(({ amount, chance }) =>
+    fill(words.chipOdd, { count: amount, percent: percentOf(chance) }),
+  )
+  const percent = percentOf(HUNT_PROTECTION_CHANCE)
+  const chips = fill(words.chipsLoot, range)
+  const protection = fill(words.protectionLoot, { percent })
   return (
-    <div className="hunt-odds">
-      <p className="hunt-odds-head">
-        <span className="subhead">{words.rewards}</span>
-        <span className="hunt-cost">
-          <ArtIcon name="ticket" size={22} />
-          {words.cost}
+    <p className="hunt-purse-loot">
+      <span className="subhead">{words.rewards}</span>
+      <span className="hunt-loot" title={[chips, ...odds].join('\n')}>
+        <ArtIcon name="items" size={30} />
+        <span className="numeric" aria-hidden="true">
+          {fill(words.chipsRange, range)}
         </span>
-      </p>
-      <div className="hunt-odds-row">
-        <ArtIcon name="items" size={32} />
-        <span className="hunt-odds-name">{words.chipsOdds}</span>
-        <ol className="hunt-chip-odds" aria-label={words.chipsOdds}>
-          {HUNT_CHIP_ODDS.map(({ amount, chance }) => (
-            <li key={amount} className="numeric">
-              <span className="visually-hidden">
-                {fill(words.chipOdd, { count: amount, percent: percentOf(chance) })}
-              </span>
-              <span className="hunt-chip-amount" aria-hidden="true">
-                {amount}
-              </span>
-              <span className="hunt-chip-chance" aria-hidden="true">
-                {percentOf(chance)}%
-              </span>
-            </li>
+        <span className="visually-hidden">{chips}</span>
+        <span className="visually-hidden">
+          {odds.map((odd) => (
+            <span key={odd}>{odd}</span>
           ))}
-        </ol>
-      </div>
-      <div className="hunt-odds-row">
-        <ArtIcon name="protection" size={32} />
-        <span className="hunt-odds-name numeric">
-          {fill(words.protectionOdd, { percent: percentOf(HUNT_PROTECTION_CHANCE) })}
         </span>
-      </div>
-      <p className="muted small">
-        {words.costNote} {words.noXp}
-      </p>
-    </div>
+      </span>
+      <span className="hunt-loot" title={protection}>
+        <ArtIcon name="protection" size={30} />
+        <span className="numeric" aria-hidden="true">
+          {fill(words.protectionShort, { percent })}
+        </span>
+        <span className="visually-hidden">{protection}</span>
+      </span>
+    </p>
   )
 }
 
-// The pair on their feet in slot order, each with its slot and name under it.
-function HuntDuo(props: { def: HuntDef; height: number; animate: boolean }) {
+// Who stands on one side of the arena, at the scale they fight at on a PC's field: the pair in
+// their boss aura and at their size, or the team with the Tamer behind it. Under each fighter, the
+// place its skill fires in and, for the team, its level and HP; the names are for screen readers.
+function HuntPairSide(props: { def: HuntDef; down?: boolean }) {
+  const { def } = props
   return (
-    <ol className="hunt-duo" aria-label={fill(words.duo, { names: skillsOf(props.def) })}>
-      {props.def.boss.map((member, index) => (
+    <ol className="hunt-side-row" aria-label={fill(words.skills, { order: skillsOf(def) })}>
+      {def.boss.map((member, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the slot is the identity of a pair member.
-        <li key={index}>
-          <span className="map-boss-sprite">
-            <Portrait species={member.species} height={props.height} animate={props.animate} />
+        <li key={index} className="hunt-fighter" data-down={props.down}>
+          <span className="map-standee">
+            <span className="map-boss-sprite">
+              <Portrait
+                species={member.species}
+                height={220}
+                art={member.size / 100}
+                animate={!props.down}
+              />
+            </span>
           </span>
-          <span className="hunt-duo-name">
-            <span className="hunt-slot numeric">{index + 1}</span>
-            {nameOf(member.species)}
+          <span className="hunt-fighter-name">
+            <span className="hunt-slot numeric">
+              {def.skillOrder.findIndex((slot) => slot === index + 1) + 1}
+            </span>
+            <span className="visually-hidden">{nameOf(member.species)}</span>
           </span>
         </li>
       ))}
@@ -212,44 +214,135 @@ function HuntDuo(props: { def: HuntDef; height: number; animate: boolean }) {
   )
 }
 
-function HuntFacts({ def }: { def: HuntDef }) {
-  const [first] = def.boss
+function HuntTeamSide(props: {
+  state: GameState
+  team: DigimonView[]
+  /** The HP each one enters with, in the team's order; shows the bars. */
+  heal?: number[]
+  down?: boolean
+  cheer?: boolean
+}) {
+  const { state, team, heal } = props
+  const tamer = state.account.activeTamer
+  const order = state.farm.skillOrder
   return (
-    <span className="map-levels numeric">
-      {fill(words.level, { level: first?.level ?? 0 })} ·{' '}
-      {fill(words.size, { size: formatSize(first?.size ?? 0) })}
-    </span>
+    <ol
+      className="hunt-side-row hunt-side-team"
+      aria-label={fill(words.skills, {
+        order: order
+          .map((id) => nameOf(team.find((each) => each.id === id)?.species ?? ''))
+          .join(' → '),
+      })}
+      data-cheer={props.cheer}
+    >
+      {team.map((digimon, index) => {
+        const species = nameOf(digimon.species)
+        const fallen = digimon.hp === 0
+        return (
+          <li
+            key={digimon.id}
+            className="hunt-fighter"
+            data-down={props.down || (heal !== undefined && fallen)}
+            data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
+          >
+            <span className="map-standee">
+              <Portrait species={digimon.species} height={200} art={1} animate={!props.down} />
+            </span>
+            <span className="hunt-fighter-name">
+              <span className="hunt-slot numeric">{order.indexOf(digimon.id) + 1}</span>
+              <span className="visually-hidden">{species}</span>
+              <LevelSeal level={digimon.level} />
+            </span>
+            {heal ? (
+              <span className="hunt-fighter-hp">
+                <Bar
+                  value={digimon.hp}
+                  max={digimon.maxHp}
+                  ahead={heal[index]}
+                  label={fill(texts.ui.team.hp, { species })}
+                />
+                {fallen ? <span className="hunt-fighter-fallen">{words.fallen}</span> : null}
+              </span>
+            ) : null}
+          </li>
+        )
+      })}
+      <li className="hunt-fighter hunt-fighter-tamer" data-down={props.down}>
+        <span className="map-standee">
+          <TamerPortrait tamer={tamer} height={200} art={1} animate={!props.down} />
+        </span>
+        <span className="visually-hidden">{texts.tamers[tamer] ?? tamer}</span>
+      </li>
+    </ol>
   )
 }
 
-function HuntCard(props: { def: HuntDef; state: GameState; onPick: () => void }) {
+// The Hunt's sign over its side of the arena, the same as on its card.
+function HuntSign({ def }: { def: HuntDef }) {
+  return (
+    <div className="map-head hunt-arena-sign">
+      <h3>
+        <Emblem kind="affinity" id={def.affinity} size={30} />
+        <span className="visually-hidden">{texts.hunts[def.id] ?? def.id}</span>
+        <span aria-hidden="true">{texts.ui.collection.affinity[def.affinity]}</span>
+      </h3>
+      <span className="map-levels numeric">
+        {words.stage[def.stage]} · {fill(words.level, { level: def.boss[0]?.level ?? 0 })}
+      </span>
+    </div>
+  )
+}
+
+// Each Hunt is a window like a map's: the pair standing in the glow of its affinity, named by it.
+function HuntCard(props: {
+  def: HuntDef
+  state: GameState
+  back: boolean
+  onPick: (from: DOMRect | null) => void
+}) {
   const { def, state } = props
+  const card = useRef<HTMLLIElement>(null)
   const name = texts.hunts[def.id] ?? def.id
   const open = state.hunts.includes(def.id)
   const hunting = isHunting(state)
   const here = hunting && state.hunt?.hunt === def.id
-  const missing = def.unlock.accountLevel - state.account.level
   const ground = sprites.backgrounds.cave
   return (
     <li
+      ref={card}
       className="map-card hunt-card"
       data-affinity={def.affinity}
+      data-back={props.back || undefined}
       data-state={here ? 'here' : open ? 'open' : 'locked'}
     >
       <span
         className="map-ground"
         style={ground ? { backgroundImage: `url("${ground}")` } : undefined}
       />
+      <span className="hunt-glow" aria-hidden="true" />
       <div className="map-head">
-        <h3>{name}</h3>
-        <HuntFacts def={def} />
+        <h3>
+          <span className="visually-hidden">{name}</span>
+          <span aria-hidden="true">{texts.ui.collection.affinity[def.affinity]}</span>
+        </h3>
+        <span className="map-levels numeric">
+          {words.stage[def.stage]} · {fill(words.level, { level: def.boss[0]?.level ?? 0 })}
+        </span>
       </div>
       <span className="map-drops">
         <Emblem kind="affinity" id={def.affinity} size={36} />
-        <span className="visually-hidden">{texts.ui.collection.affinity[def.affinity]}</span>
       </span>
-      <HuntDuo def={def} height={84} animate={open} />
-      <p className="hunt-skills">{fill(words.skills, { order: skillsOf(def) })}</p>
+      <div className="map-boss-stage">
+        <span className="map-boss-sprites">
+          {def.boss.map(({ species }, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the slot is the identity of a pair member.
+            <span key={index} className="map-boss-sprite">
+              <Portrait species={species} height={120} animate={open} />
+            </span>
+          ))}
+        </span>
+        <span className="visually-hidden">{fill(words.duo, { names: skillsOf(def) })}</span>
+      </div>
       <p className="map-foot">
         {here ? (
           <>
@@ -267,11 +360,6 @@ function HuntCard(props: { def: HuntDef; state: GameState; onPick: () => void })
           <>
             <ArtIcon name="lock" size={22} />
             <span>{fill(words.locked, { level: def.unlock.accountLevel })}</span>
-            <span className="map-missing numeric">
-              {missing === 1
-                ? texts.ui.mapsScreen.missingOne
-                : fill(texts.ui.mapsScreen.missing, { count: missing })}
-            </span>
           </>
         )}
       </p>
@@ -280,30 +368,35 @@ function HuntCard(props: { def: HuntDef; state: GameState; onPick: () => void })
           className="map-hit"
           type="button"
           aria-label={fill(words.prepareTo, { hunt: name })}
-          onClick={props.onPick}
+          onClick={() => props.onPick(card.current?.getBoundingClientRect() ?? null)}
         />
       ) : null}
     </li>
   )
 }
 
-// The entry: both sides, the target, what it costs and the HP warning of HUNT10, then the go.
+// The entry: the pair facing the team on the cave's ground, with the healing of HUNT10 on the team's
+// bars, then the target, what a victory pays and the go.
 function HuntEntry(props: {
   def: HuntDef
   state: GameState
   api: Api
   act: Act
   run: Run
+  from: DOMRect | null
   onCancel: () => void
   onClose: () => void
 }) {
-  const { def, state } = props
+  const { def, state, from } = props
+  const view = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (from && view.current) expandFrom(view.current, from)
+  }, [from])
   const name = texts.hunts[def.id] ?? def.id
   const title = fill(words.confirmTitle, { hunt: name })
   const tickets = state.inventory.tickets
   const [all, setAll] = useState(false)
   const [count, setCount] = useState(1)
-  const targetId = useId()
   const team = teamOf(state)
   const { team: fielded } = fieldTeam(state)
   // The same entry the server runs: the fallen come back with 1 HP, then potions toward full.
@@ -314,6 +407,24 @@ function HuntEntry(props: {
   const short =
     prepared?.team.some((member, index) => member.hp < (team[index]?.maxHp ?? 0)) ?? false
   const potionsUsed = prepared?.potionsUsed ?? 0
+  const drunk = (Object.keys(POTION_ICONS) as PotionKind[])
+    .map((kind) => ({
+      kind,
+      count: (state.inventory.potions[kind] ?? 0) - (prepared?.potions[kind] ?? 0),
+    }))
+    .filter(({ count }) => count > 0)
+  const heal = prepared?.team.map((member) => member.hp) ?? team.map((digimon) => digimon.hp)
+  const healNote = [
+    words.hpWarning,
+    potionsUsed === 1
+      ? words.potionsSpentOne
+      : potionsUsed > 1
+        ? fill(words.potionsSpent, { count: formatNumber(potionsUsed) })
+        : '',
+    short ? words.potionsShort : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
   const tamer = state.account.activeTamer
   const passive = world.tamers[tamer]?.passive
   const most = Math.max(1, tickets)
@@ -325,135 +436,108 @@ function HuntEntry(props: {
     props.onClose()
   }
   return (
-    <div className="screen-body hunts">
-      <button
-        className="button button-small button-quiet team-edit-back"
-        type="button"
-        onClick={props.onCancel}
-      >
-        <Icon name="arrow-left" size={18} />
-        {words.back}
-      </button>
-      <section className="screen-block hunt-entry" role="dialog" aria-label={title}>
-        <h3 className="screen-block-title">{title}</h3>
-        <div className="hunt-sides">
-          <div className="hunt-side hunt-foe" data-affinity={def.affinity}>
-            <p className="subhead">{words.enemies}</p>
-            <HuntDuo def={def} height={72} animate />
-            <p className="hunt-side-line">
-              <Emblem kind="affinity" id={def.affinity} size={22} />
-              {texts.ui.collection.affinity[def.affinity]} · <HuntFacts def={def} />
-            </p>
-            <p className="hunt-side-line">{fill(words.skills, { order: skillsOf(def) })}</p>
+    <div ref={view} className="screen-body hunts hunt-flow">
+      <span className="expand-frame" aria-hidden="true" />
+      <BackButton art="hunts" label={words.back} onClick={props.onCancel} />
+      <section className="hunt-entry" role="dialog" aria-label={title}>
+        <div className="map-card hunt-arena" data-affinity={def.affinity}>
+          <span className="map-ground" style={caveStyle} />
+          <div className="hunt-arena-side hunt-arena-foe">
+            <HuntSign def={def} />
+            <HuntPairSide def={def} />
           </div>
-          <div className="hunt-side">
-            <p className="subhead">{words.team}</p>
-            <ol className="hunt-team" aria-label={words.formation}>
-              {team.map((digimon, index) => {
-                const species = nameOf(digimon.species)
-                const fallen = digimon.hp === 0
-                return (
-                  <li
-                    key={digimon.id}
-                    data-fallen={fallen}
-                    data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
-                  >
-                    <span className="hunt-slot numeric">{index + 1}</span>
-                    <Portrait species={digimon.species} height={40} />
-                    <span className="hunt-team-name">
-                      {species} <LevelSeal level={digimon.level} />
-                    </span>
-                    <Bar
-                      value={digimon.hp}
-                      max={digimon.maxHp}
-                      label={fill(texts.ui.team.hp, { species })}
-                    />
-                    <span className="hunt-team-hp numeric">
-                      {fallen
-                        ? words.fallen
-                        : `${formatNumber(digimon.hp)}/${formatNumber(digimon.maxHp)}`}
-                    </span>
-                  </li>
-                )
-              })}
-            </ol>
-            <p className="hunt-side-line">
-              <span className="muted">{words.skillOrder}:</span>{' '}
-              {state.farm.skillOrder
-                .map((id) => nameOf(state.digimon.find((each) => each.id === id)?.species ?? ''))
-                .join(' → ')}
-            </p>
-            <p className="hunt-side-line">
-              <span className="muted">{words.tamer}:</span> {texts.tamers[tamer] ?? tamer}
-              {passive
-                ? ` · ${fill(texts.passives[passive.kind] ?? '', { bonus: Math.round(passive.bonus * 100) })}`
-                : ''}
-            </p>
+          <div className="boss-mark hunt-arena-vs" aria-hidden="true">
+            <span>{texts.ui.battle.versus}</span>
           </div>
-        </div>
-        <HuntOdds />
-        <fieldset className="hunt-target">
-          <legend className="subhead">{words.target}</legend>
-          <label className="hunt-target-option">
-            <input type="radio" name={targetId} checked={!all} onChange={() => setAll(false)} />
-            {words.targetCount}
-          </label>
-          <span className="stepper">
-            <button
-              type="button"
-              className="button button-small"
-              aria-label={words.less}
-              disabled={all || count <= 1}
-              onClick={() => setTarget(count - 1)}
-            >
-              −
-            </button>
-            <input
-              type="number"
-              className="numeric"
-              aria-label={words.targetCount}
-              min={1}
-              max={most}
-              value={count}
-              disabled={all}
-              onChange={(event) => setTarget(Number(event.target.value))}
-            />
-            <button
-              type="button"
-              className="button button-small"
-              aria-label={words.more}
-              disabled={all || count >= most}
-              onClick={() => setTarget(count + 1)}
-            >
-              +
-            </button>
-          </span>
-          <label className="hunt-target-option">
-            <input type="radio" name={targetId} checked={all} onChange={() => setAll(true)} />
-            {fill(words.targetAll, { count: formatNumber(tickets) })}
-          </label>
-        </fieldset>
-        <p className="hunt-notes">{words.leaveFarm}</p>
-        {notFull ? (
-          <div className="hunt-warning" role="note">
-            <p>{words.hpWarning}</p>
-            {potionsUsed > 0 ? (
-              <p>
-                {potionsUsed === 1
-                  ? words.potionsSpentOne
-                  : fill(words.potionsSpent, { count: formatNumber(potionsUsed) })}
+          <div className="hunt-arena-side hunt-arena-ours">
+            <div className="map-head hunt-arena-sign">
+              <h3>{words.team}</h3>
+              {passive ? (
+                <span className="map-levels">
+                  {fill(texts.passives[passive.kind] ?? '', {
+                    bonus: Math.round(passive.bonus * 100),
+                  })}
+                </span>
+              ) : null}
+            </div>
+            {notFull ? (
+              <p className="hunt-heal" data-short={short} title={healNote}>
+                {drunk.map(({ kind, count }) => (
+                  <span key={kind} className="hunt-pill numeric" aria-hidden="true">
+                    <ArtIcon name={POTION_ICONS[kind]} size={22} />
+                    {fill(words.potionsCost, { count: formatNumber(count) })}
+                  </span>
+                ))}
+                {short ? (
+                  <span className="hunt-pill hunt-heal-short" aria-hidden="true">
+                    <ArtIcon name="potion" size={22} />!
+                  </span>
+                ) : null}
+                <span className="visually-hidden">{healNote}</span>
               </p>
             ) : null}
-            {short ? <p>{words.potionsShort}</p> : null}
+            <HuntTeamSide state={state} team={team} heal={heal} />
           </div>
-        ) : null}
-        {tickets < 1 ? <p className="error">{words.noTickets}</p> : null}
-        <div className="notice-actions">
-          <button className="button" type="button" onClick={props.onCancel}>
-            {texts.ui.confirm.cancel}
-          </button>
+        </div>
+        <div className="screen-block hunt-deck">
+          {tickets < 1 ? (
+            <HuntNoTicket />
+          ) : (
+            <fieldset className="filter-group hunt-target">
+              <legend className="subhead">{words.target}</legend>
+              <button
+                type="button"
+                className="filter-chip"
+                aria-pressed={!all}
+                onClick={() => setAll(false)}
+              >
+                {words.targetCount}
+              </button>
+              <span className="stepper" data-off={all}>
+                <button
+                  type="button"
+                  className="button button-small"
+                  aria-label={words.less}
+                  disabled={all || count <= 1}
+                  onClick={() => setTarget(count - 1)}
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  className="numeric"
+                  aria-label={words.targetCount}
+                  min={1}
+                  max={most}
+                  value={count}
+                  disabled={all}
+                  onChange={(event) => setTarget(Number(event.target.value))}
+                />
+                <button
+                  type="button"
+                  className="button button-small"
+                  aria-label={words.more}
+                  disabled={all || count >= most}
+                  onClick={() => setTarget(count + 1)}
+                >
+                  +
+                </button>
+              </span>
+              <button
+                type="button"
+                className="filter-chip"
+                aria-pressed={all}
+                aria-label={fill(words.targetAllCount, { count: formatNumber(tickets) })}
+                onClick={() => setAll(true)}
+              >
+                {words.targetAll}
+                <span className="filter-count numeric">{formatNumber(tickets)}</span>
+              </button>
+            </fieldset>
+          )}
+          <HuntLoot />
           <button
-            className="button button-primary"
+            className="button button-primary hunt-deck-go"
             type="button"
             disabled={tickets < 1 || team.length === 0}
             onClick={enter}
@@ -463,6 +547,18 @@ function HuntEntry(props: {
         </div>
       </section>
     </div>
+  )
+}
+
+// No ticket left: an empty ticket where the target or the repeat would be.
+function HuntNoTicket() {
+  return (
+    <p className="hunt-no-ticket">
+      <span className="hunt-no-ticket-art">
+        <ArtIcon name="ticket" size={30} />
+      </span>
+      <span>{words.noTickets}</span>
+    </p>
   )
 }
 
@@ -544,7 +640,9 @@ export function HuntStatus(props: { state: GameState; hunt: HuntView; api: Api; 
   )
 }
 
-// The closing report (HUNT12): why it ended, how long it ran, what it paid and the way to go again.
+// The closing report (HUNT12): the result lettered on a band across the arena like a farm boss's
+// outcome, whoever won still on their feet, what it paid on the band's plate, and the way to go
+// again.
 function HuntReport(props: {
   state: GameState
   hunt: HuntView
@@ -556,66 +654,114 @@ function HuntReport(props: {
   onClose: () => void
 }) {
   const { state, hunt, report } = props
-  const name = texts.hunts[hunt.hunt] ?? hunt.hunt
+  const def = world.hunts.find(({ id }) => id === hunt.hunt)
   const canRepeat = state.inventory.tickets > 0 && state.hunts.includes(hunt.hunt)
   const target = hunt.target ?? 'all'
+  const look = RESULT_LOOK[report.result]
+  const won = look === 'victory'
   const repeat = async () => {
     const next = await props.run(() => props.api.hunt(hunt.hunt, target))
     if (!next) return
     await props.act(async () => next)
     props.onClose()
   }
-  const rows = [
-    { key: 'victories', label: words.victories, value: formatNumber(hunt.victories) },
-    { key: 'duration', label: words.duration, value: formatDuration(report.durationMs) },
-    { key: 'chips', label: words.chips, value: `+${formatNumber(hunt.rewards.chips)}` },
+  const spoils = [
+    { key: 'victories', art: 'hunts', label: words.victories, value: hunt.victories, plus: false },
+    { key: 'chips', art: 'items', label: words.chips, value: hunt.rewards.chips, plus: true },
     {
       key: 'protections',
+      art: 'protection',
       label: words.protections,
-      value: `+${formatNumber(hunt.rewards.protections)}`,
+      value: hunt.rewards.protections,
+      plus: true,
     },
-    { key: 'tickets', label: words.ticketsRemaining, value: formatNumber(report.ticketsLeft) },
-  ]
+  ] as const
   return (
-    <div className="screen-body hunts">
-      <section className="screen-block hunt-report" aria-label={words.report}>
-        <div className="screen-block-head">
-          <h3 className="screen-block-title">{name}</h3>
-          <span className="subhead">{words.report}</span>
-        </div>
-        <p className={`hunt-result ${RESULT_CLASS[report.result]}`}>
-          {words.results[report.result]}
-        </p>
-        <dl className="hunt-report-rows">
-          {rows.map((row) => (
-            <div key={row.key}>
-              <dt>{row.label}</dt>
-              <dd className="numeric">{row.value}</dd>
+    <div className="screen-body hunts hunt-flow">
+      <BackButton art="hunts" label={words.back} onClick={() => props.onOpen('hunts')} />
+      <section className="hunt-report" aria-label={words.report}>
+        <div className="map-card hunt-arena hunt-arena-report" data-affinity={def?.affinity}>
+          <span className="map-ground" style={caveStyle} />
+          {def ? <HuntSign def={def} /> : null}
+          <div className="hunt-arena-sides">
+            {def ? (
+              <div className="hunt-arena-side hunt-arena-foe">
+                <HuntPairSide def={def} down={won} />
+              </div>
+            ) : null}
+            <div className="hunt-arena-side hunt-arena-ours">
+              <HuntTeamSide
+                state={state}
+                team={teamOf(state)}
+                down={look === 'defeat'}
+                cheer={won}
+              />
             </div>
-          ))}
-        </dl>
-        <p className="muted">{words.backHub}</p>
-        {canRepeat ? null : <p className="error">{words.noTickets}</p>}
-        <div className="notice-actions">
-          <button className="button" type="button" onClick={() => props.onOpen('hunts')}>
-            {words.close}
-          </button>
-          <button
-            className="button button-primary"
-            type="button"
-            disabled={!canRepeat}
-            onClick={repeat}
-          >
-            {words.repeat}
-          </button>
-          <span className="muted small">
-            {fill(words.repeatHint, {
-              target:
-                target === 'all'
-                  ? words.repeatAll
-                  : fill(words.repeatCount, { count: formatNumber(target) }),
-            })}
-          </span>
+          </div>
+          <div className="boss-show hunt-report-show" data-outcome={look} data-outro="in">
+            <div className="boss-outro">
+              {won ? <div className="boss-rays" aria-hidden="true" /> : null}
+              <div className="boss-band-edge" aria-hidden="true">
+                <div className="boss-band boss-band-win">
+                  <div className="boss-lines" />
+                </div>
+              </div>
+              <div className="boss-title">
+                <span className="boss-kicker">{words.results[report.result]}</span>
+                <OutcomeWord outcome={look} text={words.resultWord[report.result]} />
+              </div>
+              {won ? (
+                <div className="boss-bits" aria-hidden="true">
+                  {BITS.map((style, index) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: the bits never reorder.
+                    <i className="boss-bit" key={index} style={style} />
+                  ))}
+                </div>
+              ) : null}
+              <ul className="boss-spoils">
+                {spoils.map((spoil, index) => (
+                  <li key={spoil.key} style={{ '--i': index } as CSSProperties}>
+                    <ArtIcon name={spoil.art} size={34} />
+                    <span className="boss-spoil-amount numeric">
+                      {spoil.plus ? '+' : ''}
+                      {formatNumber(spoil.value)}
+                    </span>
+                    <small>{spoil.label}</small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div className="hunt-flow-foot">
+          <dl className="hunt-report-facts">
+            <div>
+              <dt>{words.duration}</dt>
+              <dd className="numeric">{formatDuration(report.durationMs)}</dd>
+            </div>
+            <div>
+              <dt>{words.ticketsRemaining}</dt>
+              <dd className="numeric">{formatNumber(report.ticketsLeft)}</dd>
+            </div>
+          </dl>
+          {state.inventory.tickets < 1 ? (
+            <HuntNoTicket />
+          ) : (
+            <button
+              className="button button-primary"
+              type="button"
+              disabled={!canRepeat}
+              title={fill(words.repeatHint, {
+                target:
+                  target === 'all'
+                    ? words.repeatAll
+                    : fill(words.repeatCount, { count: formatNumber(target) }),
+              })}
+              onClick={repeat}
+            >
+              {words.repeat}
+            </button>
+          )}
         </div>
       </section>
     </div>

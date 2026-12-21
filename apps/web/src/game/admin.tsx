@@ -1,17 +1,20 @@
 import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
 import { type Grade, MAX_DIGIMON_LEVEL, POTIONS, SIZE_RANGES, sizeRange } from '@dmi/game'
-import type { AdminCommand, DigimonView, GameState } from '@dmi/protocol'
+import type { AdminAccess, AdminCommand, DigimonView, GameState } from '@dmi/protocol'
 import {
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  useEffect,
   useId,
   useRef,
   useState,
 } from 'react'
+import { createPortal } from 'react-dom'
 import type { Api } from '../api'
 import {
   ArtIcon,
+  BackButton,
   Bar,
   formatDuration,
   formatNumber,
@@ -20,8 +23,10 @@ import {
   Icon,
   LineArt,
   Portrait,
+  RemoveButton,
   TamerPortrait,
 } from '../ui'
+import { AllowlistTab } from './allowlist'
 import type { Act, Run } from './Game'
 import { POTION_ICONS } from './panels'
 
@@ -36,6 +41,7 @@ const ABSENCES = [15, 60, 180, 360, 1440]
 const EGG_COUNTS = [1, 5, 10, 20]
 const BITS_STEPS = [10_000, 100_000, 1_000_000]
 const LEVEL_PRESETS = [1, 15, 60, MAX_LEVEL]
+const NOTICE_MS = 4000
 
 const nameOf = (id: string) => texts.species[id] ?? id
 const byName = (a: string, b: string) => nameOf(a).localeCompare(nameOf(b))
@@ -45,14 +51,16 @@ const byName = (a: string, b: string) => nameOf(a).localeCompare(nameOf(b))
 const SPECIES = Object.keys(world.species).sort(byName)
 const LINES = [...new Set(Object.values(world.species).map(({ line }) => line))].sort(byName)
 
-type Tab = 'farm' | 'digimon' | 'eggs' | 'items' | 'account'
-const TABS: { id: Tab; art: IconArt }[] = [
-  { id: 'farm', art: 'boss' },
+type Tab = 'clock' | 'account' | 'digimon' | 'eggs' | 'resources' | 'allowlist'
+// The shortcuts that rewrite the account, in development only.
+const TOOL_TABS: { id: Tab; art: IconArt }[] = [
+  { id: 'clock', art: 'log' },
+  { id: 'account', art: 'tamers' },
   { id: 'digimon', art: 'collection' },
   { id: 'eggs', art: 'eggs' },
-  { id: 'items', art: 'items' },
-  { id: 'account', art: 'tamers' },
+  { id: 'resources', art: 'items' },
 ]
+const ALLOWLIST_TAB: { id: Tab; art: IconArt } = { id: 'allowlist', art: 'lock' }
 
 // Sends one command. On success it says `done` in the window, or closes the window and says it
 // over the field when the change plays out there; it tells whether the server took it.
@@ -63,12 +71,15 @@ interface TabProps {
   now: number
   send: Send
   say: (text: string) => void
+  // The window's foot, where a tab's save bar goes.
+  foot: HTMLElement | null
 }
 
 /**
- * The admin panel, in development only: shortcuts that rewrite the signed-in account so a
- * scenario can be checked by hand without waiting for the farm, the incubator or the boss roll.
- * Each tab shows what the account holds before offering to change it.
+ * The admin panel. On the hosted site it holds the alpha's guest list alone, for its owners; in
+ * development it also has the shortcuts that rewrite the signed-in account, so a scenario can be
+ * checked by hand without waiting for the farm, the incubator or the boss roll. The server says
+ * which of the two this account may open.
  */
 export function AdminScreen(props: {
   state: GameState
@@ -76,14 +87,24 @@ export function AdminScreen(props: {
   act: Act
   run: Run
   now: number
+  access: AdminAccess
   onClose: () => void
   onNotify: (text: string) => void
 }) {
-  const { api, act } = props
-  const [tab, setTab] = useState<Tab>('farm')
+  const { api, act, access } = props
+  const shown = [...(access.tools ? TOOL_TABS : []), ...(access.allowlist ? [ALLOWLIST_TAB] : [])]
+  const [picked, setTab] = useState<Tab | null>(null)
+  const tab = shown.find((each) => each.id === picked)?.id ?? shown[0]?.id
   const [notice, setNotice] = useState<{ text: string; key: number } | null>(null)
+  const [foot, setFoot] = useState<HTMLElement | null>(null)
   const id = useId()
   const tabs = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
 
   const say = (text: string) => setNotice((current) => ({ text, key: (current?.key ?? 0) + 1 }))
   const send: Send = async (command, done, then) => {
@@ -104,6 +125,7 @@ export function AdminScreen(props: {
   // A new tab starts at its top, and on the phone its label slides fully into the strip.
   const choose = (next: Tab) => {
     setTab(next)
+    setNotice(null)
     const scroller = tabs.current?.closest('.screen-scroll')
     if (scroller) scroller.scrollTop = 0
     tabs.current
@@ -114,68 +136,75 @@ export function AdminScreen(props: {
   // Arrow keys walk the tabs, as a tab list should.
   const onKey = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
-    const at = TABS.findIndex((each) => each.id === tab)
+    const at = shown.findIndex((each) => each.id === tab)
     const step = event.key === 'ArrowRight' ? 1 : -1
-    const next = TABS[(at + step + TABS.length) % TABS.length]
+    const next = shown[(at + step + shown.length) % shown.length]
     if (!next) return
     choose(next.id)
     tabs.current?.querySelector<HTMLButtonElement>(`[data-tab="${next.id}"]`)?.focus()
   }
 
-  const tabProps: TabProps = { state: props.state, now: props.now, send, say }
+  const tabProps: TabProps = { state: props.state, now: props.now, send, say, foot }
+  // One tab alone needs no strip: the owner on the hosted site sees just the guest list.
+  const strip = shown.length > 1
   return (
     <div className="screen-body admin">
-      <div className="admin-tabs" role="tablist" aria-label={words.title} ref={tabs}>
-        {TABS.map((each) => (
-          <button
-            key={each.id}
-            type="button"
-            role="tab"
-            className="admin-tab"
-            id={`${id}-${each.id}`}
-            data-tab={each.id}
-            aria-selected={tab === each.id}
-            aria-controls={`${id}-panel`}
-            tabIndex={tab === each.id ? 0 : -1}
-            onClick={() => choose(each.id)}
-            onKeyDown={onKey}
-          >
-            <ArtIcon name={each.art} size={30} />
-            {words.tabs[each.id]}
-          </button>
-        ))}
-      </div>
+      {strip ? (
+        <div className="admin-tabs" role="tablist" aria-label={words.title} ref={tabs}>
+          {shown.map((each) => (
+            <button
+              key={each.id}
+              type="button"
+              role="tab"
+              className="admin-tab"
+              id={`${id}-${each.id}`}
+              data-tab={each.id}
+              aria-selected={tab === each.id}
+              aria-controls={`${id}-panel`}
+              tabIndex={tab === each.id ? 0 : -1}
+              onClick={() => choose(each.id)}
+              onKeyDown={onKey}
+            >
+              <ArtIcon name={each.art} size={30} />
+              {words.tabs[each.id]}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div
         className="admin-pane"
-        role="tabpanel"
         id={`${id}-panel`}
-        aria-labelledby={`${id}-${tab}`}
+        {...(strip ? { role: 'tabpanel', 'aria-labelledby': `${id}-${tab}` } : {})}
       >
-        {tab === 'farm' ? <FarmTab {...tabProps} /> : null}
+        {tab === 'clock' ? <ClockTab {...tabProps} /> : null}
+        {tab === 'account' ? <AccountTab {...tabProps} api={api} run={props.run} /> : null}
         {tab === 'digimon' ? <DigimonTab {...tabProps} /> : null}
         {tab === 'eggs' ? <EggsTab {...tabProps} /> : null}
-        {tab === 'items' ? <ItemsTab {...tabProps} /> : null}
-        {tab === 'account' ? <AccountTab {...tabProps} api={api} run={props.run} /> : null}
+        {tab === 'resources' ? <ResourcesTab {...tabProps} /> : null}
+        {tab === 'allowlist' ? <AllowlistTab api={api} run={props.run} say={say} /> : null}
       </div>
-      {notice ? (
-        <p key={notice.key} className="admin-notice" role="status">
-          <ArtIcon name="check" size={22} />
-          {notice.text}
-        </p>
-      ) : null}
+      <div className="admin-foot" ref={setFoot}>
+        {notice ? (
+          <p key={notice.key} className="admin-notice" role="status">
+            <ArtIcon name="check" size={22} />
+            {notice.text}
+          </p>
+        ) : null}
+      </div>
     </div>
   )
 }
 
-function Head(props: { title: string; hint?: string; action?: ReactNode }) {
+function Head(props: { title: string; action?: ReactNode }) {
   return (
     <div className="admin-head">
       <h3>{props.title}</h3>
-      {props.hint ? <p>{props.hint}</p> : null}
       {props.action}
     </div>
   )
 }
+
+const gradeName = (grade: Grade, upgrade: number) => (upgrade ? `${grade}+${upgrade}` : grade)
 
 const ground = (map: string) => {
   const url = sprites.backgrounds[map]
@@ -192,110 +221,84 @@ const soonLabel = (seconds: number) =>
     ? fill(words.seconds, { count: seconds })
     : fill(words.minutes, { count: seconds / 60 })
 
-// Each map with its bosses drawn; the team's own map calls its boss now or soon.
-function FarmTab({ state, send }: TabProps) {
+// Every shortcut that makes time pass: the boss of the farmed map, time away, the day's offline
+// quota and the egg in the incubator.
+function ClockTab({ state, now, send }: TabProps) {
   const [minutes, setMinutes] = useState(60)
   const [seconds, setSeconds] = useState(30)
   const { usedMs, quotaMs } = state.offline
   const farmed = world.maps.find(({ id }) => id === state.farm.map)
   const farmedName = texts.maps[state.farm.map] ?? state.farm.map
+  const incubator = state.incubator
   return (
     <>
-      <Head title={words.bossesTitle} hint={words.bossesHint} />
-      <ul className="admin-maps">
-        {world.maps.map((map) => {
-          const name = texts.maps[map.id] ?? map.id
-          const here = map.id === state.farm.map
-          const hasBoss = Boolean(map.boss?.length)
-          const beaten = state.bosses[map.id]
-          return (
-            <li key={map.id} className="admin-map" data-here={here} style={ground(map.id)}>
-              {here ? <span className="admin-map-here">{words.here}</span> : null}
-              <span className="admin-map-bosses" aria-hidden="true">
-                {map.boss?.map((boss, index) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a boss pair may repeat a species
-                  <Portrait key={index} species={boss.species} height={84} animate />
-                ))}
-              </span>
-              <div className="admin-map-info">
-                <h4>{name}</h4>
-                {hasBoss ? null : <p className="admin-map-state">{words.noBoss}</p>}
-                {here && hasBoss ? (
-                  <button
-                    className="button button-primary"
-                    type="button"
-                    aria-label={fill(words.bossNow, { map: name })}
-                    onClick={() =>
-                      void send({ kind: 'bossNow' }, fill(words.bossCalled, { map: name }), 'close')
-                    }
-                  >
-                    {words.callBoss}
-                  </button>
-                ) : null}
-                {hasBoss && beaten === undefined ? (
-                  <button
-                    className="button button-small button-quiet"
-                    type="button"
-                    aria-label={fill(words.markDefeatedOn, { map: name })}
-                    onClick={() =>
-                      void send(
-                        { kind: 'defeatBoss', map: map.id },
-                        fill(words.markedDefeated, { map: name }),
-                      )
-                    }
-                  >
-                    {words.markDefeated}
-                  </button>
-                ) : null}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-      {farmed?.boss?.length ? (
-        <section className="admin-box admin-soon">
-          <h4>
-            <ArtIcon name="boss" size={28} />
-            {words.soonTitle}
-          </h4>
-          <p>{fill(words.soonHint, { map: farmedName })}</p>
-          <div className="admin-inline">
-            <fieldset className="admin-chips" aria-label={words.soonFor}>
-              {SOON.map((each) => (
-                <button
-                  key={each}
-                  type="button"
-                  className="chip"
-                  aria-pressed={seconds === each}
-                  onClick={() => setSeconds(each)}
-                >
-                  {soonLabel(each)}
-                </button>
-              ))}
-            </fieldset>
-            <button
-              className="button"
-              type="button"
-              onClick={() =>
-                void send(
-                  { kind: 'bossSoon', seconds },
-                  fill(words.soonDone, { map: farmedName, time: soonLabel(seconds) }),
-                  'close',
-                )
-              }
-            >
-              {fill(words.soonGo, { time: soonLabel(seconds) })}
-            </button>
+      <section className="admin-map admin-boss" style={ground(state.farm.map)}>
+        <span className="admin-map-bosses" aria-hidden="true">
+          {farmed?.boss?.map((boss, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a boss pair may repeat a species
+            <Portrait key={index} species={boss.species} height={84} animate />
+          ))}
+        </span>
+        <div className="admin-map-info">
+          <div className="admin-boss-head">
+            <h4>{fill(words.bossTitle, { map: farmedName })}</h4>
+            {farmed?.boss?.length ? (
+              <button
+                className="button button-primary"
+                type="button"
+                aria-label={fill(words.bossNow, { map: farmedName })}
+                onClick={() =>
+                  void send(
+                    { kind: 'bossNow' },
+                    fill(words.bossCalled, { map: farmedName }),
+                    'close',
+                  )
+                }
+              >
+                {words.callBoss}
+              </button>
+            ) : null}
           </div>
-        </section>
-      ) : null}
+          {farmed?.boss?.length ? (
+            <div className="admin-inline">
+              <fieldset className="admin-chips" aria-label={words.soonFor}>
+                {SOON.map((each) => (
+                  <button
+                    key={each}
+                    type="button"
+                    className="chip"
+                    aria-pressed={seconds === each}
+                    onClick={() => setSeconds(each)}
+                  >
+                    {soonLabel(each)}
+                  </button>
+                ))}
+              </fieldset>
+              <button
+                className="button button-small"
+                type="button"
+                onClick={() =>
+                  void send(
+                    { kind: 'bossSoon', seconds },
+                    fill(words.soonDone, { map: farmedName, time: soonLabel(seconds) }),
+                    'close',
+                  )
+                }
+              >
+                {fill(words.soonGo, { time: soonLabel(seconds) })}
+              </button>
+            </div>
+          ) : (
+            <p className="admin-map-state">{words.noBoss}</p>
+          )}
+        </div>
+      </section>
       <div className="admin-pair">
         <section className="admin-box">
           <h4>
             <ArtIcon name="log" size={28} />
             {words.absenceTitle}
           </h4>
-          <p>{words.absenceHint}</p>
           <fieldset className="admin-chips" aria-label={words.absenceFor}>
             {ABSENCES.map((each) => (
               <button
@@ -310,7 +313,7 @@ function FarmTab({ state, send }: TabProps) {
             ))}
           </fieldset>
           <button
-            className="button"
+            className="button button-small"
             type="button"
             onClick={() =>
               void send(
@@ -343,12 +346,53 @@ function FarmTab({ state, send }: TabProps) {
           </button>
         </section>
       </div>
+      <section className="admin-box">
+        <h4>
+          <ArtIcon name="eggs" size={28} />
+          {words.incubatorTitle}
+        </h4>
+        {incubator ? (
+          <div className="admin-incubator">
+            <span className="admin-incubator-egg">
+              <LineArt kind="eggs" line={incubator.line} size={68} />
+            </span>
+            <div>
+              <p>
+                {fill(words.eggOf, {
+                  line: nameOf(incubator.line),
+                  grade: gradeName(incubator.grade, incubator.upgrade),
+                })}
+              </p>
+              <p className="admin-big numeric">
+                {incubator.readyAt > now
+                  ? fill(words.timeLeft, { time: formatDuration(incubator.readyAt - now) })
+                  : words.readyNow}
+              </p>
+              <button
+                className="button button-small"
+                type="button"
+                disabled={incubator.readyAt <= now}
+                onClick={() =>
+                  void send(
+                    { kind: 'hatchNow' },
+                    fill(words.hatched, { line: nameOf(incubator.line) }),
+                    'close',
+                  )
+                }
+              >
+                {words.hatchNow}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p>{words.incubatorEmpty}</p>
+        )}
+      </section>
     </>
   )
 }
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const gradeName = (grade: Grade, upgrade: number) => (upgrade ? `${grade}+${upgrade}` : grade)
 const affinityOf = (species: string) => world.species[species]?.affinity ?? 'free'
 
 // The collection as a grid; the picked Digimon opens beside it to change its level and size.
@@ -370,10 +414,7 @@ function DigimonTab({ state, send }: TabProps) {
   const current = state.digimon.find(({ id }) => id === picked) ?? state.digimon[0]
   return (
     <>
-      <Head
-        title={words.digimonTitle}
-        hint={fill(words.digimonHint, { count: formatNumber(state.digimon.length) })}
-      />
+      <Head title={words.digimonTitle} />
       <div className="admin-split" ref={split}>
         <ul className="admin-mons">
           <li>
@@ -411,7 +452,12 @@ function DigimonTab({ state, send }: TabProps) {
           ))}
         </ul>
         {current ? (
-          <EditDigimon key={current.id} digimon={current} send={send} />
+          <EditDigimon
+            key={current.id}
+            digimon={current}
+            onTeam={state.farm.team.includes(current.id)}
+            send={send}
+          />
         ) : (
           <p className="admin-empty">{words.noDigimon}</p>
         )}
@@ -420,13 +466,16 @@ function DigimonTab({ state, send }: TabProps) {
   )
 }
 
-function EditDigimon({ digimon, send }: { digimon: DigimonView; send: Send }) {
+function EditDigimon(props: { digimon: DigimonView; onTeam: boolean; send: Send }) {
+  const { digimon, send } = props
   const [level, setLevel] = useState(digimon.level)
   const [size, setSize] = useState(digimon.size)
+  const [grade, setGrade] = useState<Grade>(digimon.origin?.grade ?? 'C')
+  const [upgrade, setUpgrade] = useState(digimon.origin?.upgrade ?? 0)
   const name = nameOf(digimon.species)
   const affinity = affinityOf(digimon.species)
-  const range = digimon.origin ? sizeRange(digimon.origin) : null
-  const same = level === digimon.level && size === digimon.size
+  const regraded = grade !== digimon.origin?.grade || upgrade !== (digimon.origin?.upgrade ?? 0)
+  const same = level === digimon.level && size === digimon.size && !regraded
   return (
     <section className="admin-editor" aria-label={name}>
       <div className="admin-editor-head">
@@ -435,25 +484,50 @@ function EditDigimon({ digimon, send }: { digimon: DigimonView; send: Send }) {
         </span>
         <div>
           <h4>{name}</h4>
-          <p>
-            {texts.ui.collection.affinity[affinity]}
-            {digimon.origin
-              ? ` · ${words.grade} ${gradeName(digimon.origin.grade, digimon.origin.upgrade)}`
-              : ''}
-          </p>
+          <p>{texts.ui.collection.affinity[affinity]}</p>
         </div>
+        <RemoveButton
+          label={fill(words.removeDigimon, { species: name })}
+          confirm={words.removeConfirm}
+          cancel={words.cancel}
+          disabled={props.onTeam}
+          onRemove={() =>
+            void send(
+              { kind: 'removeDigimon', digimon: digimon.id },
+              fill(words.removedDigimon, { species: name }),
+            )
+          }
+        />
       </div>
+      <GradePicker grade={grade} onGrade={setGrade} />
+      <Stepper
+        label={words.upgrade}
+        value={upgrade}
+        max={MAX_UPGRADE}
+        onChange={setUpgrade}
+        shown
+      />
       <LevelSlider value={level} onChange={setLevel} />
-      <SizeSlider value={size} onChange={setSize} range={range} />
-      <p className="admin-pending">{words.savesOnly}</p>
+      <SizeSlider value={size} onChange={setSize} range={sizeRange({ grade, upgrade })} />
       <button
         className="button button-primary"
         type="button"
         disabled={same}
         onClick={() =>
           void send(
-            { kind: 'editDigimon', digimon: digimon.id, level, size },
-            fill(words.savedDigimon, { species: name, level, size: formatSize(size) }),
+            {
+              kind: 'editDigimon',
+              digimon: digimon.id,
+              level,
+              size,
+              ...(regraded ? { origin: { grade, upgrade } } : {}),
+            },
+            fill(words.savedDigimon, {
+              species: name,
+              grade: gradeName(grade, upgrade),
+              level,
+              size: formatSize(size),
+            }),
           )
         }
       >
@@ -465,7 +539,8 @@ function EditDigimon({ digimon, send }: { digimon: DigimonView; send: Send }) {
 
 const middle = ({ min, max }: { min: number; max: number }) => Math.round((min + max) / 2)
 
-// Picks a species from portraits, then its grade, upgrade, level and size.
+// The species as portraits; the picked one opens beside them, as a Digimon of the collection does,
+// to set its grade, upgrade, level and size.
 function AddDigimon({ send, onBack }: { send: Send; onBack: () => void }) {
   const [query, setQuery] = useState('')
   const [species, setSpecies] = useState(SPECIES[0] ?? '')
@@ -473,7 +548,17 @@ function AddDigimon({ send, onBack }: { send: Send; onBack: () => void }) {
   const [upgrade, setUpgrade] = useState(0)
   const [level, setLevel] = useState(1)
   const [size, setSize] = useState(middle(sizeRange({ grade: 'C', upgrade: 0 })))
+  const split = useRef<HTMLDivElement>(null)
   const range = sizeRange({ grade, upgrade })
+  const choose = (id: string) => {
+    setSpecies(id)
+    requestAnimationFrame(() =>
+      split.current?.lastElementChild?.scrollIntoView({
+        block: 'nearest',
+        behavior: still() ? 'auto' : 'smooth',
+      }),
+    )
+  }
   const pick = (next: { grade?: Grade; upgrade?: number }) => {
     const nextGrade = next.grade ?? grade
     const nextUpgrade = next.upgrade ?? upgrade
@@ -484,16 +569,12 @@ function AddDigimon({ send, onBack }: { send: Send; onBack: () => void }) {
   const wanted = query.trim().toLowerCase()
   const found = SPECIES.filter((id) => nameOf(id).toLowerCase().includes(wanted))
   const name = nameOf(species)
+  const affinity = affinityOf(species)
   return (
     <>
       <Head
         title={words.addTitle}
-        action={
-          <button className="button button-small button-quiet" type="button" onClick={onBack}>
-            <Icon name="arrow-left" size={18} />
-            {words.back}
-          </button>
-        }
+        action={<BackButton art="admin" label={words.back} onClick={onBack} />}
       />
       <input
         className="admin-search"
@@ -503,60 +584,64 @@ function AddDigimon({ send, onBack }: { send: Send; onBack: () => void }) {
         aria-label={words.search}
         onChange={(event) => setQuery(event.target.value)}
       />
-      {found.length ? (
-        <ul className="admin-species">
-          {found.map((id) => (
-            <li key={id}>
-              <button
-                className="admin-species-pick"
-                type="button"
-                data-affinity={affinityOf(id)}
-                aria-pressed={id === species}
-                onClick={() => setSpecies(id)}
-              >
-                <span className="admin-mon-art">
-                  <Portrait species={id} height={52} />
-                </span>
-                <b>{nameOf(id)}</b>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="admin-empty">{words.noMatch}</p>
-      )}
-      <div className="admin-pair">
-        <section className="admin-box">
-          <h4>{words.gradeTitle}</h4>
-          <GradePicker grade={grade} onGrade={(next) => pick({ grade: next })} />
-          <div className="admin-inline">
-            <Stepper
-              label={words.upgrade}
-              value={upgrade}
-              max={MAX_UPGRADE}
-              onChange={(next) => pick({ upgrade: next })}
-            />
-            <span className="admin-note">{words.upgradeHint}</span>
+      <div className="admin-split" ref={split}>
+        {found.length ? (
+          <ul className="admin-species">
+            {found.map((id) => (
+              <li key={id}>
+                <button
+                  className="admin-species-pick"
+                  type="button"
+                  data-affinity={affinityOf(id)}
+                  aria-pressed={id === species}
+                  onClick={() => choose(id)}
+                >
+                  <span className="admin-mon-art">
+                    <Portrait species={id} height={52} />
+                  </span>
+                  <b>{nameOf(id)}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="admin-empty">{words.noMatch}</p>
+        )}
+        <section className="admin-editor" aria-label={name}>
+          <div className="admin-editor-head">
+            <span className="admin-editor-art" data-affinity={affinity}>
+              <Portrait species={species} height={80} animate />
+            </span>
+            <div>
+              <h4>{name}</h4>
+              <p>{texts.ui.collection.affinity[affinity]}</p>
+            </div>
           </div>
-        </section>
-        <section className="admin-box">
+          <GradePicker grade={grade} onGrade={(next) => pick({ grade: next })} />
+          <Stepper
+            label={words.upgrade}
+            value={upgrade}
+            max={MAX_UPGRADE}
+            onChange={(next) => pick({ upgrade: next })}
+            shown
+          />
           <LevelSlider value={level} onChange={setLevel} />
           <SizeSlider value={size} onChange={setSize} range={range} />
+          <button
+            className="button button-primary"
+            type="button"
+            disabled={!species}
+            onClick={() =>
+              void send(
+                { kind: 'addDigimon', species, level, size, grade, upgrade },
+                fill(words.added, { species: name }),
+              )
+            }
+          >
+            {fill(words.addGo, { species: name })}
+          </button>
         </section>
       </div>
-      <button
-        className="button button-primary admin-go"
-        type="button"
-        disabled={!species}
-        onClick={() =>
-          void send(
-            { kind: 'addDigimon', species, level, size, grade, upgrade },
-            fill(words.added, { species: name }),
-          )
-        }
-      >
-        {fill(words.addGo, { species: name, grade: gradeName(grade, upgrade) })}
-      </button>
     </>
   )
 }
@@ -667,12 +752,14 @@ function GradePicker(props: { grade: Grade; onGrade: (grade: Grade) => void }) {
   )
 }
 
+// `shown` writes the label beside the buttons, for a stepper that stands alone.
 function Stepper(props: {
   label: string
   value: number
   min?: number
   max?: number | undefined
   step?: number
+  shown?: boolean
   onChange: (value: number) => void
 }) {
   const min = props.min ?? 0
@@ -681,6 +768,7 @@ function Stepper(props: {
   const clamp = (value: number) => Math.min(max, Math.max(min, Math.round(value)))
   return (
     <span className="admin-stepper">
+      {props.shown ? <span className="admin-stepper-label">{props.label}</span> : null}
       <button
         type="button"
         aria-label={`${words.less}: ${props.label}`}
@@ -711,13 +799,12 @@ function Stepper(props: {
   )
 }
 
-// The incubator and the stored eggs, then the lines as their painted eggs to spawn more.
-function EggsTab({ state, now, send }: TabProps) {
+// The stored eggs, then the lines as their painted eggs to spawn more.
+function EggsTab({ state, send }: TabProps) {
   const [line, setLine] = useState(LINES[0] ?? '')
   const [grade, setGrade] = useState<Grade>('C')
   const [upgrade, setUpgrade] = useState(0)
   const [count, setCount] = useState(5)
-  const incubator = state.incubator
   const stored = new Map<string, number>()
   for (const egg of state.eggs) stored.set(egg.line, (stored.get(egg.line) ?? 0) + 1)
   const summary = [...stored].map(([each, many]) => `${nameOf(each)} ×${many}`).join(' · ')
@@ -726,63 +813,21 @@ function EggsTab({ state, now, send }: TabProps) {
   const done = count === 1 ? words.spawnedOne : words.spawned
   return (
     <>
-      <div className="admin-pair">
-        <section className="admin-box">
-          <h4>
-            <ArtIcon name="eggs" size={28} />
-            {words.incubatorTitle}
-          </h4>
-          {incubator ? (
-            <div className="admin-incubator">
-              <span className="admin-incubator-egg">
-                <LineArt kind="eggs" line={incubator.line} size={68} />
-              </span>
-              <div>
-                <p>
-                  {fill(words.eggOf, {
-                    line: nameOf(incubator.line),
-                    grade: gradeName(incubator.grade, incubator.upgrade),
-                  })}
-                </p>
-                <p className="admin-big numeric">
-                  {incubator.readyAt > now
-                    ? fill(words.timeLeft, { time: formatDuration(incubator.readyAt - now) })
-                    : words.readyNow}
-                </p>
-                <button
-                  className="button button-small"
-                  type="button"
-                  disabled={incubator.readyAt <= now}
-                  onClick={() =>
-                    void send(
-                      { kind: 'hatchNow' },
-                      fill(words.hatched, { line: nameOf(incubator.line) }),
-                      'close',
-                    )
-                  }
-                >
-                  {words.hatchNow}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <p>{words.incubatorEmpty}</p>
-          )}
-        </section>
-        <section className="admin-box">
-          <h4>
-            <ArtIcon name="egg" size={28} />
-            {words.storedTitle}
-          </h4>
-          <p className="admin-big numeric">
-            {state.eggs.length
-              ? fill(words.stored, { count: formatNumber(state.eggs.length) })
-              : words.storedNone}
-          </p>
-          {summary ? <p>{summary}</p> : null}
-        </section>
-      </div>
-      <Head title={words.spawnTitle} hint={words.spawnHint} />
+      <section className="admin-box">
+        <h4>
+          <ArtIcon name="egg" size={28} />
+          {words.storedTitle}
+        </h4>
+        <p className="admin-big numeric">
+          {state.eggs.length === 0
+            ? words.storedNone
+            : state.eggs.length === 1
+              ? words.storedOne
+              : fill(words.stored, { count: formatNumber(state.eggs.length) })}
+        </p>
+        {summary ? <p>{summary}</p> : null}
+      </section>
+      <Head title={words.spawnTitle} />
       <ul className="admin-lines">
         {LINES.map((each) => (
           <li key={each}>
@@ -798,49 +843,41 @@ function EggsTab({ state, now, send }: TabProps) {
           </li>
         ))}
       </ul>
-      <div className="admin-pair">
-        <section className="admin-box">
-          <h4>{words.gradeTitle}</h4>
-          <GradePicker grade={grade} onGrade={setGrade} />
-          <div className="admin-inline">
-            <Stepper
-              label={words.upgrade}
-              value={upgrade}
-              max={MAX_UPGRADE}
-              onChange={setUpgrade}
-            />
-            <span className="admin-note">{words.upgradeHint}</span>
-          </div>
-        </section>
-        <section className="admin-box">
-          <h4>{words.count}</h4>
-          <fieldset className="admin-chips" aria-label={words.count}>
-            {EGG_COUNTS.map((each) => (
-              <button
-                key={each}
-                type="button"
-                className="chip"
-                aria-pressed={count === each}
-                onClick={() => setCount(each)}
-              >
-                {each}
-              </button>
-            ))}
-          </fieldset>
-        </section>
-      </div>
-      <button
-        className="button button-primary admin-go"
-        type="button"
-        onClick={() =>
-          void send(
-            { kind: 'addEggs', line, grade, upgrade, count },
-            fill(done, { count, line: lineName }),
-          )
-        }
-      >
-        {fill(go, { count, line: lineName, grade: gradeName(grade, upgrade) })}
-      </button>
+      <section className="admin-box admin-strip">
+        <GradePicker grade={grade} onGrade={setGrade} />
+        <Stepper
+          label={words.upgrade}
+          value={upgrade}
+          max={MAX_UPGRADE}
+          onChange={setUpgrade}
+          shown
+        />
+        <fieldset className="admin-chips" aria-label={words.count}>
+          {EGG_COUNTS.map((each) => (
+            <button
+              key={each}
+              type="button"
+              className="chip"
+              aria-pressed={count === each}
+              onClick={() => setCount(each)}
+            >
+              {each}
+            </button>
+          ))}
+        </fieldset>
+        <button
+          className="button button-primary admin-strip-go"
+          type="button"
+          onClick={() =>
+            void send(
+              { kind: 'addEggs', line, grade, upgrade, count },
+              fill(done, { count, line: lineName }),
+            )
+          }
+        >
+          {fill(go, { count, line: lineName, grade: gradeName(grade, upgrade) })}
+        </button>
+      </section>
     </>
   )
 }
@@ -855,7 +892,7 @@ interface Field {
   command: (value: number) => AdminCommand
 }
 
-function useDrafts(fields: Field[], send: Send, say: (text: string) => void) {
+function useDrafts(fields: Field[], { send, say, foot }: Pick<TabProps, 'send' | 'say' | 'foot'>) {
   const [drafts, setDrafts] = useState<Record<string, number>>({})
   const [saving, setSaving] = useState(false)
   const draftOf = (field: Field) => drafts[field.key] ?? field.current
@@ -883,29 +920,33 @@ function useDrafts(fields: Field[], send: Send, say: (text: string) => void) {
     setDrafts({})
     say(fill(words.saved, { list }))
   }
-  const bar = changed.length ? (
-    <div className="admin-savebar">
-      <span>
-        {fill(changed.length === 1 ? words.changesOne : words.changes, {
-          count: changed.length,
-          list,
-        })}
-      </span>
-      <span className="admin-savebar-actions">
-        <button className="button button-small button-quiet" type="button" onClick={undo}>
-          {words.undo}
-        </button>
-        <button
-          className="button button-small button-primary"
-          type="button"
-          disabled={saving}
-          onClick={() => void save()}
-        >
-          {words.save}
-        </button>
-      </span>
-    </div>
-  ) : null
+  const bar =
+    changed.length && foot
+      ? createPortal(
+          <div className="admin-savebar">
+            <span>
+              {fill(changed.length === 1 ? words.changesOne : words.changes, {
+                count: changed.length,
+                list,
+              })}
+            </span>
+            <span className="admin-savebar-actions">
+              <button className="button button-small button-quiet" type="button" onClick={undo}>
+                {words.undo}
+              </button>
+              <button
+                className="button button-small button-primary"
+                type="button"
+                disabled={saving}
+                onClick={() => void save()}
+              >
+                {words.save}
+              </button>
+            </span>
+          </div>,
+          foot,
+        )
+      : null
   return { draftOf, set, changed, bar }
 }
 
@@ -968,11 +1009,20 @@ function dnaFields(state: GameState): Field[] {
   }))
 }
 
-// The inventory and each line's DNA as tiles with their counts; changes wait for Save.
-function ItemsTab({ state, send, say }: TabProps) {
+// Bits, the inventory and each line's DNA with their counts; changes wait for Save.
+function ResourcesTab(props: TabProps) {
+  const { state } = props
+  const bits: Field = {
+    key: 'bits',
+    name: words.bits,
+    art: <ArtIcon name="bits" size={36} />,
+    current: state.account.bits,
+    command: (value) => ({ kind: 'bits', bits: value }),
+  }
   const items = itemFields(state)
   const dna = dnaFields(state)
-  const drafts = useDrafts([...items, ...dna], send, say)
+  const drafts = useDrafts([bits, ...items, ...dna], props)
+  const bitsNow = drafts.draftOf(bits)
   const tile = (field: Field) => (
     <FieldTile
       key={field.key}
@@ -984,25 +1034,40 @@ function ItemsTab({ state, send, say }: TabProps) {
   )
   return (
     <>
-      <Head title={words.inventoryTitle} hint={words.inventoryHint} />
+      <section className="admin-box" data-changed={bitsNow !== bits.current}>
+        <h4>{words.bits}</h4>
+        <p className="admin-amount numeric">
+          <ArtIcon name="bits" size={32} />
+          {formatNumber(bitsNow)}
+        </p>
+        <div className="admin-chips">
+          {BITS_STEPS.map((step) => (
+            <button
+              key={step}
+              type="button"
+              className="chip"
+              onClick={() => drafts.set(bits.key, bitsNow + step)}
+            >
+              {fill(words.bitsAdd, { amount: formatNumber(step) })}
+            </button>
+          ))}
+          <button type="button" className="chip" onClick={() => drafts.set(bits.key, 0)}>
+            {words.zero}
+          </button>
+        </div>
+      </section>
+      <Head title={words.inventoryTitle} />
       <ul className="admin-fields">{items.map(tile)}</ul>
-      <Head title={words.dnaTitle} hint={words.dnaHint} />
+      <Head title={words.dnaTitle} />
       <ul className="admin-fields">{dna.map(tile)}</ul>
       {drafts.bar}
     </>
   )
 }
 
-// Bits, the account level and each Tamer's level as drafts, and a fresh test account.
+// The account's level, each Tamer's level, the bosses it has beaten and a fresh test account.
 function AccountTab(props: TabProps & { api: Api; run: Run }) {
-  const { state, send, say } = props
-  const bits: Field = {
-    key: 'bits',
-    name: words.bits,
-    art: <ArtIcon name="bits" size={36} />,
-    current: state.account.bits,
-    command: (value) => ({ kind: 'bits', bits: value }),
-  }
+  const { state, send } = props
   const level: Field = {
     key: 'level',
     name: words.accountLevel,
@@ -1019,59 +1084,37 @@ function AccountTab(props: TabProps & { api: Api; run: Run }) {
     max: MAX_LEVEL,
     command: (value) => ({ kind: 'tamerLevel', tamer: tamer.id, level: value }),
   }))
-  const drafts = useDrafts([bits, level, ...tamers], send, say)
-  const bitsNow = drafts.draftOf(bits)
+  const drafts = useDrafts([level, ...tamers], props)
   const levelNow = drafts.draftOf(level)
   return (
     <>
-      <div className="admin-pair">
-        <section className="admin-box" data-changed={bitsNow !== bits.current}>
-          <h4>{words.bits}</h4>
-          <p className="admin-amount numeric">
-            <ArtIcon name="bits" size={32} />
-            {formatNumber(bitsNow)}
-          </p>
-          <div className="admin-chips">
-            {BITS_STEPS.map((step) => (
-              <button
-                key={step}
-                type="button"
-                className="chip"
-                onClick={() => drafts.set(bits.key, bitsNow + step)}
-              >
-                {fill(words.bitsAdd, { amount: formatNumber(step) })}
-              </button>
-            ))}
-            <button type="button" className="chip" onClick={() => drafts.set(bits.key, 0)}>
-              {words.zero}
+      <section className="admin-box admin-strip" data-changed={levelNow !== level.current}>
+        <h4>
+          <ArtIcon name="medal-gold" size={28} />
+          {words.accountLevel}
+        </h4>
+        <Stepper
+          label={words.accountLevel}
+          value={levelNow}
+          min={1}
+          max={MAX_LEVEL}
+          onChange={(value) => drafts.set(level.key, value)}
+        />
+        <div className="admin-chips">
+          {LEVEL_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              className="chip"
+              aria-pressed={levelNow === preset}
+              onClick={() => drafts.set(level.key, preset)}
+            >
+              {preset}
             </button>
-          </div>
-        </section>
-        <section className="admin-box" data-changed={levelNow !== level.current}>
-          <h4>{words.accountLevel}</h4>
-          <Stepper
-            label={words.accountLevel}
-            value={levelNow}
-            min={1}
-            max={MAX_LEVEL}
-            onChange={(value) => drafts.set(level.key, value)}
-          />
-          <div className="admin-chips">
-            {LEVEL_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                className="chip"
-                aria-pressed={levelNow === preset}
-                onClick={() => drafts.set(level.key, preset)}
-              >
-                {preset}
-              </button>
-            ))}
-          </div>
-        </section>
-      </div>
-      <Head title={words.tamersTitle} hint={words.tamersHint} />
+          ))}
+        </div>
+      </section>
+      <Head title={words.tamersTitle} />
       <ul className="admin-tamers">
         {tamers.map((tamer) => (
           <li
@@ -1095,8 +1138,45 @@ function AccountTab(props: TabProps & { api: Api; run: Run }) {
           </li>
         ))}
       </ul>
-      {drafts.bar}
+      <Head title={words.bossesTitle} />
+      <ul className="admin-maps">
+        {world.maps
+          .filter((map) => map.boss?.length)
+          .map((map) => {
+            const name = texts.maps[map.id] ?? map.id
+            const beaten = state.bosses[map.id] !== undefined
+            return (
+              <li key={map.id} className="admin-map" data-beaten={beaten} style={ground(map.id)}>
+                <span className="admin-map-bosses" aria-hidden="true">
+                  {map.boss?.map((boss, index) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a boss pair may repeat a species
+                    <Portrait key={index} species={boss.species} height={84} />
+                  ))}
+                </span>
+                <div className="admin-map-info">
+                  <h4>{name}</h4>
+                  <button
+                    className="button button-small button-quiet"
+                    type="button"
+                    aria-label={fill(beaten ? words.resetBossOn : words.markDefeatedOn, {
+                      map: name,
+                    })}
+                    onClick={() =>
+                      void send(
+                        { kind: beaten ? 'resetBoss' : 'defeatBoss', map: map.id },
+                        fill(beaten ? words.bossReset : words.markedDefeated, { map: name }),
+                      )
+                    }
+                  >
+                    {beaten ? words.resetBoss : words.markDefeated}
+                  </button>
+                </div>
+              </li>
+            )
+          })}
+      </ul>
       <TestAccount api={props.api} run={props.run} />
+      {drafts.bar}
     </>
   )
 }
@@ -1113,12 +1193,11 @@ function TestAccount(props: { api: Api; run: Run }) {
     if (created) window.location.reload()
   }
   return (
-    <section className="admin-box admin-test">
+    <section className="admin-box admin-strip">
       <h4>
         <ArtIcon name="add" size={28} />
         {words.testAccount}
       </h4>
-      <p>{words.testAccountHint}</p>
       <fieldset className="admin-chips" aria-label={words.group}>
         {world.starterGroups.map((each) => (
           <button
@@ -1148,7 +1227,11 @@ function TestAccount(props: { api: Api; run: Run }) {
           </button>
         ))}
       </fieldset>
-      <button className="button" type="button" onClick={() => void create()}>
+      <button
+        className="button button-small admin-strip-go"
+        type="button"
+        onClick={() => void create()}
+      >
         {words.create}
       </button>
     </section>

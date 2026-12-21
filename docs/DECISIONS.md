@@ -1,5 +1,320 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — Momentos: nascer na cápsula, nível na carta e no campo
+
+**Pedido do responsável:** num segundo estudo com protótipos, ele escolheu "B · Na cápsula" para o
+nascimento (pedindo o Digimon mais no meio do painel, que no protótipo estava baixo), "B · Carta e
+campo" para o nível do Digimon, e aprovou a animação do nível da conta.
+**De onde vem cada um:** o estado só diz a espécie do ovo que chocou (`sinceLastVisit.hatched`), e
+não diz nada sobre nível. `apps/web/src/game/moments.ts` acha o recém-nascido (o último daquela
+espécie, porque a lista vem na ordem de criação) e compara dois estados para saber quem subiu de
+nível. O `Game` guarda o estado anterior num ref e decide em `apply`.
+**Meu, sem protótipo:** tocar no palco abre a Coleção no recém-nascido (no protótipo o toque só
+fechava); quem entra com um ovo chocado enquanto esteve fora vê o palco já aberto; um ovo novo na
+incubadora tira o palco; na entrada do jogo nenhum nível é animado, porque não há estado anterior.
+**Limites conhecidos:**
+
+- O palco não sobrevive a recarregar a página: o servidor avisa do nascimento uma vez só. Uma
+  requisição autenticada que não devolve o estado (as do admin) e chega primeiro depois da hora do
+  ovo engole o aviso.
+- Voltar de muito tempo fora com a aba aberta anima uma subida só, até o nível final.
+
+**Armadilhas:**
+
+- Irmãos com a mesma `key` numérica (o selo e a linha de luz da carta) fazem o React avisar e
+  duplicar: cada peça leva um prefixo na chave.
+- A chave de cada momento vem de um contador que não volta a 1: `useTurned` compara com a última
+  chave que viu, e uma chave repetida pularia a espera.
+- O palco tem cantos cortados em `clip-path`, então abre interpolando entre dois polígonos de seis
+  pontos, não com `inset()`.
+- O brilho do selo não pode ser filho de quem anima `clip-path`: a sombra fora da caixa seria
+  cortada. O selo vira com `scale` e o brilho é o `::after` dele.
+- Para conferir: `moments.cjs` (em `apps/web/.impeccable/mocks/moments/game-check/`) entra como
+  `bossmock`, adultera as respostas de `/api/me` e fotografa em tempo real; o campo é canvas e não
+  dá para pausar pelo `document.getAnimations()`.
+
+### 2026-12-21 — Movimento: a Holo projeta, não desliza
+
+**Pedido do responsável:** a transição da janela do menu não agradava; a de abrir a ficha na
+Coleção, sim. Ele escolheu, num estudo com protótipos (Claude Design), a opção "C · Projeção" para a
+janela (PC e celular), para o que troca dentro dela, e "C · Ligar a mesa" para a chegada ao jogo.
+**Regra:** nada entra escalando, deslizando ou esmaecendo em bloco. O conteúdo é descoberto por um
+recorte que parte de onde o clique aconteceu, atrás de luz ciano, e o que troca é projetado por cima
+do que sai. Trocar de menu não fecha a janela: fechar e reabrir piscava o campo entre as duas.
+**Onde mora:** `apps/web/src/motion.tsx` (`moves`, `expandFrom`, `Projected`) e o bloco da
+`.float` no `layout.css`; tempos e desenho no DESIGN.md, "Movimento".
+**Estendido por mim, sem protótipo:** o painel do ovo, o do DNA e o da poção trocam como a prévia da
+coleção; a caixa de troca da Equipe é projetada do lado do trilho. A ordem da chegada no celular (de
+cima para baixo, menu por último) também é minha.
+**Armadilhas:**
+
+- O Chrome não desenha `mask` sobre um elemento com `backdrop-filter`: as portas do menu ficavam
+  à vista desde o primeiro quadro da chegada. Elas abrem pelo próprio `clip-path` do corte.
+- As partes da mesa já usam `clip-path` nos cantos, por isso a chegada usa `mask` nelas.
+- `Projected` troca a camada pelo `key`: o painel que ele embrulha remonta a cada troca, então o
+  estado dele não pode guardar nada entre um item e outro. O embrulho é quem ocupa a célula da grade
+  (`.egg-bay > .peek-swap`, `.egg-lab > .peek-swap`), não mais o painel.
+- A regra de chegada fica no fim do `layout.css`: antes, o Biome acusava especificidade
+  descendente contra as regras do celular.
+- Para conferir quadro a quadro: pausar `document.getAnimations()` logo depois do clique e andar o
+  `currentTime`; os `setTimeout` que encerram um movimento (900, 600 e 400ms) precisam esperar.
+
+### 2026-12-21 — Relógio do chefe pausado no Hub
+
+**Pergunta do responsável:** o relógio do chefe da Floresta continuava no cabeçalho do Hub.
+**Regra (HUNT6, B7.1):** cada mapa guarda o seu relógio; sair do mapa pausa, trocar direto de mapa
+não zera nem transfere, mais de 10 minutos fora de combate ou mais de 60 s offline zeram todos, e a
+derrota para o chefe zera o daquele mapa. O servidor já fazia isso; faltava a tela dizer.
+**Feito, pedido do responsável:** no Hub o relógio fica à vista como pausado (apagado, marca de
+pausa, "Pausado · chefe em …") e a espiada explica de qual mapa é e quando zera. O cliente zera a
+leitura sozinho quando passam os 10 minutos (`leftAt` + `OUT_OF_COMBAT_MS`), porque o servidor só
+zera na próxima requisição.
+**Imprecisão corrigida:** o relógio só somava batalha inteira mais o descanso seguinte. Sair no meio
+da batalha perdia os segundos dela (5 s no mapa voltavam como "10 min" no Hub), e sair no descanso
+levava o descanso que ainda não tinha passado. Agora `bossClocksOnLeave` (em `packages/game`) pausa
+o relógio no instante da saída: soma o tempo da batalha em curso e devolve o resto do descanso.
+Vale para todo `clocksOnDrop` (Hub, outro mapa, Hunt, troca de equipe ou de Tamer). A derrota
+para inimigos comuns tinha o mesmo furo (a batalha perdida não entrava): agora o relógio pausa no
+fim dela e fica guardado no Hub, como na saída pela mão; só a derrota para o chefe zera (B7.1).
+Testes com o ciclo dividido (9,5 min, Hub, volta) no motor e pelas rotas do servidor.
+**Fica como está, decisão do responsável:** um relógio por mapa (HUNT6). Ele pensou num relógio só
+por conta e escolheu manter a regra aprovada.
+
+### 2026-12-21 — A lista de ovos só abre na cápsula da janela
+
+**Pedido do responsável:** a lista para escolher o ovo abria sozinha ao entrar nos Ovos.
+**Causa:** a cápsula livre da coluna da esquerda abria os Ovos com o foco `pick`, que já abria a
+lista (decisão do redesign dos ovos). A porta "Ovos" do menu nunca abria.
+**Feito:** a cápsula da coluna só abre os Ovos; o foco `pick` e o `startOpen` saíram.
+
+### 2026-12-21 — Criação de conta como a mesa do jogo
+
+**Pedido do responsável:** refazer a primeira tela da conta nova, mais visual e no Holo.
+**Feito:** o palco com o Tamer e a dupla no primeiro mapa, a linha de cada inicial projetada em
+silhueta por cima dele, as quatro duplas na mesa como ladrilhos de Digimon e, à direita, o Tamer, a
+placa com o medalhão e o apelido e o Começar. O ladrilho ganhou `SpeciesTile` (a mesma face do
+`DigimonTile` sem botão, para ficar dentro do rádio da dupla), o `AccountMedal` foi para o `ui.tsx`
+e o `HoloBackdrop` aceita o seletor do palco que mede. Saíram a frase de instrução, os passos
+numerados e o "Começam no nível 5" (o selo do ladrilho diz).
+**Armadilha:** o `.tamer-medal` encolhe para 46px em toda tela até 1080px, não só na placa do jogo;
+a criação herda isso de propósito.
+**Meu, não aprovado:** a linha projetada (só o primeiro caminho de cada inicial), o cone de luz, o
+inicial da direita espelhado, o logo com a sobra da coluna, o medalhão na placa do apelido e os
+cortes de 1279, 899 e 480px.
+
+### 2026-12-21 — A engrenagem não gira e o medalhão da placa não tem dica
+
+**Pedido do responsável:** a meia volta no hover e os 60° ao abrir, na engrenagem da placa e na do
+palco, ficaram ruins; e o medalhão da placa não deve mostrar tooltip.
+**Feito:** as duas engrenagens só acendem em ciano no hover, sem `rotate` em estado nenhum; o
+`title` do medalhão saiu (o nível e o progresso já estão na placa, e o `aria-label` continua).
+
+### 2026-12-19 — Alfa fechado: lista por `@`, dono da lista e porta só do Discord
+
+**Pedido do responsável:** preparar o login para o alfa hospedado. Lista de convidados pelo `@` do
+Discord, gerida numa aba do painel de admin; em produção, do painel só essa aba, só para ele; tirar
+da tela de entrada os links de Privacidade e Créditos e esconder a página de privacidade por ora;
+limpar, reorganizar e dar funções novas ao painel.
+**Feito:** a `allowlist` aceita `@` ou ID (migration 0026). `admit` confere a lista a cada entrada
+pelo Discord, prende ao ID o convite feito pelo `@` e atualiza o `@` de quem já tem ID. Tirar da
+lista apaga as sessões e o cadastro pendente daquele Discord; a conta fica. `OWNER_DISCORD_IDS` diz
+quem gere a lista no site e entra sempre, senão um banco novo não teria como receber o primeiro
+convite. `GET /api/admin/access` diz ao cliente o que o painel abre, no lugar do
+`import.meta.env.DEV`: quem decide é o servidor. O painel virou Relógio, Conta, Digimon, Ovos,
+Recursos e Convidados, sem frases de dica, com três comandos novos (`removeDigimon`, `resetBoss`,
+grade e aprimoramento no `editDigimon`).
+**Conferido:** com o `dist` do servidor e do site e `NODE_ENV=production`, o servidor se recusa a
+subir com o `.env` local (`DEV_LOGIN` e `ADMIN_TOOLS` ligados); sem eles, `/api/auth/dev`,
+`/api/auth/guest`, `/api/admin/commands` e `/api/admin/accounts` respondem 404 e as Opções não
+mostram Admin a quem não é dono.
+**Armadilhas:** o `drizzle-kit` não sabe o nome da chave primária que troca e deixa o `DROP
+CONSTRAINT` comentado; sem ele a migration falha (`allowlist_pkey`). O cookie de sessão vale para
+`localhost` em qualquer porta, então dois servidores locais no mesmo banco dividem a sessão. As
+rotas da lista não passam pelo acerto do farm: não leem nem mudam o jogo.
+**Achado na conferência (PC e 390):** o erro do jogo (`.game-error`) ficava atrás de qualquer janela
+aberta, então um convite recusado não dizia nada; agora ele fica por cima da janela. O aviso do
+painel e a barra de salvar eram dois `sticky` no mesmo pé e o aviso cobria o Salvar no celular: a
+barra vai por portal para um pé único (`.admin-foot`) e o aviso flutua acima dele. Um `sticky` de pé
+só gruda se a posição natural dele for o fim do conteúdo; no meio da aba ele sobe junto na rolagem.
+As gemas SS e SSS não tinham cor (`--grade` só ia até S) e ficaram douradas como o brasão.
+**Meu, não aprovado:** sair da lista fecha também a conta que já existia (a SPEC dizia que quem já
+tinha conta continuava entrando); o dono ser definido por ID em variável de ambiente; o segundo
+clique para tirar alguém; o selo "Alfa fechado" e a linha única de projeto de fã na entrada; os
+nomes e a divisão das abas; os três comandos novos, escolhidos por mim; `removeDigimon` recusa quem
+está na equipe. O componente e o CSS da página de privacidade foram apagados (voltam do git); o
+texto ficou em `texts.ui.privacy`. Também meus: a lixeira de dois cliques só com ícones
+(`RemoveButton`, na lista e na coleção do admin), o aviso do painel sumir em 4 s e o ouro das gemas
+SS e SSS.
+
+### 2026-12-19 — Conta e Créditos no padrão Holo; hover que não cresce
+
+**Pedido do responsável:** refazer a Conta e os Créditos no visual novo; nos Créditos, tirar o
+"desenvolvimento assistido por IA" e dizer só que foi feito pela equipe do projeto (Maeno e DK, com
+`@maeno` e `@whoisdk` do Discord); tirar a animação de crescer no hover da engrenagem e da foto do
+perfil e trocar por girar e brilhar.
+**Feito:** a faixa da Conta e o palco dos Créditos usam a moldura do cartão de mapa (o seletor do
+`.map-card` ganhou `.account-hero` e `.credits-stage`); a Conta cabe sem rolar no PC, com as quatro
+leituras dentro da faixa e as três portas numa fileira. Saíram as frases de dica (retrato, sessão,
+privacidade, exclusão) e a frase de abertura dos Créditos. A equipe mora em
+`texts.ui.credits.members`; a linha do balão da entrada sai dali. `DiscordMark` foi para `ui.tsx`.
+O hover que crescia (`scale` na engrenagem da placa e na do palco, no medalhão da placa e nos
+medalhões de retrato) foi trocado: a engrenagem acende e gira meia volta (`rotate` no ícone, não no
+botão, que já gira 60° aberto), o medalhão da placa acende o anel, e os medalhões de retrato
+entraram na lista do hover compartilhado das placas de escolha.
+**Armadilha:** o Python no Windows grava CRLF por padrão; ao editar arquivo com script, abrir com
+`newline=''` ou rodar o Biome depois.
+**Meu, não aprovado:** meia volta (180°) na engrenagem; o disco de luz sob o Tamer da Conta; o
+quadrado azul do Discord ao lado de cada nome; os nomes das leituras encurtados ("Ovos", "Mapas");
+Excluir sem frase de aviso (a confirmação diz tudo). O leque da mão ainda sobe 12px no hover.
+
+### 2026-12-19 — Itens: a prateleira de poções na grade dos Ovos
+
+**Pedido do responsável:** a janela de Itens no padrão das outras, mais visual, com o fundo
+quadriculado dos Ovos nas poções à venda; o painel de compra começando na linha do título
+"Poções" e alinhado à prateleira.
+**Feito:** o painel de compra entrou na moldura de `.egg-detail`/`.dna-convert` (grade, aba,
+corte) e na coluna de 262px dos Ovos, com `align-items: stretch` na `.potion-room` e o botão no pé
+(`margin-top: auto`). Poções na grade com luz no pé, como os ovos da bandeja; o selo do estoque
+saiu de dentro da arte para o canto do ladrilho, porque o `clip-path` do corte cortava o selo que
+passava da borda. A frase "+N na mochila" virou um "+N" flutuante: a frase empurrava o cartão e a
+sala crescia a cada compra. `potions.price` e `potions.inStock` saíram de `texts.ts`.
+**Meu, não aprovado:** a poção automática girando enquanto ligada; o preço por unidade só na
+prateleira; a cura em Condensed verde no ladrilho.
+
+### 2026-12-19 — Ovos: a incubadora vira cápsula, a lista de ovos alinha em colunas
+
+**Pedido do responsável:** a tela de Ovos no padrão Holo; a incubadora um objeto, não um cartão,
+com a escolha do ovo numa lista e o ovo entrando nela; um timer só; a lista de ovos em colunas, no
+seletor da coleção; nada soletrado ("Nascendo…"); a estrela da ficha; a incubadora da esquerda
+maior, com nome e tempo; sem "Incubadora 1".
+**Feito:** `IncubatorPod` e `IncubatorStatus` em `game/incubator.tsx`, a cápsula em `em` (um
+`--pod` escala tudo). `SortPick` substitui o `SortToggle` em Ovos, DNA e Mochila; a lista da
+coleção ganhou `data-columns` (linhas em `subgrid`). `useDismiss` (clique fora e Esc) saiu do
+`CollectionFilters` para `ui.tsx`. `FavoriteStar` recebe `onToggle` e serve Digimon e ovo.
+**Armadilhas:** a entrada do ovo compara a chave `line:startedAt` com a do render anterior num
+estado (`seen`), não num efeito, para o StrictMode não tocar a animação duas vezes. A bandeja tem
+`contain: size` no PC, senão a altura dela empurra o DNA para fora da janela. Uma `@container`
+não estiliza o próprio container: a largura estreita (`@container eggs`) não pode mudar as linhas
+de `.eggs`, então as linhas são `minmax(min-content, 1fr) fit-content(46%)` sempre, e o `.egg-lab`
+perdeu o `min-height: 0`, que zerava o mínimo dele. As peças da cápsula têm `z-index` até 4: sem
+`isolation: isolate` nela, pintavam por cima da lista aberta no celular. A regra do PC da lista
+(`.incubator-stage > .filter-pick-list`) vem depois da de celular no arquivo; a de celular foi
+para um `@media` logo abaixo dela.
+**Provisório, meu:** a fenda dourada como único marcador de tempo; a lista ordenada por grade; o
+modo de reciclar na tecla da lixeira; o desenho da cápsula e das animações (1,3 s de entrada); o
+corte de 700px para as duas colunas.
+
+### 2026-12-19 — Entrada da Hunt sem aviso: a cura na barra, o seletor de chips e o fim direto no relatório
+
+**Pedido do responsável:** seletor "Até quando" menos HTML padrão; sem "1 ticket por vitória";
+a falta de ticket junto do seletor; o aviso amarelo de HP trocado por algo visual na arena; sem a
+frase da volta ao Hub. Depois pediu o fim sem o Letreiro simples no campo, direto no relatório.
+**Feito:** o seletor usa `filter-chip`/`filter-count` da coleção com o `.stepper`; `Bar` ganhou
+`ahead` (o HP de entrada, listrado atrás da barra); as poções da entrada viram `hunt-pill`.
+`nextHuntBattle` diz com `ends` se a batalha encerra a Hunt (a mesma regra do `settleHunt`), a
+cena leva `huntEnds`, e o `onEnd` do Game não carimba o Letreiro nela.
+**Provisório, meu:** as batalhas do meio ainda carimbam "Vitória!" no campo; a poção apagada com
+"!" para poção que não basta; o relatório sem ticket trocar "Repetir" pela frase. Saíram os textos `cost`, `costNote`, `noXp`,
+`leaveFarm`, `backHub` e `disconnectedHint`.
+
+### 2026-12-19 — Fluxo da Hunt: arena na entrada, faixa do chefe no relatório e uma tecla de voltar
+
+**Pedido do responsável:** sem o aviso da última Hunt na lista; relatório visual, como os desfechos
+dos chefes de farm; entrada mais visual, com as formações num padrão claro; toda volta dentro de
+uma janela com a mesma tecla de "Voltar à coleção".
+**Feito:** a tecla virou `BackButton` (em `ui.tsx`, classe `back-button`) e serve Coleção, Hunts e
+admin; o ícone de seta da pixelarticons saiu. O relatório reusa as classes do desfecho do chefe
+(`boss-show`, faixa, Letreiro, chapa de ganhos) dentro da arena, com `--stage-covered: 0px`.
+**Provisório, meu:** a palavra de cada fim ("Vitória!" para meta e tickets, "Fim" para desistência
+e conexão) e as chapas encurtadas ("A conexão caiu" + a frase da última vitória embaixo); a faixa
+em aço para os fins quietos; os nomes fora da arena; o Tamer atrás da equipe; sem Cancelar na
+entrada; a repetição da meta só no `title` de Repetir.
+**Armadilha:** sem a faixa da última Hunt, um relatório de uma Hunt que acabou com o jogador fora
+não tem como ser reaberto; o que ela rendeu aparece no resumo da volta.
+**Armadilha:** o `Confirm` chamava `scrollIntoView` sem `?.`, e o jsdom não tem o método: um teste
+com confirmação só passava quando outro, antes dele no arquivo, tinha posto o stub no protótipo.
+
+### 2026-12-19 — Tamers: resgates que não se encostam e placas de escolha que não sobem
+
+**Pedido do responsável:** os botões "Resgatar" dos marcos se encostavam (e se cobriam) em janelas
+mais estreitas; sair o chip de nível dos Marcos da conta; nenhum botão sobe no hover, e a cabine do
+Tamer ganha outro hover, sem a aba ciano que corre, já muito usada na tela.
+**Causa:** o botão pequeno tinha 74px por causa do enchimento, e a coluna do marco, 64 a 70px.
+**Provisório, meu:** o botão enche a coluna (12px, enchimento de 4px, até 92px) e o vão entre
+colunas é de 6px. A trilha da conta não rola mais (pedido do responsável): abaixo de 700px de bloco
+ela quebra em duas fileiras de cinco (`@container milestones`). Para a barra seguir as fileiras,
+cada marco pinta o seu trecho e o vão virou enchimento dentro do marco: um trecho que passasse da
+borda criaria transbordo na última coluna. A segunda fileira roubava altura da ficha do Tamer, que
+tinha a linha `minmax(0, 1fr)` e cortava o "Tornar ativo" (pedido do responsável: o resto da tela
+não quebra). Agora a linha dela é `minmax(min-content, 1fr)`, então a tela rola inteira se a janela
+for baixa demais, como a dos ovos. Em duas fileiras, as medalhas da conta caem para 40px. O hover novo vale para
+cabines de Tamer, grupos e Tamers da criação, poções e ovos: aro ciano a 70%, luz ciano subindo do
+pé e o sprite anima, como o ladrilho do Digimon. Ficou de fora o leque da mão, que sobe 12px por
+desenho (DESIGN.md, "A Mesa").
+
+### 2026-12-19 — Hunts: cartões como os mapas, sem rolagem e sem contador no menu
+
+**Pedido do responsável:** a lista das Hunts com menos informação mastigada e mais visual, na linha
+da seleção de mapas; sem "faltam N níveis"; sem o contador de tickets na porta do menu; a janela não
+rola, só a escolha dos cartões, se precisar.
+**Provisório, meu:** o cartão leva a afinidade como nome e "Rookie · Nv. 20" na placa de trilha (o
+nome inteiro da Hunt fica para o leitor de tela e para a entrada); saíram dos cartões os nomes da
+dupla, a ordem das skills e o tamanho, e da lista as chances de chip, a nota do custo e "Sem XP",
+que continuam na entrada. O saque no topo é "1–5" e "33%" com os ícones, com o texto inteiro no
+`title`. O brilho da afinidade sob a dupla e as silhuetas escuras do bloqueado na caverna também
+são meus.
+
+### 2026-12-19 — Mapas: o Hub vira cartão e os cartões ganham a moldura das portas
+
+**Pedido do responsável:** a seleção de mapas com a cara da Holo + Arquivo, sem mudar muito; sair o
+"faltam N níveis" do rodapé dos mapas; o Hub, que era uma barra no topo, mais visual.
+**Provisório, meu:** o Hub é o primeiro cartão da grade (preenche a vaga ao lado da Geleira), com o
+chão da cidade, o Tamer e a equipe à esquerda e Elecmon, Jijimon e Leomon onde fica o chefe; no
+celular o Elecmon some para a equipe cheia não encostar neles. A moldura é a da porta do menu
+pintada por cima do chão (filete `glass-edge`, aba ciano que corre no hover, dourada onde a equipe
+está), e as Hunts, que usam o mesmo cartão, herdam. O cartão não sobe no hover (pedido do
+responsável): só o filete e a aba acendem. As Hunts ainda dizem quantos níveis faltam.
+**Armadilha:** `--tab-w` é registrada sem herança, então o `::before` do cartão não lê o valor do
+`li` no hover: a variável é escrita no próprio `::before`.
+**Armadilha:** o filete dourado do Hub piscava. A grade divide a altura da janela e dá cartões de
+376,5px; o fundo pinta o filete alinhado ao pixel inteiro, mas o `clip-path` corta no meio pixel e
+comia metade da linha de baixo, que mudava de intensidade a cada repintura (hover, sprites). O corte
+dos cartões passa 1px por fora das bordas retas, nas mesmas diagonais. Vale para qualquer placa
+cortada com filete pintado e altura fracionária.
+
+### 2026-12-18 — Filtros com todas as opções, botões sem seta, o X da janela e a estrela
+
+**Pedido do responsável:** os filtros da Coleção listam todas as opções do jogo, não só as dos
+Digimon que o jogador tem; nenhum botão leva seta depois do texto ("Abrir a ficha ›", Editar e
+Trocar, "Ir para cá →", "Preparar →"); o X da janela não pode encolher no hover.
+**Provisório, meu:** a opção sem Digimon fica apagada e ainda se escolhe; a grade vazia oferece
+"Limpar filtros". O "Voltar à coleção" manteve a seta da placa, parada.
+**Armadilha:** a aba das teclas corre de 12px até `100% - 24px` no hover. Numa tecla de 40px isso
+dá 16px, menos que os 20px de repouso da tecla pequena, então a aba encolhia. A posição da aba
+virou a variável `--tab-at`, e o X a abre do meio, de zero até `100% - 16px`.
+**Pedido do responsável:** tudo que se parece com algo de outra tela segue o que já existe. A
+estrela da prévia saiu diferente da ficha mesmo usando o mesmo `FavoriteStar`.
+**Armadilha:** as classes da prévia usavam o prefixo `peek-`, que os popovers do topo do campo
+(`stage-head.tsx`: `.peek-head`, `.peek-note`, `.peek-panel`) já usavam. `.peek-head span` deixava a
+estrela cinza e com 13px, e a `.peek-head` nova virava o cabeçalho dos popovers em linha. Agora é
+`collection-peek-*`. Antes de criar um prefixo de classe, procure por ele no CSS.
+**Armadilha:** mudar `packages/content` reinicia o servidor de desenvolvimento, e o app aberto cai
+em "Algo deu errado" com um 502 em `/api/me`. Basta recarregar; não é erro da tela.
+
+### 2026-12-18 — Coleção: filtros por classificação e prévia como ficha pequena
+
+**Pedido do responsável:** sair o filtro de estágio e a contagem do canto; filtrar por afinidade,
+elemento e subespécie, "bem simples"; tirar o "Na equipe"; a prévia da direita com a cara da ficha
+(grade de fundo, losango, tamanho visual, próxima evolução como na linha evolutiva, estrela de
+favorito), uma animação ao abrir a ficha e um "Voltar à coleção" mais claro.
+**Provisório, meu:** 25 valores (4 + 11 + 10) não cabem em chips numa linha; cada filtro virou uma
+tecla com lista, uma escolha por filtro. A prévia tem 37% da largura (340 a 452px), a ficha cresce da prévia em 360ms, e a
+volta tem placa ciano com seta.
+**Armadilha:** o "Voltar" passou de 32 para 46px e a ficha estourou 6px em 1536 × 864 nas 64
+formas; ficou em 38px. A ficha não tem folga vertical nessa resolução: qualquer coisa acima dela
+na Coleção precisa da varredura de novo (página de apoio descrita na entrada de 2026-12-16).
+**Armadilha:** jsdom não tem `matchMedia` nem `Element.animate`; `expandFrom` sai cedo sem eles.
+
 ### 2026-12-18 — Fechar janela sem view transition e o filete por baixo da aba
 
 **Escolha do responsável:** o pé do Campo parado desce para os cantos do palco (botões empilhados
