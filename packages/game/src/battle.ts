@@ -582,7 +582,7 @@ export function simulateBattle(input: {
   }
 
   // Layers of one line do not add up: the strongest counts; distinct lines multiply (PAS21).
-  // Provisional (DEV-NN pending): an own layer and Gogmamon's of the same line on one impact.
+  // Provisional (DEV-66): an own layer and Gogmamon's of the same line on one impact.
   function layered(target: Fighter) {
     const strongest = new Map<unknown, number>()
     for (const { source, factor } of target.layers) {
@@ -633,7 +633,7 @@ export function simulateBattle(input: {
     const resisted =
       (1 - strongest(target, 'directResistance', 'buff')) * barrier * selfGuard(source, target)
     if (cause === 'basic') return basicGuard(source, target) * resisted
-    // Provisional (DEV-NN pending): of the basic guards, a strike back or a recoil takes only the
+    // Provisional (DEV-61): of the basic guards, a strike back or a recoil takes only the
     // bond, whose text names strikes back (DRU-A).
     return cause === 'counter' ? bonded(target) * resisted : resisted
   }
@@ -702,7 +702,7 @@ export function simulateBattle(input: {
     if (target.shield && absorbed > 0) target.shield.amount -= absorbed
     const lost = Math.min(target.hp, Math.max(0, Math.round(damage - absorbed / shieldBonus)))
     target.hp -= lost
-    // Provisional (DEV-NN pending): a strike back or a recoil feeds no reserve (H35).
+    // Provisional (DEV-61): a strike back or a recoil feeds no reserve (H35).
     if (cause === 'basic' || cause === 'skill') retaliate(target, lost)
     const shielded = cause === 'basic' && spendLayers(target)
     if (cause === 'basic') takeBasic(target, source, shielded)
@@ -722,12 +722,12 @@ export function simulateBattle(input: {
       if (cause === 'basic' || cause === 'skill') hasten(source)
     }
     // A recoil never answers a recoil (GOM-B).
-    // Provisional (DEV-NN pending): a strike back is direct damage a recoil answers.
+    // Provisional (DEV-61): a strike back is direct damage a recoil answers.
     if (cause !== 'dot' && cause !== 'bleed' && origin !== 'recoil') recoilOn(target, source, lost)
   }
 
   // Direct HP lost and survived queues a recoil on its aggressor (GOM-B, IKK-A, ZUD-A).
-  // Provisional (DEV-NN pending): HP lost during the cooldown is dropped, not stored, so among
+  // Provisional (DEV-62): HP lost during the cooldown is dropped, not stored, so among
   // simultaneous aggressors the first impact resolved takes the recoil.
   function recoilOn(holder: Fighter, aggressor: Fighter, lost: number) {
     const trait = traitOf(holder, 'recoil')
@@ -755,7 +755,7 @@ export function simulateBattle(input: {
 
   // A basic impact the holder survives counts toward its layer, charge or strike back (GOT-B,
   // ICE-B, GOB-B, ETE-A).
-  // Provisional (DEV-NN pending): a layer armed now already serves a later impact of this instant.
+  // Provisional (DEV-66): a layer armed now already serves a later impact of this instant.
   function takeBasic(fighter: Fighter, aggressor: Fighter, shielded: boolean) {
     if (!isAlive(fighter)) return
     // Three impacts arm Frost Armor, and the fourth spends it to slow its aggressor, damage
@@ -1370,7 +1370,7 @@ export function simulateBattle(input: {
       pinning = false
       source.focused = null
       source.streak.sinceSkill = 0
-      // Provisional (DEV-NN pending): what a skill's hits set off waits for its last effect, since
+      // Provisional (DEV-66): what a skill's hits set off waits for its last effect, since
       // nothing splits a multihit (H22, H29).
       settleReactions()
     }
@@ -1446,7 +1446,7 @@ export function simulateBattle(input: {
   // Extra basic impacts read the ATK of the natural basic that set them off and go through the
   // basic damage, counting as impacts taken but never as natural basics: no rhythm, Bleed or
   // basic energy, only their own; a Taunt holds them (HAW-B, AQU-B, GAR-B, SIL-A, PC11).
-  // Provisional (DEV-NN pending): extras are basic impacts in every pipeline but the attacker's
+  // Provisional (DEV-61, DEV-63): extras are basic impacts in every pipeline but the attacker's
   // counts, and Swift Wings respects Taunt and mark as Aerial Arrows' first one does.
   function extraImpacts(
     fighter: Fighter,
@@ -1583,7 +1583,7 @@ export function simulateBattle(input: {
         fighter.taken = 0
       }
       if (input.mode === 'boss' && isAlive(fighter)) gainEnergy(fighter)
-      // Provisional (DEV-NN pending): the target's reactions to the impact come before the
+      // Provisional (DEV-66): the target's reactions to the impact come before the
       // attacker's own passive, its extras and its Bleed.
       settleReactions()
       react(fighter, target, poisoned, atk)

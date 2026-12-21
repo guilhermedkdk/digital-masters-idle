@@ -79,6 +79,8 @@ const FLASH_MS = 160
 // A projectile flies this long before it lands (staging shows strikes 360 ms ahead).
 const FLIGHT_MS = 320
 const SPARK_MS = 220
+// A passive's extra impact plays the basic's own effect at this size.
+const EXTRA_BLOW = 0.7
 // The numbers start this far below the highest line of names, clear of the stage's head.
 const PLATE_TO_FLOATS_PX = 30
 // The VS cut takes the fighters away and gives them back over this long.
@@ -796,7 +798,8 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const look = attackLook(strike)
     const effect = look ? refs.effects.get(look.effect) : undefined
     // Effects are sized against the stage, not the target, so a blow reads the same on anyone.
-    const size = zoom * 78 * (look?.scale ?? 1) * (strike.cause === 'skill' ? 1.15 : 1)
+    const weight = strike.cause === 'skill' ? 1.15 : strike.extra ? EXTRA_BLOW : 1
+    const size = zoom * 78 * (look?.scale ?? 1) * weight
     if (effect && look) {
       const flying = look.mode === 'projectile' && source && strike.age < 0
       if (flying && strike.age >= -FLIGHT_MS) {

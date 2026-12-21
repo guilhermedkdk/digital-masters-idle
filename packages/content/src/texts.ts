@@ -574,6 +574,10 @@ const ui = {
         front: 'um Impacto Adicional de {percent}% no alvo do básico',
         random: 'um Impacto Adicional de {percent}% num inimigo sorteado',
       },
+      extraImpactsRepeated: {
+        front: '{count} Impactos Adicionais de {percent}% no alvo do básico',
+        random: '{count} Impactos Adicionais de {percent}% em inimigos sorteados',
+      },
       extraImpactsJoin: ' e ',
       extraEnergy: 'cada um dá {energy} de energia',
       extraShield: 'depois, Escudo de {percent}% do SKI num aliado sorteado por {seconds}',
@@ -623,7 +627,7 @@ const ui = {
         basicRate: 'Lentidão',
         energyGain: 'Supressão Energética',
         healReceived: 'Anticura',
-        // Provisional: §1 names no lowered direct resistance, and no skill lowers it yet.
+        // Provisional (DEV-71): §1 names no lowered direct resistance, and no skill lowers it yet.
         directResistance: 'Direct DMG Res Down',
       },
     },

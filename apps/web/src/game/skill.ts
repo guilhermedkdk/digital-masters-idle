@@ -3,6 +3,7 @@ import {
   type AllyTarget,
   type Effect,
   type EnemyTarget,
+  type ExtraImpact,
   linearIntensity,
   type Magnitude,
   type Sheet,
@@ -96,6 +97,7 @@ export function traitMark(sheet: Sheet): string | null {
     case 'rhythm':
     case 'grudge':
     case 'focusedSkill':
+    case 'basicDamageVsBleeding':
       return fill(texts.ui.sheet.traitMark, { percent: percent(trait.factor - 1) })
     default:
       return null
@@ -420,9 +422,21 @@ export function describeTrait(sheet: Sheet): string | null {
       })
     case 'extraImpacts': {
       const [first] = trait.impacts
-      const impacts = trait.impacts
-        .map(({ coefficient, target }) =>
-          fill(traitEffects.extraImpact[target], { percent: percent(coefficient) }),
+      // Equal impacts in a row read once, with their count.
+      const runs: { coefficient: number; target: ExtraImpact['target']; count: number }[] = []
+      for (const { coefficient, target } of trait.impacts) {
+        const last = runs.at(-1)
+        if (last && last.coefficient === coefficient && last.target === target) last.count += 1
+        else runs.push({ coefficient, target, count: 1 })
+      }
+      const impacts = runs
+        .map(({ coefficient, target, count }) =>
+          count === 1
+            ? fill(traitEffects.extraImpact[target], { percent: percent(coefficient) })
+            : fill(traitEffects.extraImpactsRepeated[target], {
+                count: String(count),
+                percent: percent(coefficient),
+              }),
         )
         .join(traitEffects.extraImpactsJoin)
       return withClauses(fill(traitEffects.extraImpacts, { every: String(trait.every), impacts }), [

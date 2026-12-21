@@ -22,22 +22,26 @@ type MarkKind =
   | 'dot'
   | 'bleed'
   | 'taunt'
+  | 'layer'
 
 // What a mark is, apart from its time: a buff, a debuff and an immunity name their property.
 type Effect =
   | { kind: 'buff' | 'debuff' | 'immunity'; property: Modifiable }
-  | { kind: 'shield' | 'hot' | 'control' | 'dot' | 'bleed' | 'taunt' }
+  | { kind: 'shield' | 'hot' | 'control' | 'dot' | 'bleed' | 'taunt' | 'layer' }
 
 /**
- * An effect still running on a fighter; `hot` is a heal over time and `taunt` marks an enemy
- * whose basics a taunt draws. `left` is the share of its time still to run, from 1 down to 0.
+ * An effect still running on a fighter; `hot` is a heal over time, `taunt` marks an enemy whose
+ * basics a taunt draws and `layer` a layer armed for the next basic impact taken. `left` is the
+ * share of its time still to run, from 1 down to 0; null for one held with no clock (a layer, an
+ * ATK streak, an aura).
  */
-export type Mark = Effect & { left: number }
+export type Mark = Effect & { left: number | null }
 
 const MARKS: readonly MarkKind[] = [
   'buff',
   'debuff',
   'shield',
+  'layer',
   'hot',
   'immunity',
   'control',
@@ -78,13 +82,15 @@ export interface Float {
 
 /**
  * A hit around the moment it lands, for its effect: `age` counts from the landing and starts
- * negative, so a projectile can fly before it.
+ * negative, so a projectile can fly before it. `extra` marks a passive's additional impact, which
+ * rides on the basic that set it off.
  */
 export interface Strike {
   source: FighterRef
   target: FighterRef
   cause: 'basic' | 'skill' | 'dot'
   age: number
+  extra?: true
 }
 
 /** A support effect or a running effect just applied to a fighter, for its flourish. */
@@ -128,6 +134,10 @@ export const DEFEAT_MS = FALL_MS + DELETE_DELAY_MS + DELETE_MS
 
 const sameRef = (a: FighterRef, b: FighterRef) => a.side === b.side && a.slot === b.slot
 
+// A streak sits on the attacker, while its event names the enemy it hits.
+const holderOf = (event: Extract<BattleEvent, { kind: 'stack' | 'aura' }>) =>
+  event.kind === 'stack' ? event.source : event.target
+
 interface Span {
   pose: 'hit' | 'skill'
   start: number
@@ -153,7 +163,8 @@ function spansOf(log: BattleLog, ref: FighterRef): Span[] {
   })
   const basics = log.events.flatMap((event): Span[] => {
     if (event.kind !== 'hit' || strikeCause(event.cause) !== 'basic') return []
-    if (!sameRef(event.source, ref)) return []
+    // An extra impact lands within the basic that set it off, so it needs no motion of its own.
+    if (event.origin === 'extra' || !sameRef(event.source, ref)) return []
     const start = event.atMs - ATTACK_LEAD_MS
     if (skills.some((skill) => start >= skill.start && start < skill.end)) return []
     return [{ pose: 'hit', start, endsAt: start + ATTACK_MS, end: start + ATTACK_MS }]
@@ -185,7 +196,8 @@ function strikeCause(cause: Hit['cause']): 'basic' | 'skill' | 'dot' {
 
 // The effects on `ref` still running at `atMs`, and its shield points. A shield also ends once
 // hits have absorbed it all, a debuff once a cleanse lifts its property and a taunt once its
-// taunter falls.
+// taunter falls. A layer, an ATK streak and an aura hold with no clock until the log turns them
+// off; the streak and the aura read as the ATK and DEF buffs they compete with (H10).
 function effectsOn(
   past: BattleEvent[],
   ref: FighterRef,
@@ -193,9 +205,13 @@ function effectsOn(
 ): { marks: Mark[]; shield: number } {
   let running: { effect: Effect; fromMs: number; untilMs: number }[] = []
   let shield = 0
+  let layers: FighterRef[] = []
+  let streak = 0
+  let aura = 0
   const fallen = (fighter: FighterRef) =>
     past.some((event) => event.kind === 'defeat' && sameRef(event.fighter, fighter))
   for (const event of past) {
+    if (event.kind === 'stack' && sameRef(holderOf(event), ref)) streak = event.intensity
     if (!('target' in event) || !sameRef(event.target, ref)) continue
     const span = { fromMs: event.atMs, untilMs: 'untilMs' in event ? event.untilMs : event.atMs }
     switch (event.kind) {
@@ -229,8 +245,21 @@ function effectsOn(
       case 'bleed':
         running.push({ effect: { kind: event.kind }, ...span })
         break
+      case 'layer':
+        layers.push(event.source)
+        break
+      case 'layerSpent':
+        layers = layers.filter((source) => !sameRef(source, event.source))
+        break
+      case 'aura':
+        aura = event.intensity
+        break
     }
   }
+  const held = { fromMs: atMs, untilMs: Number.POSITIVE_INFINITY }
+  if (layers.length > 0) running.push({ effect: { kind: 'layer' }, ...held })
+  if (streak > 0) running.push({ effect: { kind: 'buff', property: 'atk' }, ...held })
+  if (aura > 0) running.push({ effect: { kind: 'buff', property: 'def' }, ...held })
   // Applied again, an effect shows once, on the time of the one that ends last.
   const last = new Map<string, (typeof running)[number]>()
   for (const each of running) {
@@ -243,7 +272,12 @@ function effectsOn(
     .sort((a, b) => MARKS.indexOf(a.effect.kind) - MARKS.indexOf(b.effect.kind))
     .map(({ effect, fromMs, untilMs }) => ({
       ...effect,
-      left: untilMs > fromMs ? (untilMs - atMs) / (untilMs - fromMs) : 0,
+      left:
+        untilMs === Number.POSITIVE_INFINITY
+          ? null
+          : untilMs > fromMs
+            ? (untilMs - atMs) / (untilMs - fromMs)
+            : 0,
     }))
   return { marks, shield: last.has('shield ') ? shield : 0 }
 }
@@ -257,14 +291,21 @@ const EFFECT_KINDS: ReadonlySet<BattleEvent['kind']> = new Set([
   'bleed',
   'taunt',
   'immunity',
+  'layer',
+  'aura',
 ])
 
 /** The fighters that carry an effect at some point of the battle, each once. */
 export function markedIn(log: BattleLog): FighterRef[] {
   const found: FighterRef[] = []
   for (const event of log.events) {
-    if (!EFFECT_KINDS.has(event.kind) || !('target' in event)) continue
-    if (!found.some((ref) => sameRef(ref, event.target))) found.push(event.target)
+    const carrier =
+      event.kind === 'stack'
+        ? holderOf(event)
+        : EFFECT_KINDS.has(event.kind) && 'target' in event
+          ? event.target
+          : null
+    if (carrier && !found.some((ref) => sameRef(ref, carrier))) found.push(carrier)
   }
   return found
 }
@@ -350,9 +391,21 @@ export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
     if (event.kind !== 'hit') return []
     const age = atMs - event.atMs
     if (age < -STRIKE_LEAD_MS || age >= STRIKE_MS) return []
-    return [{ source: event.source, target: event.target, cause: strikeCause(event.cause), age }]
+    const { source, target } = event
+    const extra = event.origin === 'extra' ? { extra: true as const } : {}
+    return [{ source, target, cause: strikeCause(event.cause), age, ...extra }]
   })
 
+  // The streaks and auras that rose, each against the last one on the same holder.
+  const grown = new Set<BattleEvent>()
+  const held = new Map<string, number>()
+  for (const event of past) {
+    if (event.kind !== 'stack' && event.kind !== 'aura') continue
+    const { side, slot } = holderOf(event)
+    const key = `${event.kind} ${side} ${slot}`
+    if (event.intensity > (held.get(key) ?? 0)) grown.add(event)
+    held.set(key, event.intensity)
+  }
   const pulses = past.flatMap((event): Pulse[] => {
     const age = atMs - event.atMs
     if (age >= PULSE_MS) return []
@@ -362,6 +415,11 @@ export function frameAt(input: { log: BattleLog; atMs: number }): Frame {
     // A heal over time starts with the flourish of a heal; its ticks bring their own.
     if (event.kind === 'hot') return [{ target: event.target, kind: 'heal', age }]
     if (event.kind === 'modifier') return [{ target: event.target, kind: event.direction, age }]
+    // A streak or an aura flourishes as a buff each time it grows, a layer as a shield as it arms.
+    if (event.kind === 'stack' || event.kind === 'aura') {
+      return grown.has(event) ? [{ target: holderOf(event), kind: 'buff', age }] : []
+    }
+    if (event.kind === 'layer') return [{ target: event.target, kind: 'shield', age }]
     if (event.kind === 'control' || event.kind === 'dot') {
       return [{ target: event.target, kind: event.kind, age }]
     }

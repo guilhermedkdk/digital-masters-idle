@@ -72,6 +72,7 @@ const aln = (base: number, perSki: number, cap: number, perApplication?: number)
 })
 
 // Half of an intensity, as Crystal Guard gives the other allies (M2U01).
+// Provisional (DEV-64): allies take half of every term, the cap included.
 const half = ({ base, perSki, perApplication, cap }: Linear): Linear => ({
   base: base / 2,
   perSki: perSki / 2,
@@ -875,6 +876,7 @@ const speciesList = {
     trait: {
       kind: 'extraImpacts',
       every: 4,
+      // Provisional (DEV-65): the passives that raise basics raise these impacts too.
       impacts: [{ coefficient: 0.5, energy: 60, target: 'front' }],
     },
     state: 'approved',

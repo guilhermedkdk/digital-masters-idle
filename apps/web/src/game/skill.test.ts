@@ -96,7 +96,11 @@ test('the passives of Maps 2 and 3 read with their numbers (GDD 1.18)', () => {
   expect(describeTrait(sheet('ikkakumon'))).toBe(
     'Ao sobreviver a dano direto, Retaliação no agressor com 25% do HP perdido, até 30% do ATK, no máximo a cada 1,8 s',
   )
+  expect(describeTrait(sheet('garudamon'))).toBe(
+    'A cada 4 básicos, 2 Impactos Adicionais de 25% em inimigos sorteados; cada um dá 3 de energia',
+  )
   expect(describeTrait(sheet('gaogamon'))).toBe('+20% de dano dos básicos em alvos com Sangramento')
+  expect(traitMark(sheet('gaogamon'))).toBe('+20%')
   expect(describeTrait(sheet('icemon'))).toBe(
     'A cada 3 impactos básicos recebidos, arma uma Camada: o próximo aplica 25% de Lentidão no agressor por 4 s',
   )

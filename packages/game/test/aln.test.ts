@@ -8,7 +8,7 @@ import {
 } from '../src'
 import { agumon, fighter, gabumon, guilmon, quiet, terriermon, virusTarget } from './fixtures'
 
-// The Alpha sheets of the starter Rookies: TT-A (H14-A) and the candidates GC01 to GC03 (DEV-44).
+// The Alpha sheets of the starter Rookies: TT-A (H14-A) and GC01 to GC03.
 
 const ally = (slot: 1 | 2 | 3) => ({ side: 'ally', slot }) as const
 const enemy = (slot: 1 | 2 | 3) => ({ side: 'enemy', slot }) as const
