@@ -62,10 +62,11 @@ Os motivos estão em `docs/DECISIONS.md`.
 - `docs/GLOSSARY.md`: o vocabulário. Termo novo ou renomeado passa pela skill `domain-modeling`.
 - `docs/DECISIONS.md`: armadilhas e escolhas não óbvias. Leia antes de "consertar" algo que parece
   estranho. Aprendizado novo entra no topo, com data.
-- `docs/game-design/`: o GDD (`Digimon_Game_Design_Consolidado.md`), as fórmulas
-  (`Digimon_Formulas_Universais_Transicao.md`) e o cadastro de classificação das formas
-  (`DMI_Classificacao_Digimon.md`). O cabeçalho de cada um diz a revisão e a seção
-  vigente; seção marcada como histórica ou substituída não vale como regra. `archive/` guarda uma
+- `docs/game-design/`: o índice (`Digimon_Game_Design_Consolidado.md`), o GDD em dois volumes
+  (`Digimon_Combate.md` e `DMI_Sistemas_Conteudo.md`), as fórmulas
+  (`Digimon_Formulas_Universais_Transicao.md`), os nomes EN e PT-BR (`DMI_Localizacao.md`) e o
+  cadastro de classificação das formas (`DMI_Classificacao_Digimon.md`). O cabeçalho de cada um diz
+  a revisão e a seção vigente; seção marcada como histórica ou substituída não vale como regra. `archive/` guarda uma
   cópia congelada de cada revisão substituída (`..._rev_X.YY.md`), fora da busca padrão (`.ignore`);
   o que vale é só o vigente.
 - `docs/GAME-DESIGN-FEEDBACK.md`: o que o desenvolvimento precisa do game design, item a item.

@@ -9,7 +9,8 @@ define. O desenvolvimento escreve aqui; o game design responde com uma revisão 
 - Cada item tem um id `DEV-NN`, que nunca se repete, e nasce no PR do desenvolvimento que o achou.
 - Enquanto o item está aberto, o jogo usa um valor provisório, marcado no código e listado nas
   Lacunas do `docs/SPEC.md`.
-- A revisão que responde cita o id na seção 14 do GDD e no PR. A resposta pode ser uma regra
+- A revisão que responde cita o id no histórico do índice (`Digimon_Game_Design_Consolidado.md`) e
+  no PR. A resposta pode ser uma regra
   aprovada, um adiamento com motivo ou "fica o provisório".
 - O item fecha no PR do desenvolvimento que aplica a resposta: sai de Abertos e vira uma linha em
   Encerrados, com a revisão e o PR. Um adiamento fica anotado no item, que continua aberto.
@@ -97,46 +98,6 @@ Cada item segue este formato:
 - **Na 0.53 (PR #28):** a C15 responde ao controle: quem está atordoado ao começar o seu slot tem a
   skill cancelada e a janela inteira passa; a fase 11 aplica. Falta dizer se a janela de um executor
   que cai fica reservada, como numa interrupção (Lacunas, Executor que cai durante a skill).
-
-### DEV-07 · Eventos simultâneos e energia
-
-- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
-- **O que acontece:** o motor resolve tudo no mesmo milissegundo e precisa de uma ordem única para ser
-  determinístico.
-- **O que o GDD diz:** 12.32 (C14): básicos simultâneos de lados opostos valem mesmo que o executor
-  morra no mesmo impacto; dentro da equipe, ordenar por frequência efetiva e depois por slot é
-  critério candidato. A prioridade entre tipos de evento (skill, expiração, básico) e a energia de um
-  básico sem alvo válido seguem pendentes; o excedente da barra está em aberto na 4.1.
-- **O que o jogo faz hoje (fase 7):** cada lado resolve a sequência e o DoT, aliados primeiro; depois
-  todos os básicos prontos, aliados primeiro e, na mesma equipe, maior frequência efetiva e depois menor
-  slot, como no critério candidato. Se a barra enche, os básicos restantes do lado naquele instante
-  ficam suspensos, e o excedente é descartado (Lacunas, Empate no mesmo milissegundo e Energia).
-- **Pergunta:** a ordem entre tipos de evento no mesmo instante; se o critério candidato dentro da
-  equipe vira regra; se o básico sem alvo gera energia; o que fazer com o excedente da barra.
-- **Na 0.53 (PR #28):** a D13 fecha a energia (todas as ações do instante antes do gatilho, excedente
-  consumido, os dois lados podem disparar juntos) e a C14 põe cura e escudo antes do dano, com buff e
-  debuff do instante valendo só depois; a fase 11 aplica. Segue aberta a ordem dos básicos da mesma
-  equipe, que a C14 mantém como candidata (frequência efetiva e depois slot).
-
-### DEV-08 · Interações dos efeitos novos
-
-- **Origem:** conferência da 0.40 (PR #11), 2026-12-02.
-- **O que acontece:** as fichas aprovadas trazem efeitos que se cruzam de jeitos que o GDD não fecha.
-- **O que o GDD diz:** 12.44: o empate de EHP na cadeia do Paildramon e o desempate entre vários casts
-  elegíveis do Rapidmon estão pendentes; os modificadores dependentes de estado também.
-- **O que o jogo faz hoje (fase 7):** empate de EHP ou de % de HP fica com o menor slot, também na
-  cadeia do Paildramon; o Rapidmon mira o inimigo com skill ainda não aplicada, e como cada lado
-  executa uma skill por vez nunca há dois candidatos (sem nenhum, mira o primeiro inimigo vivo); a
-  conversão do Digital Hazard entra antes dos +8% do Tai, e o debuff de DEF multiplica a DEF já
-  convertida (Lacunas, Alvos e Combinação de buff e debuff).
-- **Pergunta:** como desempatar o EHP na cadeia do Paildramon e os casts do Rapidmon; como o Digital
-  Hazard (50% da DEF natural vira ATK) se combina com debuff de DEF e com os +8% de ATK do Tai.
-- **Na 0.53 (PR #28):** a H4 dá o desempate depois de qualquer seletor, o EHP do Paildramon incluído;
-  a fase 11 aplica. A combinação do Digital Hazard com debuff de DEF e com o Tai segue "a homologar"
-  (H10, H32).
-- **Na 1.8 (PR #34):** a PAS22 troca a conversão por DEF↓ e ATK↑ comuns no próprio Guilmon. A DEF↓
-  segue a H10 com a do Blue Blaster (vale a maior, sem somar), e a fase 14 aplica. O ATK↑ entra
-  como qualquer buff, depois dos +8% do Tai; falta o game design confirmar essa ordem.
 
 ### DEV-10 · Bônus de Matt no DoT
 
@@ -239,32 +200,24 @@ Cada item segue este formato:
 ### DEV-35 · Pontos a homologar das regras de combate da 0.48 à 0.51
 
 - **Origem:** conferência da 0.51 (PR #25), 2026-12-08.
-- **O que acontece:** as regras H18 a H36 e algumas fichas deixam casos de borda "a homologar" ou sem
-  texto, e o motor precisa de uma resposta para cada um.
-- **O que o GDD diz:** 12.55 a 12.60 e fórmulas 3.39 a 3.44, nos ids abaixo.
-- **O que o jogo faz hoje (fase 10, provisório), caso a caso:**
-  - **H19 (D64):** a parte do dano absorvida pelo bônus contra escudo é arredondada para inteiro ao
-    ser aplicada, como todo dano (Lacunas, Arredondamento).
-  - **H20 (D66, D67):** entre dois provocadores, vale o mais recente; reaplicar o Provocar renova a
-    duração.
-  - **H26 (D76, D81):** o HP faltante é o do executor, que é o "aplicador vivo" do texto.
-  - **H27, H32 e Henry:** as reduções de dano se multiplicam.
-  - **H30:** "aprovado com ajuste", mas o ajuste não está descrito; vale o texto como está.
-  - **H33 (D84, GG1, D91):** o Bleed guarda o SKI do aplicador no momento da aplicação; várias
-    ativações no mesmo instante seguem a ordem dos eventos do motor; o básico que cai exatamente na
-    expiração não aciona.
-  - **H34 e H36 (D85, GB-C1, D92):** eventos no mesmo instante seguem a ordem da ficha; um efeito
-    mais fraco que estava suprimido volta quando o mais forte sai (H10); reaplicar a imunidade renova
-    a duração.
-  - **H35 (D90):** a Retaliação acumula o HP de fato perdido, sem o excesso que passa do zero; o teto
-    é avaliado ao acumular; se o executor cai antes de consumir, o acúmulo se perde.
-  - **D64:** entre fontes de anticura de mesma intensidade, vale a do menor slot; o "menor %HP" usa o
-    HP máximo depois da Fragmentação.
-  - **D74:** a 12.56 e a 3.40 ainda dizem 25%/50%, e a 0.48 e a 0.50 dizem 20%/40%; vale 20%/40%.
+- **O que acontece:** algumas regras de H18 a H36 deixam casos de borda "a homologar", e o motor
+  precisa de uma resposta para cada um.
+- **O que o GDD diz:** H19, H20, H28, H33, H34, H36 e D66 em `Digimon_Combate.md` §3 e §5.
+- **O que o jogo faz hoje (provisório), caso a caso:**
+  - **H19:** a parte do dano absorvida pelo bônus contra escudo é arredondada para inteiro ao ser
+    aplicada, como todo dano (Lacunas, Bônus contra escudo).
+  - **H20:** reaplicar a Provocação renova a duração da do mesmo provocador.
+  - **H23 e H28:** o HP máximo cortado pela Fragmentação é arredondado, no mínimo 1.
+  - **H33:** vários Sangramentos no mesmo básico saem na ordem em que foram aplicados; a H33 deixa
+    "ordem de múltiplas ativações" a homologar.
+  - **H34:** os eventos de uma Purificação com vários afetados seguem a ordem do seletor.
+  - **H36:** reaplicar a imunidade renova a duração; a H36 deixa "reaplicação e expiração
+    simultânea" a homologar.
+  - **D66:** a marca da Mephistomon vale enquanto o DoT dela tem tick pendente no alvo.
 - **Pergunta:** ratificar ou trocar cada um.
-- **Na 0.53 (PR #28):** confirmados a H26, a D74 (20% e 40%) e a H35. Mudaram a H33 e a H15 (o
-  Sangramento lê o SKI atual do aplicador vivo), a H10 (sem efeito latente) e o desempate da D64 (H4);
-  a fase 11 aplica. Seguem abertos a H19, a H20, a H30 e a reaplicação da H36.
+- **Na 1.18 (PR #38):** a PC04 fecha o provocador mais recente e o empate pela H4, a PC09 a reserva
+  da H35, a PC06 e as Fórmulas (§2) a multiplicação das reduções da H27, da H32 e do Henry; a H30 não
+  fala mais em ajuste, e a H33 fecha o básico na expiração. A fase 15 aplica; sobram os pontos acima.
 
 ### DEV-36 · Seletores novos e o efeito "se o alvo sobreviver"
 
@@ -324,16 +277,6 @@ Cada item segue este formato:
 - **Pergunta:** o HP atual passa a ter duas casas dentro e fora do combate? E a XP-B se arredonda por
   abate ou por batalha?
 
-### DEV-42 · Desempate da H4 sem grade de origem
-
-- **Origem:** conferência da 0.53 (PR #28), 2026-12-09.
-- **O que acontece:** a H4 desempata pela grade original do ovo, mas inimigos não vêm de ovo.
-- **O que o GDD diz:** a H4 deixa "a convenção de representação a homologar".
-- **O que o jogo faz hoje (fase 11, provisório):** quem não tem grade de origem pula esse critério, e
-  o desempate segue para a afinidade. O resultado de uma Jogress usa a grade que ganhou pelo tamanho
-  (J6).
-- **Pergunta:** que grade representa um inimigo e uma Jogress na H4?
-
 ### DEV-43 · Família do ovo de cada linha
 
 - **Origem:** tapa visual de ovos e incubadora (feat/visual-overhaul), 2026-12-09.
@@ -351,24 +294,6 @@ Cada item segue este formato:
   Rookie da linha? A lista é quase a mesma, mas o cadastro põe o Patamon em Besta e o Goblimon em
   Demônio, e o jogo pinta o ovo do Patamon como pássaro e o do Goblimon como rocha. A 1.6 diz que o
   DNA continua por espécie, nunca por subespécie, e não fala do ovo.
-
-### DEV-44 · Fichas ALN para o elenco inteiro
-
-- **Origem:** conferência da 1.3 (PR #32), 2026-12-14. O Alfa 1 segue o Alpha do GDD, por decisão
-  do responsável.
-- **O que acontece:** a 1.2 troca a ELN pela ALN (H13 substituída) e pede para não misturar as duas
-  em produção. A 1.4 ratificou GC01 a GC03 e os oito Champion iniciais (CH01 a CH08), e aplicamos
-  isso na fase 13: são 16 formas com configuração Alpha. As outras 48 continuam como referência
-  herdada, com a ELN, e a 1.5 diz que a migração começa pelos Ultimate iniciais.
-- **O que o GDD diz:** ALN1 a ALN7, H13, §5.1.2, §5.1.3, §5.3.1 e §12 (pendências 1.5).
-- **O que o jogo faz hoje (provisório):** as 16 formas iniciais pela ALN; as demais 48 pela ELN
-  herdada, até ter ficha.
-- **Pergunta:** a mistura vale como transição até as 48 fichas chegarem? Em que ordem e com que
-  prazo elas chegam?
-- **Da 1.6 à 1.9 (PR #34):** chegaram os sete Ultimate iniciais e as quinze formas do Mapa 1 (UT01 a
-  UT07, M1R01 a M1R05, M1C01 a M1C05, M1U01 a M1U05), aplicados na fase 14: 38 formas pela ALN e 26
-  pela ELN herdada. O próximo grupo indicado são os Rookie do Mapa 2, sem prazo. Segue a pergunta:
-  até lá, as 26 continuam pela ELN no jogo, ou a 1.x quer outra coisa delas?
 
 ### DEV-45 · LC5 a LC13 sem definição
 
@@ -412,36 +337,21 @@ Cada item segue este formato:
 - **Pergunta:** a conta e o Tamer passam à XP-Alpha? O que acontece com a reserva na Jogress? O
   requisito da Jogress muda no Alpha?
 
-### DEV-48 · HoT da TT-A e ordem das passivas
+### DEV-48 · Apropriação da Lillymon na cura contínua e na cura de passiva
 
 - **Origem:** conformidade com a 1.3 (fase 12), 2026-12-14.
-- **O que acontece:** a TT-A e a Dumdum Uppercut (CH06) deixam a homologar a reaplicação do HoT, a
-  SKI do aplicador entre os ticks e depois da derrota, e as interações simultâneas. A PAS20 e a C14
-  deixam pendente a prioridade entre reações passivas no mesmo instante. Também não dizem se a
-  reação a um básico sai quando esse básico encerra a batalha ou quando o dono da passiva cai no
-  mesmo instante, nem se a apropriação da Lillymon (D64) vale para a cura contínua e a cura de
-  passiva. A PAS21 da 1.4 respondeu as auras da mesma linha (vale a mais forte, aplicado na fase
-  13), mas deixa a homologar a combinação de auras do mesmo tipo de linhas diferentes, a das
-  linhas de Jogress e a interação do TK1 com a D64.
-- **O que o GDD diz:** TT-A, H14-A, CH06, PAS20, PAS21, TK1, C14 e §4.1 e §4.2 das Fórmulas.
-- **O que o jogo faz hoje (provisório):** os valores ficam nas Lacunas da SPEC. Auras do mesmo tipo
-  de linhas diferentes se multiplicam (hoje nenhuma forma do elenco cria esse caso), e a parte da
-  cura que a D64 desvia já leva o bônus do T.K. de quem cura, sem outro bônus na transferência.
-- **Pergunta:** que regras valem para o HoT, para a ordem das reações passivas e para auras de
-  linhas diferentes?
-- **Na 1.9 (PR #34):** o TK1 vale para a cura que a D64 desvia, pelo T.K. da equipe da Lillymon,
-  sem repetir o bônus de quem curou; a fase 14 aplica. Seguem abertos o HoT (também o da Rapidmon,
-  UT05), a ordem das reações passivas (agora com TEN-A, PAL-A, GOB-B e ETE-A reagindo no mesmo
-  instante) e as auras de linhas diferentes.
-
-### DEV-49 · D74: 20/40 ou 25/50
-
-- **Origem:** conferência da 1.3 (PR #32), 2026-12-14.
-- **O que acontece:** o §12 da 1.3 diz que a D74 tem "divergência herdada [20/40 vs 25/50] a
-  conferir com responsável". A 0.53 tinha confirmado 20% e 40% (DEV-35).
-- **O que o GDD diz:** D74 e §12.
-- **O que o jogo faz hoje:** 20% de referência e 40% de teto.
-- **Pergunta:** qual par vale?
+- **O que acontece:** a anticura da Lillymon desvia metade da cura que impede (D64). No Alpha a
+  anticura corta também a cura contínua e a cura de passiva (H17, PAS16), mas a D64 e as Fórmulas só
+  falam da cura de habilidade, e a PAS18 diz que não converte "automaticamente" a apropriação.
+- **O que o GDD diz:** H17, D64 (M1U02), PAS16, PAS18, TK1 e o bloco de apropriação das Fórmulas.
+- **O que o jogo faz hoje (provisório):** a D64 desvia também a parte impedida da cura contínua e da
+  cura de passiva. A transferência é uma cura nova, com o T.K. da equipe da Lillymon e sem o bônus de
+  quem curou (Lacunas, Cura das passivas).
+- **Pergunta:** a apropriação vale para a cura contínua e para a cura de passiva? Se vale, o TK1 da
+  equipe da Lillymon entra nelas como na cura de habilidade?
+- **Na 1.18 (PR #38):** a PC05 fecha o HoT (aplicações independentes e cumulativas, SKI a cada
+  pulso, a natural depois da derrota), a PC02 e a PAS20 a ordem das reações, e a PC06 as auras de
+  linhas diferentes e as de Jogress. A fase 15 aplica; sobra a apropriação.
 
 ### DEV-50 · Tamanho na tela por estágio
 
@@ -501,16 +411,19 @@ Cada item segue este formato:
 - **Sugestão do desenvolvimento:** só cosmético, sem efeito em combate, e só compra direta do item
   escolhido, nunca caixa ou sorteio. Não é decisão.
 
-### DEV-55 · EHP "com resistências" na Sting Strike
+### DEV-55 · EHP da Sting Strike: que fatores entram
 
 - **Origem:** conformidade com a 1.6 (fase 14), 2026-12-17.
-- **O que acontece:** a UT03 diz que o EHP do seletor da Paildramon "considera resistências elegíveis
-  e escudo, com homologação do seletor pendente".
-- **O que o GDD diz:** UT03, §5.5.2 e Fórmulas §4.3.
-- **O que o jogo faz hoje (provisório):** EHP = (HP + escudo) dividido pelo que passa de um ponto de
-  dano da skill: DEF, afinidade, bônus de dano do Tamer, passiva de dano da Paildramon, resistência
-  a dano direto, Sacred Barrier e as guardas próprias do alvo (WGR-B, MKA-B). Empate pela H4.
-- **Pergunta:** é essa a lista de resistências elegíveis?
+- **O que acontece:** a PC10 define o EHP pelo HP atual, DEF, afinidade, "resistências diretas e
+  escudo pertinentes ao golpe", e as Fórmulas falam em "fatores do golpe". Fica a dúvida sobre os
+  fatores do atacante e as reduções do alvo que não são resistência direta.
+- **O que o GDD diz:** UT03, D50, PC10 e Fórmulas §8.
+- **O que o jogo faz hoje (provisório):** o EHP passa também pelo bônus de dano do Tamer, pela passiva
+  de dano da Paildramon, pela Sacred Barrier e pelas guardas próprias do alvo (WGR-B, MKA-B); empate
+  pela H4.
+- **Pergunta:** esses quatro entram no EHP?
+- **Na 1.18 (PR #38):** a PC10 fecha a base (HP atual, DEF, afinidade, resistência direta e escudo) e
+  o critério (menor dano bruto para abater); o jogo já seguia.
 
 ### DEV-56 · Thunder Focus: contra quem contam os dois básicos
 
@@ -526,38 +439,30 @@ Cada item segue este formato:
   skill no mesmo alvo já dá a energia extra.
 - **Pergunta:** é essa a leitura? E a skill interrompe a sequência da Glacial Focus?
 
-### DEV-57 · Retribution e Grudge: ordem e natureza do contra-ataque
+### DEV-57 · Retribution: atordoamento e habilidade seguram o contra-ataque?
 
 - **Origem:** conformidade com a 1.7 e a 1.9 (fase 14), 2026-12-17.
-- **O que acontece:** a ETE-A contra-ataca com "40% do dano bruto de básico normal", e a GOB-B e a
-  OGR-A armam uma carga, ambas "após o lote de básicos" como convenção de teste. Não está dito se o
-  contra-ataque é um básico para as outras regras (Henry, Entangling Threads, Iron Courage, Matt) nem
-  a ordem quando a Etemon e o Goblimon ou o Ogremon estão na mesma equipe.
-- **O que o GDD diz:** M1U05, GOB-B, OGR-A, C14 e H20 (a homologar).
-- **O que o jogo faz hoje (provisório):** depois de todos os básicos do instante, as cargas armam e os
-  contra-ataques saem, aliados antes, na ordem de campo. O contra-ataque é dano direto com o ATK
-  atual da Etemon, no primeiro inimigo vivo, sem Provocar: passa por DEF, afinidade, escudo,
-  resistência e Sacred Barrier, mas não pelas reduções de básico (Henry, Entangling Threads, Iron
-  Courage), e não conta como básico para nenhuma passiva. Na tela, ele é encenado como um básico.
-  Ele sai mesmo com a Etemon atordoada ou no meio de uma skill da equipe. Durante a recarga de 3 s, os
-  básicos recebidos seguem contando até 3, então o primeiro básico depois da recarga já dispara outro.
-- **Pergunta:** o contra-ataque é básico para alguma dessas regras? E qual a ordem dentro do lote?
-  Atordoamento ou skill seguram o contra-ataque? Os básicos recebidos na recarga contam?
+- **O que acontece:** a ETE-A pede a Etemon e o alvo vivos e não diz o que acontece com a Etemon
+  atordoada ou no meio de uma habilidade da equipe.
+- **O que o GDD diz:** M1U05 (ETE-A), PC02 e PAS20.
+- **O que o jogo faz hoje (provisório):** o contra-ataque sai mesmo com a Etemon atordoada ou no meio
+  de uma habilidade da equipe (Lacunas, Contra-ataque e carga).
+- **Pergunta:** atordoamento ou habilidade seguram o contra-ataque?
+- **Na 1.18 (PR #38):** a PC02 e a PAS20 põem o contra-ataque logo depois do impacto que o dispara, e
+  a ETE-A satura a contagem em três durante a recarga; a fase 15 aplica. Se o contra-ataque conta
+  como básico para as outras regras seguiu para o DEV-61.
 
-### DEV-58 · Poison e Digital Hazard sob Purificação e imunidade
+### DEV-58 · Quem tira ou barra um Envenenamento
 
 - **Origem:** conformidade com a 1.8 (fase 14), 2026-12-17.
-- **O que acontece:** a 1.8 cria o Poison como categoria de DoT e pede "imunidades e Cleanse da
-  categoria" para a DEF↓ e o ATK↑ do Digital Hazard, mas nenhuma regra diz o que uma purificação ou
-  uma imunidade faz com um Poison, e a PAS22 deixa em aberto se a DEF↓ e o ATK↑ ficam ligados.
-- **O que o GDD diz:** PAS22, M1R02-R, M1C02-R e Fórmulas §4.5.1.
-- **O que o jogo faz hoje (provisório):** nenhuma purificação ou imunidade toca o Poison. A DEF↓ e o
-  ATK↑ são independentes, como no teste do game design: uma imunidade a DEF↓ barra a DEF↓ e deixa o
-  ATK↑. Pelo mesmo motivo, uma Purificação de DEF de um aliado tira a DEF↓ e o ATK↑ fica; uma DEF↓
-  mais forte já no Guilmon (H10) barra a dele e o ATK↑ entra; e, pela PAS14, o Guilmon conta como
-  "com debuff" para o Matt enquanto a DEF↓ dura.
-- **Pergunta:** quem tira ou barra um Poison? A DEF↓ e o ATK↑ do Digital Hazard se ligam? A DEF↓ que
-  o próprio Digimon se aplica conta como debuff para o Matt?
+- **O que acontece:** a 1.8 criou o Envenenamento como categoria de DoT. As purificações e a
+  imunidade de hoje são só de DEF↓ (D85, GB-C1, D92), e a H34 deixa o catálogo da Purificação
+  genérica "a definir quando houver ficha dessa classe".
+- **O que o GDD diz:** H34, H36, M1R02-R e M1C02-R.
+- **O que o jogo faz hoje (provisório):** nenhuma Purificação ou imunidade toca o Envenenamento.
+- **Pergunta:** quando houver Purificação genérica, ela tira o Envenenamento? E uma imunidade o barra?
+- **Na 1.18 (PR #38):** a PC07 separa a DEF↓ e o ATK↑ do Digital Hazard, e as Fórmulas (§4) dizem
+  que o Matt reconhece a DEF↓ autoaplicada; o jogo já seguia.
 
 ### DEV-59 · Emblemas do kit da ficha
 
@@ -585,8 +490,155 @@ Cada item segue este formato:
 - **Pergunta:** a landing acompanha o jogo (marinho e ciano), ou o jogo e a landing ficam com
   paletas diferentes de propósito? Algum token da rev 0.2 precisa entrar no jogo?
 
+### DEV-61 · Contra-ataque, Retaliação e impactos adicionais: contam como básico?
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** a 1.18 traz três golpes que não são o básico natural: o contra-ataque da Etemon
+  (ETE-A), a Retaliação (GOM-B, IKK-A, ZUD-A) e os impactos adicionais (HAW-B, AQU-B, GAR-B, SIL-A).
+  Toda regra que lê "básico" precisa saber se eles contam: reduções de dano recebido, contadores de
+  impactos recebidos, contadores do atacante e a Reserva de Dano.
+- **O que o GDD diz:** o impacto adicional é "elegível a reações por impacto", mas não é ação natural
+  para o Sangramento nem soma no contador natural (HAW-B, AQU-B, GAR-B). O Draconic Bond III corta
+  "inclusive extras e contra-ataques elegíveis" (DRU-A). A ETE-A não dispara "outros
+  contra-ataques/passivas de básico". A H35 guarda o "HP realmente perdido por dano direto".
+- **O que o jogo faz hoje (provisório):** o impacto adicional conta como básico recebido para os
+  modificadores de dano (Henry, Entangling Threads, Iron Courage, camadas) e para os contadores de
+  impactos recebidos (camadas, carga do Grudge, contagem da Etemon), mas não para os contadores do
+  atacante (a cada N básicos). Contra-ataque e Retaliação são dano direto: das reduções de básico, só o
+  Vínculo Dracônico os corta (COR-A, DRU-A); eles não alimentam a Reserva de Dano; e uma Retaliação
+  pode responder a um contra-ataque (Lacunas, Contra-ataque, Retaliação e impactos adicionais, e
+  Reserva de Dano).
+- **Pergunta:** para cada regra que lê "básico", esses três golpes contam? Em especial: o HP perdido
+  para um contra-ataque ou uma Retaliação, que são dano direto, entra na Reserva de Dano?
+
+### DEV-62 · Retaliação: recarga e agressores simultâneos
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** a Retaliação devolve parte do "HP efetivamente perdido", com intervalo mínimo
+  de 1,8 s. Não está dito o que acontece com o HP perdido durante a recarga, nem quem recebe quando
+  dois agressores acertam no mesmo instante.
+- **O que o GDD diz:** GOM-B, IKK-A, ZUD-A e Fórmulas §8.2 ("condições e ordem conforme GDD").
+- **O que o jogo faz hoje (provisório):** o HP perdido na recarga é descartado, sem ficar guardado
+  para depois. Com vários agressores no mesmo instante, a Retaliação vai ao primeiro impacto resolvido
+  na ordem da PC02 (Lacunas, Recarga da Retaliação).
+- **Pergunta:** o HP perdido na recarga se perde ou acumula? Entre agressores simultâneos, quem leva?
+
+### DEV-63 · Swift Wings e a Provocação
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** a HAW-B manda o impacto adicional "contra primeiro inimigo vivo". A AQU-B diz
+  que o primeiro impacto dela respeita "prioridade universal Taunt/Mark", e a PC11 faz a Guardian
+  Barrage respeitar a Provocação; a HAW-B não diz.
+- **O que o GDD diz:** HAW-B, AQU-B, PC04 e PC11.
+- **O que o jogo faz hoje (provisório):** o impacto da Swift Wings respeita a Provocação e a marca da
+  Mephistomon, como o primeiro da Aerial Arrows (Lacunas, Swift Wings e Provocação).
+- **Pergunta:** o impacto da Swift Wings segue a Provocação e a marca?
+
+### DEV-64 · Metade da Crystal Guard nos aliados
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** a Crystal Guard dá à Gogmamon DEF↑ de `min(80; 36 + 0,0745 × SKI + 10c)`% e
+  diz que os "aliados vivos recebem metade", sem dizer se a metade sai antes ou depois do teto.
+- **O que o GDD diz:** M2U01 e Fórmulas §8.1.
+- **O que o jogo faz hoje (provisório):** a metade sai da intensidade já limitada:
+  `min(40; 18 + 0,03725 × SKI + 5c)`, teto de 40 nos aliados (Lacunas, Gogmamon nos aliados).
+- **Pergunta:** o teto dos aliados é 40, ou eles têm outro?
+
+### DEV-65 · Impactos adicionais e os multiplicadores de dano
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** as Fórmulas dão o impacto adicional como uma fração do `ATK_snapshot` do básico
+  natural (0,50 na Swift Wings, 0,25 nas outras), sem dizer se os multiplicadores de dano de um básico
+  valem sobre ele.
+- **O que o GDD diz:** Fórmulas §8.2, HAW-B, AQU-B, GAR-B e SIL-A.
+- **O que o jogo faz hoje (provisório):** o impacto adicional passa pelos mesmos multiplicadores de
+  um básico: bônus de dano do Tamer, passivas de dano do atacante e as reduções do alvo (Lacunas, ATK
+  dos impactos adicionais).
+- **Pergunta:** os multiplicadores de dano de básico valem sobre o impacto adicional?
+
+### DEV-66 · Ordem dentro do lote de um instante
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** a PC02 põe cada reação "após impacto originador, ordenadas pelos eventos
+  originadores". Um básico dispara reações no alvo (contra-ataque, Retaliação, camada, Lentidão da
+  Frost Armor) e efeitos do próprio atacante (passiva, impactos adicionais, o Sangramento que ele
+  sofre), e uma habilidade de vários golpes dispara reações no meio dela.
+- **O que o GDD diz:** PC02, PAS20, C14, H22 (multihit sem janelas) e GOG-B, que manda a sobreposição
+  de linhagens para a PC06.
+- **O que o jogo faz hoje (provisório):** no básico, as reações do alvo saem antes da passiva do
+  próprio atacante, dos impactos adicionais dele e do Sangramento. Numa habilidade, as reações
+  esperam o último efeito do executor. Uma camada arma na hora e já protege um impacto seguinte do
+  mesmo instante. Camada própria e a da Gogmamon da mesma linha no mesmo impacto: vale a mais forte, e
+  as duas se gastam (Lacunas, Ordem dentro do lote).
+- **Pergunta:** ratificar ou trocar cada ponto.
+
+### DEV-67 · Ids ratificados sem texto no repositório
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** o índice da 1.18 cita LOC01 a LOC07, GL01 a GL07, PC01 a PC12 e CD01 a CD09 da
+  1.17, e o §12 de Sistemas e Conteúdo cita HT01 a HT16 e PA01 a PA14 "aguardando implementação". O
+  texto de PC01 a PC12 está no §4.3 de Digimon e Combate, mas o de LOC03 a LOC07, GL01 a GL07, CD01 a
+  CD09, HT01 a HT16 e PA01 a PA14 só existe no resumo do PR #38, que não é fonte permanente: não vai
+  para o `archive/` e não entra na busca.
+- **O que o GDD diz:** só os rótulos, no índice e no §12 de Sistemas e Conteúdo.
+- **O que o jogo faz hoje:** segue o texto das regras que esses ids ratificaram, sem citar os ids.
+- **Pergunta:** os textos desses ids podem entrar nos documentos vigentes, no lugar em que cada um
+  vale?
+
+### DEV-68 · Digimundo como lugar e atividade, e o gênero do Altar
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** a Localização traduz Digital World por Digimundo e Altar por Altar/Altares.
+  Sistemas e Conteúdo usa Digital World para o lugar (os mapas) e para a atividade (a equipe lutando
+  sem parar), e escreve "na Altar", "da Altar" e "Altars".
+- **O que o GDD diz:** Localização §1 (Digital World, Altar) e Sistemas e Conteúdo §11.
+- **O que o jogo faz hoje:** a tela diz Digimundo nos dois sentidos e trata o Altar no masculino (o
+  Altar, os Altares), por decisão do responsável; o código mantém `farm` e `hunt`.
+- **Pergunta:** confirmar Digimundo nos dois sentidos, ou dar um termo à atividade? Confirmar o
+  Altar masculino, com plural Altares?
+
+### DEV-69 · O §12 da 1.9 saiu sem destino
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** na 1.9, o §12 trazia as frentes de trabalho pendentes (A a H), os conflitos de
+  origem, o que ficou fora do MVP, as direções Mega e as pendências Alpha/Beta; o §13 trazia o
+  inventário de ids e o §14 o histórico de revisões. Na 1.18, o §12 de Sistemas e Conteúdo tem dois
+  parágrafos, o inventário não existe e o histórico do índice começa na 1.16.
+- **O que o GDD diz:** Sistemas e Conteúdo §12 e o índice.
+- **O que o jogo faz hoje:** nada; as pendências da 1.9 seguem no `archive/` e no DEV-35, no DEV-46 e
+  no DEV-47.
+- **Pergunta:** essas pendências foram resolvidas, mudaram de lugar ou saíram de propósito? Onde a
+  revisão seguinte registra os ids decididos e os `DEV-NN` respondidos?
+
+### DEV-70 · Cabeçalhos duplicados e o cadastro de classificação em dois lugares
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** as Fórmulas e a Localização têm duas linhas de cabeçalho "Revisão 1.18". As
+  Fórmulas ainda dizem "Base: Fórmulas 1.14". O cadastro `DMI_Classificacao_Digimon.md` segue com
+  cabeçalho da 1.9, e o Apêndice A de Digimon e Combate repete o cadastro.
+- **O que o GDD diz:** o índice lista o cadastro como documento; Digimon e Combate traz o Apêndice A.
+- **O que o jogo faz hoje:** lê a classificação do cadastro, que hoje confere com o Apêndice A.
+- **Pergunta:** qual das duas cópias do cadastro é a vigente? A outra pode sair, e os cabeçalhos
+  ficar com uma linha só?
+
+### DEV-71 · Textos de tela sem termo do game design
+
+- **Origem:** conformidade com a 1.18 (fase 15), 2026-12-21.
+- **O que acontece:** a tela precisou de três textos que a Localização não traz ou traz de outro jeito.
+- **O que o GDD diz:** Localização §1 e §4.
+- **O que o jogo faz hoje (provisório):** "Direct DMG Res Down" para a resistência a dano direto
+  reduzida, que nenhuma habilidade aplica ainda; "Habilidade Ativa" e "Habilidade Passiva" como
+  rótulos da ficha (AC03, AC04); e os nomes de forma "Gabumon Black" e "Rapidmon", onde o catálogo
+  escreve "Gabumon (Black)" e "Rapidmon (verde)".
+- **Pergunta:** aprovar esses textos ou dar os termos?
+
 ## Encerrados
 
+- **DEV-44 · Fichas ALN para o elenco inteiro:** respondido na 1.18 (64 fichas Alpha, ALN8, ELN fora do jogo), aplicado na fase 15.
+- **DEV-49 · D74: 20/40 ou 25/50:** respondido na 1.18 (a D74 virou a ficha ALN M2C03, com a Fragmentação `min(50; 22 + 0,0452 × SKI)`), aplicado na fase 15.
+- **DEV-42 · Desempate da H4 sem grade de origem:** respondido na 1.18 (PC10: grade ausente fica abaixo de qualquer grade), aplicado na fase 15.
+- **DEV-08 · Interações dos efeitos novos:** respondido na 1.18 (PC01: buff e debuff do mesmo atributo se somam; Fórmulas §2: o Tamer entra primeiro), aplicado na fase 15.
+- **DEV-07 · Eventos simultâneos e energia:** respondido na 1.18 (PC02: maior frequência efetiva e depois menor slot; sem alvo, sem dano nem energia), aplicado na fase 15.
 - **DEV-51 · Cadastro da classificação por elemento e subespécie:** respondido na 1.9 (o cadastro das 64 formas em `docs/game-design/DMI_Classificacao_Digimon.md`, PR #34), aplicado na fase 14: 20 formas mudaram em relação ao provisório. A família do ovo segue no DEV-43 e os pontos da arte dos emblemas, no DEV-59.
 - **DEV-37 · Entrada e recompensas das Hunts por ticket:** respondido na 0.54 (HUNT8–HUNT13), aplicado na fase 12; os níveis, o acesso e a sequência no Alpha seguem no DEV-46.
 - **DEV-13 · DNA de inimigo que não é Rookie:** respondido na 0.54 (HUNT11: a Hunt não rende DNA nem ovo) e na 0.51 (PVE23, para o chefe de Farm), aplicado na fase 12.

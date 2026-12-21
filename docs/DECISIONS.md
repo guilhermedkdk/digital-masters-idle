@@ -1,5 +1,21 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — Fase 15: Digimundo e Altar só na tela, e a ELN fora do motor
+
+**Feito:** a tela segue a Localização 1.18 (Digimundo, Altar, Habilidade, Lv.), e o código, o
+banco e as rotas seguem com `farm`, `hunt` e `skill`. A SPEC e o `GLOSSARY.md` usam os nomes de
+tela, com o id do código entre crases.
+**Por quê:** trocar os ids pede migration de tabela e coluna (`farms`, `hunts`), rotas e
+contrato novos no `packages/protocol`, e não muda nada para o jogador. O glossário já liga cada nome
+ao id, e a Localização trata os ids como chaves estáveis, "mesmo se nomes mudarem".
+**ELN:** a 1.18 traz as 64 fichas pela ALN8 e diz "sem ELN operacional". O motor apagou a ELN em vez
+de guardar um caminho morto: `eln.test.ts` saiu, e uma ficha sem coeficientes ALN não valida no
+esquema. Para comparar com um valor antigo, a fórmula está em
+`docs/game-design/archive/Digimon_Formulas_Universais_rev_0.54.md`, §4.
+**Armadilha:** o GD escreve "Digital World" para o lugar e para a atividade e trata o Altar no
+feminino em Sistemas e Conteúdo; a tela usa Digimundo nos dois sentidos e o Altar no masculino, por
+decisão do responsável (DEV-68). Não "corrija" a tela pelo texto do GD sem a resposta.
+
 ### 2026-12-21 — Fase 15 B: passivas dos Mapas 2 e 3 e reações por impacto
 
 **Feito:** os oito tipos novos de passiva (`layer`, `slowLayer`, `extraImpacts`, `slowFastest`,
