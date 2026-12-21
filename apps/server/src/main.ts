@@ -22,6 +22,8 @@ const app = buildApp({
   devLogin: config.DEV_LOGIN,
   guestLogin: config.GUEST_LOGIN,
   adminTools: config.ADMIN_TOOLS,
+  owners: config.owners,
+  site: config.WEB_ROOT,
   logger: true,
   // Trusts only proxies on private networks (the nginx container). `true` would trust the whole
   // X-Forwarded-For chain, whose start the client writes, and a number trusts nothing in Fastify 5.

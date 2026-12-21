@@ -23,6 +23,15 @@ test('the art is drawn at its own size on a PC stage and at three quarters on a 
   expect(fieldOf(640, 280).zoom).toBeLessThan(640 / 770)
 })
 
+test('a foot covered by the team cards moves the fight and the boss bars up by as much', () => {
+  const open = fieldOf(1250, 832)
+  const covered = fieldOf(1250, 832, 100)
+  expect(covered.floor).toBe(open.floor - 100)
+  expect(covered.centre.y).toBeLessThan(open.centre.y)
+  // The map still covers the whole stage, the hidden foot included.
+  expect(covered.zoom).toBe(open.zoom)
+})
+
 test('the fight stands centred under the head, and clear of the energy bars at the bottom', () => {
   const lowestFeet = (width: number, height: number) =>
     standAt(fieldOf(width, height), { side: 'ally', slot: 3, size: 100, look: 1, idle: undefined })

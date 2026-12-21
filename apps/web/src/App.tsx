@@ -6,7 +6,6 @@ import type { BattleView } from './battle/scene'
 import { CreateAccount, SignIn } from './entry'
 import { Game } from './game/Game'
 import type { HubView } from './hub/view'
-import { Privacy } from './privacy'
 
 type Phase =
   | { kind: 'loading' }
@@ -22,20 +21,12 @@ function phaseFor(error: unknown): Phase {
   return { kind: 'unreachable', message: texts.errors[code] ?? texts.errors.unknown ?? '' }
 }
 
-/**
- * The site root: /privacidade is the privacy page, open to anyone; anywhere else the server's
- * answer to /api/me decides between sign-in, signup and the game.
- */
 // Without a Hub view the stopped farm shows only its buttons, as in the tests, where jsdom
 // cannot draw.
 const NoHub: HubView = () => null
 
+/** The site root: the server's answer to /api/me decides between sign-in, signup and the game. */
 export function App({ api, Battle, Hub = NoHub }: { api: Api; Battle: BattleView; Hub?: HubView }) {
-  if (window.location.pathname === '/privacidade') return <Privacy />
-  return <Site api={api} Battle={Battle} Hub={Hub} />
-}
-
-function Site({ api, Battle, Hub }: { api: Api; Battle: BattleView; Hub: HubView }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
 
   const load = useCallback(async () => {
@@ -62,7 +53,7 @@ function Site({ api, Battle, Hub }: { api: Api; Battle: BattleView; Hub: HubView
     case 'unreachable':
       return (
         <main className="entry">
-          <div className="entry-card">
+          <div className="panel entry-card">
             <h1 className="entry-title">{texts.gameTitle}</h1>
             <p className="error" role="alert">
               {phase.message}

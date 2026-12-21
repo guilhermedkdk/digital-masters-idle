@@ -134,6 +134,17 @@ test('an impasse ends the sequence like a defeat', () => {
   expect(report.ended?.result).toBe('impasse')
 })
 
+test('the battle under way says whether and how it ends the sequence, as the settlement will', () => {
+  const next = (start: Hunt) => nextHuntBattle({ hunt: start, world: testWorld, seed: 'hunt-1' })
+  const weak = [{ digimon: digimon('agumon', 1), hp: full('agumon', 1) }] as const
+
+  expect(next(hunt())?.ends).toBeNull()
+  expect(next(hunt({ target: 3, victories: 2 }))?.ends).toBe('target')
+  expect(next(hunt({ tickets: 1 }))?.ends).toBe('tickets')
+  expect(next(hunt({ hunt: 'summit', team: weak }))?.ends).toBe('defeat')
+  expect(settle(hunt({ target: 3, victories: 2 }), 600_000).ended?.result).toBe('target')
+})
+
 test('every victory rolls the total of chips, 1 to 5 at 40/30/15/10/5%, and a protection at 33%', () => {
   // HUNT11: the mean is 2.1 chips per victory.
   const report = settle(hunt({ tickets: 600 }), 24 * 3_600_000)

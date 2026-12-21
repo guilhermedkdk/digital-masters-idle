@@ -1,8 +1,10 @@
 import type { Grade } from '@dmi/game'
 import type { AccountPortrait, MapEarnings } from '@dmi/protocol'
+import { sql } from 'drizzle-orm'
 import {
   bigint,
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -12,6 +14,7 @@ import {
   smallint,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
 
@@ -77,11 +80,26 @@ export const identities = pgTable(
   (t) => [primaryKey({ columns: [t.provider, t.providerUserId] }), index().on(t.accountId)],
 )
 
-/** Discord users invited to the alpha; only they can create an account. */
-export const allowlist = pgTable('allowlist', {
-  discordId: text().primaryKey(),
-  note: text(),
-})
+/**
+ * The alpha's guest list: who signs in through Discord, invited by handle or by user id. An invite
+ * by handle takes the user id at its first sign-in, so a later change of handle keeps the player
+ * in and a new holder of the old handle out.
+ */
+export const allowlist = pgTable(
+  'allowlist',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    // Lowercase, without the "@"; refreshed at each sign-in once the id is known.
+    username: text(),
+    discordId: text().unique(),
+    note: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex().on(t.username).where(sql`${t.discordId} is null`),
+    check('allowlist_who', sql`${t.username} is not null or ${t.discordId} is not null`),
+  ],
+)
 
 /** A signed-in identity with no account yet, waiting for the nickname and the starter group. */
 export const pendingSignups = pgTable(

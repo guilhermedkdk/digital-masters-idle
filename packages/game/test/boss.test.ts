@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   bossBattleIndex,
+  bossClocksOnLeave,
   bossSoon,
   type Farm,
   maxHp,
@@ -433,6 +434,97 @@ test('each map keeps its own clock: only the map in farm runs, the others wait p
   expect(after.bossClocks).toEqual({ arena: CYCLE - 1, lair: 4000 })
 })
 
+// A team that wins every battle in 2 s, then rests 2 s: a battle starts every 4 s.
+const strongTeam = (): Partial<Farm> => ({
+  team: [{ digimon: digimon('agumon', 100), hp: 10_000 }],
+  potions: potions({ superior: 1_000 }),
+})
+
+// The farm from `from` to `until` as a player online sees it: a request every second. Returns the
+// farm then and when the boss's battle began, if it did.
+function play(start: Farm, from: number, until: number, seed: string) {
+  let current = start
+  let bossAt: number | null = null
+  for (let now = from + 1000; now <= until; now += 1000) {
+    if (
+      bossAt === null &&
+      nextFarmBattle({ farm: current, world: testWorld, seed })?.mode === 'boss'
+    )
+      bossAt = current.nextBattleAt
+    current = settleFarm({ farm: current, now, world: testWorld, seed }).farm
+  }
+  return { farm: current, bossAt }
+}
+
+// Nine and a half minutes on the map, a minute at the Hub, then back: the first battle that
+// starts with ten full minutes on the clock rolls for the boss.
+function splitCycle(seed: string) {
+  const first = play(farm({ map: 'lair', ...strongTeam() }), 0, 570_000, seed)
+  const kept = bossClocksOnLeave({ farm: first.farm, world: testWorld, now: 570_000, seed })
+  const hub = { ...first.farm, status: 'stopped' as const, leftAt: 570_000, bossClocks: kept }
+  const waited = settleFarm({ farm: hub, now: 630_000, world: testWorld, seed }).farm
+  const back = { ...waited, status: 'farming' as const, leftAt: null, nextBattleAt: 630_000 }
+  return { first, kept, waited, ...play(back, 630_000, 700_000, seed) }
+}
+
+test('a cycle split by the Hub rolls for the boss when its tenth minute is farmed, not before', () => {
+  // HUNT5 and HUNT6: the clock pauses at the Hub and runs on from there; the roll is 66%.
+  const runs = Array.from({ length: 12 }, (_, index) => splitCycle(`farm-${index}`))
+  for (const run of runs) {
+    expect(run.first.bossAt).toBeNull()
+    expect(run.kept).toEqual({ lair: 570_000 })
+    expect(run.waited.bossClocks).toEqual({ lair: 570_000 })
+  }
+  // From 630 s a battle starts every 4 s: the one at 658 s starts with 598 s on the clock, the one
+  // at 662 s with 602 s, so 662 s is where the roll falls.
+  const hits = runs.filter((run) => run.bossAt !== null)
+  const misses = runs.filter((run) => run.bossAt === null)
+  expect(hits.length).toBeGreaterThan(0)
+  expect(misses.length).toBeGreaterThan(0)
+  for (const hit of hits) expect(hit.bossAt).toBe(662_000)
+  // A miss starts a new cycle that counts the battle it rolled on, up to the next battle's start.
+  for (const miss of misses)
+    expect(miss.farm.bossClocks.lair).toBe(miss.farm.nextBattleAt - 662_000)
+})
+
+test("leaving the map keeps the farm time it really had, not the battle's end or the rest ahead", () => {
+  // HUNT6: the clock pauses when the team leaves, so the battle under way counts up to that moment.
+  const fighting = farm({ map: 'lair', bossClocks: { lair: 60_000 }, nextBattleAt: 10_000 })
+  expect(
+    bossClocksOnLeave({ farm: fighting, world: testWorld, now: 15_000, seed: 'farm-1' }),
+  ).toEqual({ lair: 65_000 })
+
+  // Settled, a battle already counts the rest up to the next one: leaving before then gives it back.
+  const resting = farm({ map: 'lair', bossClocks: { lair: 60_000 }, nextBattleAt: 20_000 })
+  expect(
+    bossClocksOnLeave({ farm: resting, world: testWorld, now: 18_000, seed: 'farm-1' }),
+  ).toEqual({ lair: 58_000 })
+
+  // Only the map in farm moves, and nothing moves when the farm is already stopped.
+  const others = farm({ map: 'lair', bossClocks: { arena: 30_000 }, nextBattleAt: 0 })
+  expect(bossClocksOnLeave({ farm: others, world: testWorld, now: 5000, seed: 'farm-1' })).toEqual({
+    arena: 30_000,
+    lair: 5000,
+  })
+  const stopped = farm({ ...fighting, status: 'stopped', leftAt: 9000 })
+  expect(
+    bossClocksOnLeave({ farm: stopped, world: testWorld, now: 15_000, seed: 'farm-1' }),
+  ).toEqual({ lair: 60_000 })
+  // A map without a boss has no clock to keep.
+  const plain = farm({ map: 'forest', nextBattleAt: 0 })
+  expect(bossClocksOnLeave({ farm: plain, world: testWorld, now: 5000, seed: 'farm-1' })).toEqual(
+    {},
+  )
+})
+
+test('leaving the map in the middle of its boss fight gives the boss up and zeroes its clock', () => {
+  // B7.1: giving up equals a defeat.
+  const { start, seed } = due({ bossClocks: { lair: CYCLE, arena: 30_000 } })
+  expect(bossClocksOnLeave({ farm: start, world: testWorld, now: 1000, seed })).toEqual({
+    arena: 30_000,
+  })
+})
+
 test('a defeat pauses the clock, and ten minutes out of combat reset every clock', () => {
   // HUNT6: leaving combat pauses; more than 10 min out of any combat zone, even online, resets.
   const start = farm({
@@ -444,10 +536,12 @@ test('a defeat pauses the clock, and ten minutes out of combat reset every clock
   expect(fallen.defeated).toBe(true)
   const { leftAt } = fallen.farm
   if (leftAt === null) throw new Error('no leftAt')
-  expect(fallen.farm.bossClocks).toEqual({ arena: 60_000, lair: 120_000 })
+  // The battle lost was farm time too: the clock pauses at its end.
+  const paused = { arena: 60_000 + leftAt, lair: 120_000 }
+  expect(fallen.farm.bossClocks).toEqual(paused)
 
   const soon = settleFarm({ farm: fallen.farm, now: leftAt + 600_000, world: testWorld, seed: '' })
-  expect(soon.farm.bossClocks).toEqual({ arena: 60_000, lair: 120_000 })
+  expect(soon.farm.bossClocks).toEqual(paused)
   const late = settleFarm({ farm: fallen.farm, now: leftAt + 600_001, world: testWorld, seed: '' })
   expect(late.farm.bossClocks).toEqual({})
 })

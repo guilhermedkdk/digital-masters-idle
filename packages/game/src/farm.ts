@@ -378,6 +378,33 @@ export function nextFarmBattle(input: { farm: Farm; world: World; seed: string }
 }
 
 /**
+ * The boss clocks once the team leaves the farm at `now` (for the Hub, another map, a Hunt, or a
+ * new team or Tamer that starts the battle over). The clock pauses at that moment (HUNT6): a
+ * settled battle already counted its rest up to `nextBattleAt`, so the battle under way adds the
+ * time it ran and a rest not yet over gives back what is left of it. Leaving a boss fight gives
+ * the boss up, which zeroes its clock as a defeat would (B7.1). Call it on a settled farm.
+ */
+export function bossClocksOnLeave(input: {
+  farm: Pick<Farm, 'map' | 'status' | 'nextBattleAt' | 'battleIndex' | 'bossClocks'>
+  world: World
+  now: number
+  seed: string
+}): Record<string, number> {
+  const { farm, now } = input
+  const map = input.world.maps.find(({ id }) => id === farm.map)
+  if (!map || farm.status !== 'farming' || !hasBossClock(map)) return farm.bossClocks
+  const { [map.id]: clock = 0, ...others } = farm.bossClocks
+  const running = farm.nextBattleAt <= now
+  if (
+    running &&
+    isBossBattle({ map, bossClockMs: clock, battleIndex: farm.battleIndex, seed: input.seed })
+  )
+    return others
+  const kept = Math.max(0, clock + now - farm.nextBattleAt)
+  return kept > 0 ? { ...others, [map.id]: kept } : others
+}
+
+/**
  * The boss clocks left at `now`: more than a minute without a request, or ten minutes out of combat,
  * resets every map's clock, not only the one left (HUNT6).
  */
@@ -505,8 +532,10 @@ export function settleFarm(input: {
     if (log.outcome === 'defeat' && battle.mode === 'farm') {
       spendOffline(online, nextBattleAt, endsAt)
       report.defeated = true
-      // The roll happened, so its cycle starts over even in defeat (HUNT5).
+      // The roll happened, so its cycle starts over even in defeat (HUNT5); the battle lost was
+      // farm time all the same, and the clock pauses at its end (HUNT6).
       if (rolls) bossClockMs = 0
+      if (online && hasBossClock(map)) bossClockMs += endsAt - nextBattleAt
       backToHub(endsAt)
       break
     }

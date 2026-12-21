@@ -28,7 +28,8 @@ const MAX_TEAM = 3
 const nameOf = (digimon: DigimonView | undefined) =>
   digimon ? (texts.species[digimon.species] ?? digimon.species) : ''
 
-function teamOf(state: GameState): DigimonView[] {
+/** The fielded team in its order, without an id that left the collection. */
+export function teamOf(state: GameState): DigimonView[] {
   return state.farm.team.flatMap((id) => {
     const digimon = state.digimon.find((each) => each.id === id)
     return digimon ? [digimon] : []

@@ -1,6 +1,5 @@
 import { classification, fill, texts, world } from '@dmi/content'
 import {
-  type Evolution,
   experienceToNext,
   MAX_DIGIMON_LEVEL,
   MAX_UPGRADE,
@@ -12,7 +11,7 @@ import type { DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, Fragment, type ReactNode, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Api } from '../api'
-import { ArtIcon, Bar, Closeup, Emblem, formatNumber, formatSize, MoveIcon, Portrait } from '../ui'
+import { ArtIcon, Bar, Closeup, Emblem, formatNumber, formatSize, MoveIcon } from '../ui'
 import { type EvolutionGain, EvolutionSequence } from './evolution'
 import type { Act, Run } from './Game'
 import { type LineageStep, lineageOf } from './lineage'
@@ -84,9 +83,11 @@ function SizeGauge({ digimon }: { digimon: DigimonView }) {
   )
 }
 
-// Grade, upgrade and size as the one thing they are: the egg's letter spelled out, the marks of
-// its upgrade, and the size inside the band that letter allowed.
-function Quality({ digimon }: { digimon: DigimonView }) {
+/**
+ * Grade, upgrade and size as the one thing they are: the egg's letter spelled out, the marks of its
+ * upgrade, and the size inside the band that letter allowed.
+ */
+export function Quality({ digimon }: { digimon: DigimonView }) {
   const { origin } = digimon
   return (
     <section
@@ -127,9 +128,11 @@ function Quality({ digimon }: { digimon: DigimonView }) {
   )
 }
 
-// VIT up, ATK right, DEF down, SKI left: the species' share of each attribute against the largest
-// in the game. The numbers are in the natural attributes beside it, so the tips carry only names.
-function StatDiamond({ species }: { species: string }) {
+/**
+ * VIT up, ATK right, DEF down, SKI left: the species' share of each attribute against the largest in
+ * the game. The numbers are in the natural attributes beside it, so the tips carry only names.
+ */
+export function StatDiamond({ species }: { species: string }) {
   const distribution = world.species[species]?.distribution
   if (!distribution) return null
   const ratio = (stat: Stat) => Math.min(1, distribution[stat] / PEAK_SHARE[stat])
@@ -208,48 +211,6 @@ export function EvolveNeed(props: { mark: ReactNode; now: number; need: number; 
       </span>
       <span className="visually-hidden">{props.text}</span>
     </span>
-  )
-}
-
-/**
- * The form an evolution leads to on its own small stage, with a meter per requirement; it waits as
- * a silhouette until the level and the chips are there.
- */
-export function EvolveStep(props: {
-  digimon: DigimonView
-  evolution: Evolution
-  have: number
-  title: string
-}) {
-  const { digimon, evolution, have } = props
-  const ready = digimon.level >= evolution.level && have >= evolution.chipCost
-  return (
-    <>
-      <span className="evolve-art" aria-hidden="true">
-        <Portrait species={evolution.to} height={64} animate={ready} />
-      </span>
-      <span className="evolve-body">
-        <span className="evolve-title" data-long={props.title.length > 24}>
-          {props.title}
-        </span>
-        <EvolveNeed
-          mark={texts.ui.sheet.levelMark}
-          now={digimon.level}
-          need={evolution.level}
-          text={fill(texts.ui.team.level, { level: evolution.level })}
-        />
-        <EvolveNeed
-          mark={<ArtIcon name="items" size={22} />}
-          now={have}
-          need={evolution.chipCost}
-          text={fill(texts.ui.collection.evolveChips, {
-            have,
-            count: evolution.chipCost,
-            chip: texts.chips[evolution.chip] ?? evolution.chip,
-          })}
-        />
-      </span>
-    </>
   )
 }
 
@@ -370,6 +331,102 @@ function gainsOf(digimon: DigimonView, to: string, level = digimon.level): Evolu
   }))
 }
 
+function readyOf(step: LineageStep, digimon: DigimonView, state: GameState) {
+  const { evolution } = step
+  if (!evolution) return false
+  const have = state.inventory.chips[evolution.chip] ?? 0
+  return digimon.level >= evolution.level && have >= evolution.chipCost
+}
+
+/**
+ * One way forward from a Digimon as a form of the line, with what it still asks for. A form two
+ * steps ahead (`ahead`) only says where it opens: its meters would measure the wrong Digimon. With
+ * `onEvolve` the form that can be taken now is the gold button; without it, it only shows its meters
+ * full.
+ */
+export function StepForm(props: {
+  step: LineageStep
+  digimon: DigimonView
+  state: GameState
+  compact: boolean
+  ahead?: boolean
+  onEvolve?: ((to: string) => void) | undefined
+}) {
+  const { step, digimon, state, compact, ahead = false, onEvolve } = props
+  const { evolution } = step
+  // The Jogress right after this form measures its level as an evolution does.
+  if (!evolution && step.partner && !ahead)
+    return (
+      <LineForm species={step.species} tone="later" compact={compact}>
+        <span className="line-needs" data-single="true">
+          <EvolveNeed
+            mark={texts.ui.sheet.levelMark}
+            now={digimon.level}
+            need={step.level}
+            text={fill(texts.ui.team.level, { level: step.level })}
+          />
+        </span>
+        {jogressText(step.partner)}
+      </LineForm>
+    )
+  if (!evolution || ahead)
+    return (
+      <LineForm species={step.species} tone="later" compact={compact}>
+        {fill(texts.ui.sheet.atLevel, { level: step.level })}
+        {step.partner ? jogressText(step.partner) : null}
+      </LineForm>
+    )
+  const have = state.inventory.chips[evolution.chip] ?? 0
+  const ready = readyOf(step, digimon, state)
+  const needs = (
+    <span className="line-needs">
+      <EvolveNeed
+        mark={texts.ui.sheet.levelMark}
+        now={digimon.level}
+        need={evolution.level}
+        text={fill(texts.ui.team.level, { level: evolution.level })}
+      />
+      <EvolveNeed
+        mark={<ArtIcon name="items" size={14} />}
+        now={have}
+        need={evolution.chipCost}
+        text={fill(texts.ui.collection.evolveChips, {
+          have,
+          count: evolution.chipCost,
+          chip: texts.chips[evolution.chip] ?? evolution.chip,
+        })}
+      />
+    </span>
+  )
+  if (!onEvolve)
+    return (
+      <LineForm species={step.species} tone={ready ? 'ready' : 'wait'} compact={compact}>
+        {needs}
+      </LineForm>
+    )
+  return (
+    <LineForm
+      species={step.species}
+      tone={ready ? 'ready' : 'wait'}
+      compact={compact}
+      label={fill(texts.ui.collection.evolve, { species: nameOf(step.species) })}
+      onEvolve={() => onEvolve(evolution.to)}
+    >
+      {ready ? (
+        <span className="line-go" aria-hidden="true">
+          {texts.ui.sheet.evolve}
+          <span className="line-go-cost numeric">
+            <ArtIcon name="items" size={14} />
+            {formatNumber(evolution.chipCost)}
+          </span>
+        </span>
+      ) : (
+        needs
+      )}
+    </LineForm>
+  )
+}
+
 // The line in the room of one move, one stage to a column: the forms behind, this one lit, and
 // each way forward with what it still asks for. The way the player can take is the gold one.
 function Lineage(props: {
@@ -390,91 +447,23 @@ function Lineage(props: {
 
   const owned = (species: string) =>
     state.digimon.some((each) => each.species === species && each.id !== digimon.id)
-  // Where a form further on opens.
-  const note = (step: LineageStep) => (
-    <>
-      {fill(texts.ui.sheet.atLevel, { level: step.level })}
-      {step.partner ? jogressText(step.partner) : null}
-    </>
-  )
   const railOf = (step: LineageStep, lit: boolean): Rail => ({
     lit,
     partner: step.partner,
     met: step.partner ? owned(step.partner) : false,
   })
 
-  const readyOf = (step: LineageStep) => {
-    const { evolution } = step
-    if (!evolution) return false
-    const have = state.inventory.chips[evolution.chip] ?? 0
-    return digimon.level >= evolution.level && have >= evolution.chipCost
-  }
-  // A form two steps ahead only says where it opens: its meters would measure the wrong Digimon.
-  const stepCard = (step: LineageStep, compact: boolean, ahead = false) => {
-    const { evolution } = step
-    // The Jogress right after this form measures its level as an evolution does.
-    if (!evolution && step.partner && !ahead)
-      return (
-        <LineForm key={step.species} species={step.species} tone="later" compact={compact}>
-          <span className="line-needs" data-single="true">
-            <EvolveNeed
-              mark={texts.ui.sheet.levelMark}
-              now={digimon.level}
-              need={step.level}
-              text={fill(texts.ui.team.level, { level: step.level })}
-            />
-          </span>
-          {jogressText(step.partner)}
-        </LineForm>
-      )
-    if (!evolution || ahead)
-      return (
-        <LineForm key={step.species} species={step.species} tone="later" compact={compact}>
-          {note(step)}
-        </LineForm>
-      )
-    const have = state.inventory.chips[evolution.chip] ?? 0
-    const ready = readyOf(step)
-    return (
-      <LineForm
-        key={step.species}
-        species={step.species}
-        tone={ready ? 'ready' : 'wait'}
-        compact={compact}
-        label={fill(texts.ui.collection.evolve, { species: nameOf(step.species) })}
-        onEvolve={() => props.onEvolve(evolution.to)}
-      >
-        {ready ? (
-          <span className="line-go" aria-hidden="true">
-            {texts.ui.sheet.evolve}
-            <span className="line-go-cost numeric">
-              <ArtIcon name="items" size={14} />
-              {formatNumber(evolution.chipCost)}
-            </span>
-          </span>
-        ) : (
-          <span className="line-needs">
-            <EvolveNeed
-              mark={texts.ui.sheet.levelMark}
-              now={digimon.level}
-              need={evolution.level}
-              text={fill(texts.ui.team.level, { level: evolution.level })}
-            />
-            <EvolveNeed
-              mark={<ArtIcon name="items" size={14} />}
-              now={have}
-              need={evolution.chipCost}
-              text={fill(texts.ui.collection.evolveChips, {
-                have,
-                count: evolution.chipCost,
-                chip: texts.chips[evolution.chip] ?? evolution.chip,
-              })}
-            />
-          </span>
-        )}
-      </LineForm>
-    )
-  }
+  const stepCard = (step: LineageStep, compact: boolean, ahead = false) => (
+    <StepForm
+      key={step.species}
+      step={step}
+      digimon={digimon}
+      state={state}
+      compact={compact}
+      ahead={ahead}
+      onEvolve={props.onEvolve}
+    />
+  )
 
   return (
     <section className="sheet-block" aria-label={texts.ui.sheet.lineage}>
@@ -510,7 +499,10 @@ function Lineage(props: {
           </span>
           {next.length ? (
             <>
-              <LineGap rails={next.map(({ step }) => railOf(step, readyOf(step)))} fork={forked} />
+              <LineGap
+                rails={next.map(({ step }) => railOf(step, readyOf(step, digimon, state)))}
+                fork={forked}
+              />
               <span className="line-col">{next.map(({ step }) => stepCard(step, forked))}</span>
             </>
           ) : null}
@@ -535,6 +527,28 @@ function Lineage(props: {
         </div>
       </div>
     </section>
+  )
+}
+
+/** The favorite as a star beside the name: a square key that lights gold when it is on. */
+export function FavoriteStar(props: { favorite: boolean; name: string; onToggle: () => void }) {
+  const label = fill(
+    props.favorite ? texts.ui.collection.favoriteOff : texts.ui.collection.favoriteOn,
+    { name: props.name },
+  )
+  return (
+    <button
+      className="sheet-favorite"
+      type="button"
+      aria-pressed={props.favorite}
+      aria-label={label}
+      title={label}
+      onClick={props.onToggle}
+    >
+      <span className="favorite-star" aria-hidden="true">
+        {props.favorite ? '★' : '☆'}
+      </span>
+    </button>
   )
 }
 
@@ -567,10 +581,6 @@ export function DigimonSheet(props: {
   const toNext = experienceToNext(digimon.level)
   const capped = digimon.level >= MAX_DIGIMON_LEVEL
   const executor = { ski: stats.ski, level: digimon.level }
-  const favoriteLabel = fill(
-    digimon.favorite ? texts.ui.collection.favoriteOff : texts.ui.collection.favoriteOn,
-    { name },
-  )
   const evolve = async (to: string) => {
     const response = await run(() => api.evolve(digimon.id, to))
     if (!response) return
@@ -634,18 +644,11 @@ export function DigimonSheet(props: {
         <div className="sheet-main">
           <header className="sheet-head">
             <h3 className="sheet-name">{name}</h3>
-            <button
-              className="sheet-favorite"
-              type="button"
-              aria-pressed={digimon.favorite}
-              aria-label={favoriteLabel}
-              title={favoriteLabel}
-              onClick={() => act(() => api.setDigimonFavorite(digimon.id, !digimon.favorite))}
-            >
-              <span className="favorite-star" aria-hidden="true">
-                {digimon.favorite ? '★' : '☆'}
-              </span>
-            </button>
+            <FavoriteStar
+              favorite={digimon.favorite}
+              name={name}
+              onToggle={() => act(() => api.setDigimonFavorite(digimon.id, !digimon.favorite))}
+            />
           </header>
           <dl className="sheet-panel sheet-class">
             <div>

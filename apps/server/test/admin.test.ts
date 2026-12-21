@@ -197,3 +197,39 @@ test('creates a throwaway account and signs in as it', async () => {
   expect(fresh.account.activeTamer).toBe('takato')
   expect((await me()).account.nickname).toBe(fresh.account.nickname)
 })
+
+test('changes the grade of a Digimon, removes one off the team and forgets a boss win', async () => {
+  const before = await me()
+  const [onTeam] = before.farm.team
+  const added = await state({
+    kind: 'addDigimon',
+    species: 'agumon',
+    level: 1,
+    size: 100,
+    grade: 'C',
+    upgrade: 0,
+  })
+  const spare = added.digimon.find(({ id }) => !before.digimon.some((each) => each.id === id))
+  if (!onTeam || !spare) throw new Error('the account should have a team and a spare Digimon')
+
+  const edited = await state({
+    kind: 'editDigimon',
+    digimon: spare.id,
+    origin: { grade: 'SS', upgrade: 3 },
+  })
+  expect(edited.digimon.find(({ id }) => id === spare.id)?.origin).toEqual({
+    grade: 'SS',
+    upgrade: 3,
+  })
+
+  const refused = await admin({ kind: 'removeDigimon', digimon: onTeam })
+  expect(refused.statusCode).toBe(409)
+  expect(refused.json()).toEqual({ error: 'in-team' })
+  const removed = await state({ kind: 'removeDigimon', digimon: spare.id })
+  expect(removed.digimon.map(({ id }) => id)).toEqual(before.digimon.map(({ id }) => id))
+  expect((await admin({ kind: 'removeDigimon', digimon: spare.id })).statusCode).toBe(404)
+
+  const [map] = Object.keys((await state({ kind: 'defeatBoss', map: 'forest' })).bosses)
+  expect(map).toBe('forest')
+  expect((await state({ kind: 'resetBoss', map: 'forest' })).bosses).toEqual({})
+})

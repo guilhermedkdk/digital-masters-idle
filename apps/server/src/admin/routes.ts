@@ -156,11 +156,25 @@ async function apply(tx: Database, { accountId, now, world }: Target, command: A
         .set({
           ...(command.level !== undefined ? { level: command.level, xp: 0 } : {}),
           ...(command.size !== undefined ? { size: ceilHundredths(command.size) } : {}),
+          ...(command.origin
+            ? { originGrade: command.origin.grade, originUpgrade: command.origin.upgrade }
+            : {}),
           hp: null,
         })
         .where(and(eq(digimon.accountId, accountId), eq(digimon.id, command.digimon)))
         .returning({ id: digimon.id })
       if (!updated.length) throw new HttpError(404, 'digimon-not-found')
+      return
+    }
+    case 'removeDigimon': {
+      const [farm] = await tx.select({ team: farms.team }).from(farms).where(mine)
+      if (farm?.team.includes(command.digimon)) throw new HttpError(409, 'in-team')
+      // A preset that held it stays as it was, blocked until edited, as after a Jogress (INV14).
+      const removed = await tx
+        .delete(digimon)
+        .where(and(eq(digimon.accountId, accountId), eq(digimon.id, command.digimon)))
+        .returning({ id: digimon.id })
+      if (!removed.length) throw new HttpError(404, 'digimon-not-found')
       return
     }
     case 'addEggs':
@@ -236,6 +250,11 @@ async function apply(tx: Database, { accountId, now, world }: Target, command: A
           target: [bossWins.accountId, bossWins.map],
           set: { lastWinAt: now },
         })
+      return
+    case 'resetBoss':
+      await tx
+        .delete(bossWins)
+        .where(and(eq(bossWins.accountId, accountId), eq(bossWins.map, command.map)))
       return
     case 'absence': {
       const ms = command.minutes * 60_000

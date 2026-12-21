@@ -21,12 +21,26 @@ const configSchema = z
     // The admin panel's routes, which rewrite the signed-in account; local development only.
     ADMIN_TOOLS: z.stringbool().default(false),
     NODE_ENV: z.string().optional(),
+    // The built site's folder, when this process serves it too (Render); unset behind nginx.
+    WEB_ROOT: optionalText,
     DATABASE_URL: z.string().min(1),
     // Each settlement holds a connection for its transaction; Postgres allows 100 by default.
     DATABASE_POOL_SIZE: z.coerce.number().int().positive().default(10),
     DISCORD_CLIENT_ID: optionalText,
     DISCORD_CLIENT_SECRET: optionalText,
     DISCORD_REDIRECT_URI: optionalText,
+    // The Discord user ids that manage the guest list on the hosted site, separated by commas.
+    // They are always invited, so the first owner gets in to invite the rest.
+    OWNER_DISCORD_IDS: optionalText
+      .transform((value) => value?.split(',') ?? [])
+      .pipe(
+        z.array(
+          z
+            .string()
+            .trim()
+            .regex(/^\d{17,20}$/, 'OWNER_DISCORD_IDS takes Discord user ids (17 to 20 digits)'),
+        ),
+      ),
   })
   .refine((env) => !(env.DEV_LOGIN && env.NODE_ENV === 'production'), {
     message: 'DEV_LOGIN must never be on with NODE_ENV=production',
@@ -40,9 +54,11 @@ const configSchema = z
       DISCORD_CLIENT_ID,
       DISCORD_CLIENT_SECRET,
       DISCORD_REDIRECT_URI,
+      OWNER_DISCORD_IDS,
       ...rest
     }) => ({
       ...rest,
+      owners: OWNER_DISCORD_IDS,
       discord:
         DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET && DISCORD_REDIRECT_URI
           ? {

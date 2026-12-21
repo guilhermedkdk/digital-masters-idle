@@ -14,6 +14,7 @@ export {
   MAX_UPGRADE,
   OFFLINE_QUOTA_MS,
   ONLINE_GRACE_MS,
+  OUT_OF_COMBAT_MS,
   POTIONS,
   REST_MS,
   SIZE_RANGES,
@@ -46,6 +47,7 @@ export {
 export {
   bossBattleIndex,
   bossClocksAfterAbsence,
+  bossClocksOnLeave,
   bossSoon,
   hasBossClock,
   isBossBattle,

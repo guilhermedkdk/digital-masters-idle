@@ -19,9 +19,9 @@ export const FONT = 'Saira Condensed'
 const CHIP = { size: 18, gap: 2, rim: 1.5, under: 3, glyph: 13 }
 // Five chips are as wide as a plate may grow without running into its neighbour's.
 const MOST_CHIPS = 5
-const INK = 0x0b1118
+const INK = 0x060d18
 // The table's dark well, under every bar the canvas draws.
-const TRACK = 0x141c26
+const TRACK = 0x0a1628
 const HP = { ally: 0x4fd98a, enemy: 0xf2c230, low: 0xff5f6d }
 const LOW_HP = 0.3
 const SHIELD = { rim: 0x7cc4ff, fill: 0x6db8ff, stripe: 0xbfe3ff }
@@ -44,7 +44,6 @@ function toneOf(kind: Mark['kind']): number {
     case 'buff':
     case 'shield':
     case 'hot':
-    case 'conversion':
       return TONE.help
     case 'debuff':
     case 'control':

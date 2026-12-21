@@ -24,6 +24,32 @@ export interface SignInOptions {
   dev: boolean
 }
 
+/** What of the admin panel the signed-in account may open. */
+export interface AdminAccess {
+  /** The shortcuts that rewrite the account: development only. */
+  tools: boolean
+  /** The alpha's guest list: the owner's Discord accounts, and development. */
+  allowlist: boolean
+}
+
+/** Invites someone to the alpha: a Discord handle, with or without the "@", or a user id. */
+export const inviteRequest = z.object({
+  who: z.string().trim().min(1).max(40),
+  note: z.string().trim().max(60).optional(),
+})
+
+/** One entry of the alpha's guest list. */
+export interface InvitedView {
+  id: string
+  /** The Discord handle, without the "@"; null for an invite by id not yet used. */
+  username: string | null
+  /** Null until an invite by handle signs in for the first time. */
+  discordId: string | null
+  note: string | null
+  /** The account this Discord user made, if any. */
+  nickname: string | null
+}
+
 /** A signed-in identity still choosing its nickname, with a suggestion from the provider. */
 export interface PendingSignup {
   provider: string
@@ -155,7 +181,11 @@ export const adminCommand = z.discriminatedUnion('kind', [
     digimon: z.uuid(),
     level: digimonLevel.optional(),
     size: size.optional(),
+    // The grade and the upgrade go together, as the egg that hatched it had them.
+    origin: z.object({ grade, upgrade: z.number().int().min(0).max(10) }).optional(),
   }),
+  // Takes a Digimon out of the collection; one on the team has to leave it first.
+  z.object({ kind: z.literal('removeDigimon'), digimon: z.uuid() }),
   z.object({
     kind: z.literal('addEggs'),
     line: id,
@@ -175,6 +205,8 @@ export const adminCommand = z.discriminatedUnion('kind', [
       .max(9 * 60),
   }),
   z.object({ kind: z.literal('defeatBoss'), map: id }),
+  // Forgets the win, so the first victory over the map's boss can be played again.
+  z.object({ kind: z.literal('resetBoss'), map: id }),
   // Moves the account's clocks back, as if the player had been away that long.
   z.object({
     kind: z.literal('absence'),

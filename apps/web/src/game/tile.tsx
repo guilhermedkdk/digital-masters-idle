@@ -43,6 +43,46 @@ function TileField(props: {
   )
 }
 
+// What every tile shows of its Digimon, owned or only offered.
+function TileFace(props: {
+  species: string
+  level: number
+  art?: { width: number; height: number } | undefined
+  animate?: boolean
+  turn?: number | undefined
+  /** The marks only an owned Digimon has, under the emblems. */
+  marks?: ReactNode
+  children?: ReactNode
+}) {
+  const { species, turn } = props
+  const affinity = world.species[species]?.affinity ?? 'free'
+  const element = classification[species]?.element
+  const name = texts.species[species] ?? species
+  return (
+    <span className="digi-tile-face">
+      <TileField species={species} {...(props.art ?? ART)} animate={props.animate === true}>
+        {turn ? (
+          <span className="digi-tile-turn numeric" aria-hidden="true">
+            {turn}
+          </span>
+        ) : null}
+      </TileField>
+      <LevelSeal level={props.level} />
+      {turn ? null : (
+        <span className="digi-tile-marks">
+          <Emblem kind="affinity" id={affinity} size={22} />
+          {element ? <Emblem kind="element" id={element} size={22} /> : null}
+          {props.marks}
+        </span>
+      )}
+      {props.children}
+      <span className="digi-tile-name" style={plateStyle(name)}>
+        {name}
+      </span>
+    </span>
+  )
+}
+
 /**
  * A Digimon the player owns as the one tile of the game: its close-up on the field of its affinity
  * with its element faint behind, the level seal, the marks of what it is and its name on the plate.
@@ -58,36 +98,24 @@ export function DigimonTile(props: {
   turn?: number
   onClick: () => void
 }) {
-  const { digimon, pressed, turn } = props
-  const affinity = world.species[digimon.species]?.affinity ?? 'free'
-  const element = classification[digimon.species]?.element
-  const name = texts.species[digimon.species] ?? digimon.species
+  const { digimon, pressed } = props
   return (
     <button
       type="button"
       className="digi-tile"
-      data-affinity={affinity}
+      data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
       data-fallen={digimon.hp === 0}
       aria-pressed={pressed}
       disabled={props.disabled}
       onClick={props.onClick}
     >
-      <span className="digi-tile-face">
-        <TileField species={digimon.species} {...ART} animate={pressed === true}>
-          {turn ? (
-            <span className="digi-tile-turn numeric" aria-hidden="true">
-              {turn}
-            </span>
-          ) : null}
-        </TileField>
-        <LevelSeal level={digimon.level} />
-        {turn ? null : (
-          <span className="digi-tile-marks">
-            <Emblem kind="affinity" id={affinity} size={22} />
-            {element ? <Emblem kind="element" id={element} size={22} /> : null}
-            {digimon.origin ? <GradeCrest grade={digimon.origin.grade} /> : null}
-          </span>
-        )}
+      <TileFace
+        species={digimon.species}
+        level={digimon.level}
+        animate={pressed === true}
+        turn={props.turn}
+        marks={digimon.origin ? <GradeCrest grade={digimon.origin.grade} /> : null}
+      >
         {digimon.favorite ? (
           <span className="digi-tile-star">
             <span aria-hidden="true">★</span>
@@ -95,10 +123,29 @@ export function DigimonTile(props: {
           </span>
         ) : null}
         {props.note ? <span className="digi-tile-note">{props.note}</span> : null}
-        <span className="digi-tile-name" style={plateStyle(name)}>
-          {name}
-        </span>
-      </span>
+      </TileFace>
     </button>
+  )
+}
+
+/**
+ * The tile of a species nobody owns yet, where a screen offers it (the starter pairs): the same
+ * face, and no button of its own. `art` is the close-up's box in a tile smaller than the collection's.
+ */
+export function SpeciesTile(props: {
+  species: string
+  level: number
+  animate?: boolean
+  art?: { width: number; height: number }
+}) {
+  return (
+    <span className="digi-tile" data-affinity={world.species[props.species]?.affinity ?? 'free'}>
+      <TileFace
+        species={props.species}
+        level={props.level}
+        animate={props.animate === true}
+        art={props.art}
+      />
+    </span>
   )
 }

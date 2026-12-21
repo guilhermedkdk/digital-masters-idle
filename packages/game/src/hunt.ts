@@ -70,12 +70,29 @@ function huntBattle(hunt: Hunt, world: World, seed: string, index: number) {
   })
 }
 
-/** The Hunt battle being fought now, as the next settlement will apply it. */
+// How a battle with this outcome ends the sequence, if it does, from where the Hunt stood before it.
+function endOf(
+  hunt: Pick<Hunt, 'target' | 'victories' | 'tickets'>,
+  outcome: BattleLog['outcome'],
+): HuntResult | null {
+  if (outcome === 'defeat') return 'defeat'
+  // Provisional (DEV-46): the sequence counts victories only, so a battle with no winner ends it.
+  if (outcome === 'impasse') return 'impasse'
+  if (hunt.target !== null && hunt.victories + 1 >= hunt.target) return 'target'
+  if (hunt.tickets - 1 < 1) return 'tickets'
+  return null
+}
+
+/**
+ * The Hunt battle being fought now, as the next settlement will apply it, and how it ends the
+ * sequence when it does (barring a disconnection).
+ */
 export function nextHuntBattle(input: { hunt: Hunt; world: World; seed: string }): {
   startsAt: number
   index: number
   enemies: readonly BossMember[]
   log: BattleLog
+  ends: HuntResult | null
 } | null {
   const log = huntBattle(input.hunt, input.world, input.seed, input.hunt.battleIndex)
   if (!log) return null
@@ -84,6 +101,7 @@ export function nextHuntBattle(input: { hunt: Hunt; world: World; seed: string }
     index: input.hunt.battleIndex,
     enemies: huntOf(input.world, input.hunt.hunt).boss,
     log,
+    ends: endOf(input.hunt, log.outcome),
   }
 }
 
@@ -136,13 +154,9 @@ export function settleHunt(input: {
     fighters.forEach((member, index) => {
       member.hp = log.end.allies[index] ?? 0
     })
-    if (log.outcome === 'defeat') {
-      end('defeat', endsAt)
-      break
-    }
-    if (log.outcome === 'impasse') {
-      // Provisional (DEV-46): the sequence counts victories only, so a battle with no winner ends it.
-      end('impasse', endsAt)
+    const result = endOf({ target: input.hunt.target, victories, tickets }, log.outcome)
+    if (result === 'defeat' || result === 'impasse') {
+      end(result, endsAt)
       break
     }
     const random = createRandom(`${input.seed}:${battleIndex}`)
@@ -152,12 +166,8 @@ export function settleHunt(input: {
     report.victories += 1
     report.chips += chipsFound(random)
     if (random.integer(1, DROP_SCALE) <= HUNT_PROTECTION_CHANCE) report.protections += 1
-    if (input.hunt.target !== null && victories >= input.hunt.target) {
-      end('target', endsAt)
-      break
-    }
-    if (tickets < 1) {
-      end('tickets', endsAt)
+    if (result) {
+      end(result, endsAt)
       break
     }
     // Between victories the HP carries over and the usual potions apply; the fallen stay out

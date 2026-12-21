@@ -6,6 +6,7 @@ import {
   type Closeup,
   type CloseupRow,
   closeups,
+  coveredOf,
   fieldOf,
   plateLift,
   speciesLook,
@@ -303,7 +304,7 @@ export function BossShow(props: { scene: BattleScene; serverNow: () => number; b
 
       const sinceStart = now - scene.startsAt
       const battleTime = Math.max(0, sinceStart)
-      const field = fieldOf(box.width, box.height)
+      const field = fieldOf(box.width, box.height, coveredOf(element))
       const heads: Partial<Record<Side, (value: number) => { x: number; y: number }>> = {}
 
       for (const side of SIDES) {

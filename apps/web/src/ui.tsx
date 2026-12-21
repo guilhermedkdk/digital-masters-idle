@@ -3,21 +3,29 @@ import {
   type EmblemKind,
   type emblemArt,
   fill,
+  hubArt,
   type IconArt,
   type MoveKind,
   sprites,
   texts,
 } from '@dmi/content'
 import type { AccountPortrait } from '@dmi/protocol'
-import arrowLeft from 'pixelarticons/svg/arrow-left.svg?url'
 import close from 'pixelarticons/svg/close.svg?url'
 import logout from 'pixelarticons/svg/logout.svg?url'
 import minus from 'pixelarticons/svg/minus.svg?url'
 import plus from 'pixelarticons/svg/plus.svg?url'
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type FocusEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
+import { useTurned } from './motion'
 
 const ICONS = {
-  'arrow-left': arrowLeft,
   close,
   logout,
   minus,
@@ -43,6 +51,86 @@ export function ArtIcon({ name, size = 40 }: { name: IconArt; size?: number }) {
       height={size}
       draggable={false}
     />
+  )
+}
+
+/** Discord's mark, in the current text color. */
+export function DiscordMark({ size }: { size: number }) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.11 13.11 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.011c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.095 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+    </svg>
+  )
+}
+
+/**
+ * The way back to the view a screen opened from: a cut key with a cyan arrow plate and the painted
+ * icon of where it leads. Every "Voltar a…" inside a window is this key.
+ */
+export function BackButton(props: {
+  art: IconArt
+  label: string
+  onClick: () => void
+  id?: string
+}) {
+  return (
+    <button id={props.id} className="back-button" type="button" onClick={props.onClick}>
+      <span className="back-button-arrow" aria-hidden="true" />
+      <ArtIcon name={props.art} size={26} />
+      {props.label}
+    </button>
+  )
+}
+
+/**
+ * A trash key for what cannot be undone: the first click arms it in red and puts the way out under
+ * the pointer, so a double click cancels; the second click removes.
+ */
+export function RemoveButton(props: {
+  label: string
+  confirm: string
+  cancel: string
+  disabled?: boolean
+  onRemove: () => void
+}) {
+  const [armed, setArmed] = useState(false)
+  const keys = useRef<HTMLSpanElement>(null)
+  const trash = useRef<HTMLButtonElement>(null)
+  const name = armed ? props.confirm : props.label
+  // Looking away disarms it.
+  const onBlur = (event: FocusEvent) => {
+    if (!keys.current?.contains(event.relatedTarget)) setArmed(false)
+  }
+  return (
+    <span className="remove-key" ref={keys}>
+      <button
+        ref={trash}
+        className={`button button-small ${armed ? 'button-danger-solid' : 'button-quiet'}`}
+        type="button"
+        disabled={props.disabled}
+        aria-label={name}
+        title={name}
+        onBlur={onBlur}
+        onClick={() => (armed ? props.onRemove() : setArmed(true))}
+      >
+        <ArtIcon name="trash" size={22} />
+      </button>
+      {armed ? (
+        <button
+          className="button button-small button-quiet"
+          type="button"
+          aria-label={props.cancel}
+          title={props.cancel}
+          onBlur={onBlur}
+          onClick={() => {
+            setArmed(false)
+            trash.current?.focus()
+          }}
+        >
+          <Icon name="close" size={16} />
+        </button>
+      ) : null}
+    </span>
   )
 }
 
@@ -107,30 +195,19 @@ export function GradeGem(props: { grade: string; upgrade?: number }) {
   )
 }
 
-/** A well on the table: a quiet dark area with a hairline rim and an optional small title. */
-export function Panel(props: { title?: string; className?: string; children: ReactNode }) {
-  const id = useId()
-  const titleId = props.title ? id : undefined
-  return (
-    <section className={`panel ${props.className ?? ''}`} aria-labelledby={titleId}>
-      {props.title ? (
-        <h2 className="panel-title" id={titleId}>
-          {props.title}
-        </h2>
-      ) : null}
-      {props.children}
-    </section>
-  )
-}
-
 /** A bar; `tone` picks the fill color, and HP turns red below 30%. */
 export function Bar(props: {
   value: number
   max: number
   tone?: 'hp' | 'energy' | 'xp' | 'progress'
   label: string
+  /** A value the bar is about to reach, drawn ahead of the fill. */
+  ahead?: number | undefined
 }) {
-  const ratio = props.max > 0 ? Math.max(0, Math.min(1, props.value / props.max)) : 0
+  const ratioOf = (value: number) =>
+    props.max > 0 ? Math.max(0, Math.min(1, value / props.max)) : 0
+  const ratio = ratioOf(props.value)
+  const ahead = props.ahead === undefined ? 0 : ratioOf(props.ahead)
   const fill =
     props.tone === 'energy' || props.tone === 'progress'
       ? 'var(--energy)'
@@ -149,7 +226,10 @@ export function Bar(props: {
         max={props.max}
         value={props.value}
       />
-      <span style={{ '--ratio': ratio, '--fill': fill } as CSSProperties} />
+      {ahead > ratio ? (
+        <span className="bar-ahead" style={{ '--ratio': ahead } as CSSProperties} />
+      ) : null}
+      <span className="bar-fill" style={{ '--ratio': ratio, '--fill': fill } as CSSProperties} />
     </span>
   )
 }
@@ -172,6 +252,15 @@ export function Portrait(props: {
   const strip = sprites.species[species]?.se.idle
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
   const scale = Math.min(art / strip.scale, height / strip.frameHeight)
+  return <Strip strip={strip} scale={scale} motion={animate ? 'loop' : 'still'} />
+}
+
+/** A dweller of the Hub facing the camera, cut and sized like a `Portrait`. */
+export function HubDweller(props: { npc: string; height?: number; animate?: boolean }) {
+  const { npc, height = 56, animate = false } = props
+  const strip = hubArt.npcs[npc]
+  if (!strip) return <span className="sprite" style={{ width: height, height }} />
+  const scale = Math.min(PORTRAIT_ART / strip.scale, height / strip.frameHeight)
   return <Strip strip={strip} scale={scale} motion={animate ? 'loop' : 'still'} />
 }
 
@@ -268,12 +357,20 @@ export function GradeCrest({ grade }: { grade: string }) {
   )
 }
 
-/** A Tamer facing the camera, cut from its idle strip; `animate` plays the idle loop. */
-export function TamerPortrait(props: { tamer: string; height?: number; animate?: boolean }) {
-  const { tamer, height = 72, animate = false } = props
+/**
+ * A Tamer facing the camera, cut from its idle strip; `animate` plays the idle loop and `art`, as
+ * on a `Portrait`, lets it draw up to that share of the art's own size.
+ */
+export function TamerPortrait(props: {
+  tamer: string
+  height?: number
+  animate?: boolean
+  art?: number
+}) {
+  const { tamer, height = 72, animate = false, art = PORTRAIT_ART * 1.2 } = props
   const strip = sprites.tamers[tamer]?.idle
   if (!strip) return <span className="sprite" style={{ width: height, height }} />
-  const scale = Math.min((PORTRAIT_ART * 1.2) / strip.scale, height / strip.frameHeight)
+  const scale = Math.min(art / strip.scale, height / strip.frameHeight)
   return <Strip strip={strip} scale={scale} motion={animate ? 'loop' : 'still'} />
 }
 
@@ -308,6 +405,56 @@ export function PortraitArt(props: {
     <span className="portrait-art" style={{ width: size, height: size }}>
       <span style={{ left: Math.round(left), top: Math.round(top) }}>
         <Strip strip={strip} scale={scale} motion={animate ? 'loop' : 'still'} />
+      </span>
+    </span>
+  )
+}
+
+/**
+ * An account's portrait in a round medal over the ground of a map, ringed by the account's
+ * experience and stamped with its level. `rose` plays a level that just went up, from the level
+ * and the share of the ring the account had: the ring runs to its end and starts over, and
+ * `stampMs` in the new level is stamped over the old.
+ */
+export function AccountMedal(props: {
+  portrait: AccountPortrait
+  map: string
+  level: number
+  percent: number
+  rose?: { key: number; level: number; ratio: number; stampMs: number } | null
+}) {
+  const { rose } = props
+  const stamped = useTurned(rose?.key, rose?.stampMs ?? 0)
+  const ground = sprites.backgrounds[props.map]
+  const style = {
+    '--progress': `${props.percent}%`,
+    ...(ground ? { '--ground': `url("${ground}")` } : {}),
+  } as CSSProperties
+  return (
+    <span className="tamer-medal" style={style} aria-hidden="true">
+      <span className="tamer-medal-face">
+        <PortraitArt portrait={props.portrait} animate />
+      </span>
+      {rose ? (
+        <span key={`up-${rose.key}`} className="tamer-medal-up">
+          <svg
+            viewBox="0 0 84 84"
+            style={{ '--was': rose.ratio } as CSSProperties}
+            aria-hidden="true"
+          >
+            <circle cx="42" cy="42" r="39.5" pathLength="1" />
+            <circle cx="42" cy="42" r="39.5" pathLength="1" />
+          </svg>
+          <i />
+          <b />
+        </span>
+      ) : null}
+      <span
+        key={rose && stamped ? `stamp-${rose.key}` : 'level'}
+        className={`tamer-medal-level numeric${rose && stamped ? ' tamer-medal-stamp' : ''}`}
+      >
+        <small>{texts.ui.tamer.badge}</small>
+        {formatNumber(rose && !stamped ? rose.level : props.level)}
       </span>
     </span>
   )
@@ -408,7 +555,7 @@ export function Confirm(props: {
   const box = useRef<HTMLDivElement>(null)
   const cancel = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    box.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
     cancel.current?.focus({ preventScroll: true })
   }, [])
   return (
@@ -499,4 +646,30 @@ export function useCountUp(target: number, ms = COUNT_MS): number {
     return () => cancelAnimationFrame(frame)
   }, [target, ms])
   return shown
+}
+
+/**
+ * Closes a drop list on a press outside `area` or on Escape. Escape stops there, so the window
+ * under the list stays open.
+ */
+export function useDismiss(open: boolean, area: RefObject<HTMLElement | null>, close: () => void) {
+  const latest = useRef(close)
+  latest.current = close
+  useEffect(() => {
+    if (!open) return
+    const away = (event: PointerEvent) => {
+      if (!area.current?.contains(event.target as Node)) latest.current()
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      latest.current()
+    }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', onKey, true)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', onKey, true)
+    }
+  }, [open, area])
 }

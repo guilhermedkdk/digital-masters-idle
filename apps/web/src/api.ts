@@ -1,10 +1,12 @@
 import type { PotionKind } from '@dmi/game'
 import type {
   AccountPortrait,
+  AdminAccess,
   AdminCommand,
   EvolveResponse,
   GameState,
   HatchResponse,
+  InvitedView,
   PendingSignup,
   SignInOptions,
   UpgradeResponse,
@@ -63,6 +65,14 @@ export interface Api {
   fuse(first: string, second: string): Promise<HatchResponse>
   claimMilestone(track: string, level: number): Promise<GameState>
   claimBossEggs(): Promise<GameState>
+  /** What of the admin panel this account may open. */
+  adminAccess(): Promise<AdminAccess>
+  /** The alpha's guest list, for its owners. */
+  allowlist(): Promise<InvitedView[]>
+  /** Invites a Discord handle or user id; the answer is the list with it. */
+  invite(who: string, note: string): Promise<InvitedView[]>
+  /** Takes an entry off the list, which signs that player out. */
+  uninvite(id: string): Promise<InvitedView[]>
   /** The admin panel, in development only: a change to the signed-in account. */
   admin(command: AdminCommand): Promise<GameState>
   /** The admin panel: a throwaway account, signed in in place of the current one. */
@@ -128,6 +138,10 @@ export const httpApi: Api = {
   fuse: (first, second) => call('POST', '/api/fusion', { first, second }),
   claimMilestone: (track, level) => call('POST', '/api/milestones', { track, level }),
   claimBossEggs: () => call('POST', '/api/boss-eggs/claim'),
+  adminAccess: () => call('GET', '/api/admin/access'),
+  allowlist: () => call('GET', '/api/admin/allowlist'),
+  invite: (who, note) => call('POST', '/api/admin/allowlist', { who, note }),
+  uninvite: (id) => call('DELETE', `/api/admin/allowlist/${id}`),
   admin: (command) => call('POST', '/api/admin/commands', command),
   createTestAccount: (input) => call('POST', '/api/admin/accounts', input),
 }

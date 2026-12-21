@@ -132,6 +132,12 @@ test('the guest door is closed unless the server opens it', async () => {
   expect(refused.statusCode).toBe(404)
 })
 
+test('the dev login does not exist unless the server opens it', async () => {
+  server = await startServer()
+  const refused = await new Browser(server.app).request('POST', '/api/auth/dev', { user: 'tester' })
+  expect(refused.statusCode).toBe(404)
+})
+
 test('guest signups are limited per address', async () => {
   server = await startServer({ guestLogin: true })
   const browser = new Browser(server.app)

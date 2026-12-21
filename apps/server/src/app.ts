@@ -2,12 +2,14 @@ import type { World } from '@dmi/game'
 import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
 import Fastify, { type FastifyServerOptions } from 'fastify'
+import { registerAllowlistRoutes } from './admin/allowlist'
 import { registerAdminRoutes } from './admin/routes'
 import type { OAuthProviders } from './auth/oauth'
 import { registerAuthRoutes } from './auth/routes'
 import type { Database } from './db/client'
 import { registerGameRoutes } from './game/routes'
 import { HttpError, registerErrorHandler, registerOriginCheck } from './http'
+import { registerSite } from './site'
 
 /** Everything the app talks to, so tests can hand in PGlite, a fake Discord and their own clock. */
 export interface Deps {
@@ -19,11 +21,19 @@ export interface Deps {
   devLogin: boolean
   guestLogin: boolean
   adminTools: boolean
+  /** The Discord user ids that manage the guest list. */
+  owners: readonly string[]
 }
 
 /** Builds the HTTP app without listening, so tests drive it through `inject`. */
-export function buildApp(deps: Deps & Pick<FastifyServerOptions, 'logger' | 'trustProxy'>) {
-  const { logger, trustProxy, ...rest } = deps
+export function buildApp(
+  deps: Deps &
+    Pick<FastifyServerOptions, 'logger' | 'trustProxy'> & {
+      /** The built site's folder, served next to the API; without it a proxy in front serves the site. */
+      site?: string | undefined
+    },
+) {
+  const { logger, trustProxy, site, ...rest } = deps
   const app = Fastify({ logger: logger ?? false, trustProxy: trustProxy ?? false })
 
   app.register(cookie)
@@ -34,10 +44,12 @@ export function buildApp(deps: Deps & Pick<FastifyServerOptions, 'logger' | 'tru
   })
   registerErrorHandler(app)
   registerOriginCheck(app)
+  if (site) registerSite(app, site)
   app.get('/api/health', async () => ({ status: 'ok' as const }))
   app.register(async (scope) => {
     registerAuthRoutes(scope, rest)
     registerGameRoutes(scope, rest)
+    registerAllowlistRoutes(scope, rest)
     if (rest.adminTools) registerAdminRoutes(scope, rest)
   })
 

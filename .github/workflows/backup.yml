@@ -1,0 +1,39 @@
+name: Backup
+
+# The free host has no machine of its own for a cron, so GitHub dumps the Supabase database to
+# Cloudflare R2 once a day. The bucket's lifecycle rule drops dumps after 7 days (docs/DEPLOY.md).
+on:
+  schedule:
+    # 03:30 in Brasília; GitHub may start it a few hours late.
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dump:
+    name: Banco para o R2
+    runs-on: ubuntu-latest
+    steps:
+      # pg_dump refuses a server newer than itself; Supabase runs Postgres 17.
+      - name: pg_dump 17
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+      - name: Dump and upload
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          name="dmi-$(date -u +%Y-%m-%dT%H%M%SZ).dump"
+          # Only the game's tables and the migration log; the rest belongs to Supabase.
+          /usr/lib/postgresql/17/bin/pg_dump "$DATABASE_URL" --format=custom --no-owner \
+            --no-privileges --schema=public --schema=drizzle --file="$name"
+          aws s3 cp "$name" "s3://${R2_BUCKET}/${name}" \
+            --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"

@@ -92,6 +92,12 @@ test('a Hunt under way is staged like a boss fight against its pair, on the cave
       { species: 'terriermon', size: 120 },
     ],
   })
+  // Only the battle that ends the sequence leaves its outcome to the report.
+  state.inventory.tickets = 5
+  const scene = huntScene(state, world)
+  expect(scene?.huntEnds).toBe(scene?.log.outcome !== 'victory')
+  state.hunt.target = 1
+  expect(huntScene(state, world)?.huntEnds).toBe(true)
   // The farm stopped for the Hunt, not for the player to bring it back.
   expect(nextAction(state).kind).not.toBe('resume')
 })

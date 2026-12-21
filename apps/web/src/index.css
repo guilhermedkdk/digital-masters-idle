@@ -3,28 +3,47 @@
 @import "@fontsource/saira/900-italic.css";
 @import "@fontsource/saira-condensed/700.css";
 @import "@fontsource/saira-condensed/800.css";
+@import "@fontsource/oxanium/latin-600.css";
+@import "@fontsource/oxanium/latin-700.css";
+@import "@fontsource/oxanium/latin-800.css";
+
+/* Holo: the interface is a navy projection lit in cyan; green belongs to the maps, gold to the
+   main actions. The plates are Arquivo's: steel-edged glass with a short cyan tab. */
+@property --tab-w {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 34px;
+}
 
 :root {
-  --felt: #23303f;
-  --felt-deep: #18222e;
-  --felt-hi: #2c3d50;
-  --well: rgb(0 0 0 / 0.16);
-  --raised: #2b3a4c;
-  --raised-hi: #34485f;
-  --raised-lo: #1d2938;
-  --screen: #1f2b39;
-  --rim: rgb(255 255 255 / 0.14);
-  --rim-strong: rgb(255 255 255 / 0.32);
-  --ink: #f4f1e8;
-  --ink-dim: #b5bdc8;
+  --void: #060d18;
+  --felt: #0c1a2e;
+  --felt-deep: #071121;
+  --felt-hi: #13284a;
+  --well: rgb(4 11 22 / 0.5);
+  --raised: #14325c;
+  --raised-hi: #1a4278;
+  --raised-lo: #0c2447;
+  --screen: #0a1628;
+  --rim: rgb(79 216 255 / 0.22);
+  --rim-strong: rgb(79 216 255 / 0.5);
+  --cy: #4fd8ff;
+  --cy-hi: #b5f0ff;
+  --cy-deep: #1a8fc4;
+  --glass: rgb(19 35 58 / 0.82);
+  --glass-edge: #2b4466;
+  --steel: #33527a;
+  --steel-hi: #3a5a84;
+  --ink: #eaf3ff;
+  --ink-dim: #93a9c7;
   --stock: #f7f4ec;
   --stock-ink: #1d2430;
   --stock-dim: #5d6474;
   --stock-rule: #d9d2c0;
   --gold: #f2c230;
-  --gold-hi: #f7d35e;
+  --gold-hi: #ffe07a;
   --gold-deep: #c99a12;
-  --ink-on-gold: #1d2430;
+  --ink-on-gold: #1a1405;
   --hp: #4fd98a;
   --hp-low: #ff5f6d;
   --xp: #3d8bfd;
@@ -43,6 +62,7 @@
   --grade-s: #f2c230;
 
   --head: "Saira Condensed", "Saira", system-ui, sans-serif;
+  --display: "Oxanium", "Saira Condensed", system-ui, sans-serif;
   --text: "Saira", system-ui, sans-serif;
 
   --space-1: 4px;
@@ -52,9 +72,21 @@
   --space-5: 24px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* What is projected arrives on the first; a line of light crosses on the second. */
+  --ease-project: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-sweep: cubic-bezier(0.33, 1, 0.68, 1);
+  /* How much of the stage's foot the team's cards cover; the field and the HUD keep above it. */
+  --stage-covered: 0px;
 
   color: var(--ink);
-  background: var(--felt-deep);
+  /* On the root and not the body: the body's would paint over the backdrop layer (z-index -1). */
+  background:
+    radial-gradient(70% 45% at 50% 100%, rgb(79 216 255 / 0.13), transparent 70%),
+    radial-gradient(45% 35% at 8% 0%, rgb(26 143 196 / 0.1), transparent 70%),
+    repeating-linear-gradient(0deg, rgb(79 216 255 / 0.035) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, rgb(79 216 255 / 0.035) 0 1px, transparent 1px 32px),
+    linear-gradient(#081325, var(--void));
+  background-attachment: fixed;
   font-family: var(--text);
   font-size: 15px;
   line-height: 1.4;
@@ -69,14 +101,6 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background:
-    repeating-radial-gradient(
-      circle at 30% 20%,
-      rgb(255 255 255 / 0.018) 0 1px,
-      transparent 1px 3px
-    ),
-    radial-gradient(80% 70% at 45% 40%, var(--felt-hi), var(--felt) 55%, var(--felt-deep));
-  background-attachment: fixed;
 }
 
 ::selection {
@@ -85,12 +109,12 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--focus, var(--gold));
   outline-offset: 2px;
 }
 
 * {
-  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+  scrollbar-color: rgb(79 216 255 / 0.35) transparent;
   scrollbar-width: thin;
 }
 
@@ -105,8 +129,8 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-family: var(--head);
-  font-weight: 800;
+  font-family: var(--display);
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
@@ -118,47 +142,99 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
+/* A glass plate with its top-right and bottom-left corners cut and a short cyan tab on top. The
+   skin lies on ::before, so what opens from a plate (its options menu) is not cut with it.
+   --tick: transparent drops the tab. */
 .panel {
+  --k: 10px;
+  --bd: var(--glass-edge);
+  --fill: var(--glass);
+  --tick: var(--cy);
   position: relative;
+  isolation: isolate;
   min-width: 0;
   padding: 14px;
-  border: 1px solid var(--rim);
-  border-radius: 16px;
-  background: var(--well);
 }
 
-.panel-title {
-  margin: 0 0 10px;
-  color: var(--ink-dim);
-  font-family: var(--head);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--tick), var(--tick)) left 14px top 0 / 34px 3px no-repeat border-box,
+    linear-gradient(225deg, transparent 50%, var(--bd) 50% calc(50% + 1.5px), transparent 0) right
+    top / var(--k) var(--k) no-repeat border-box,
+    linear-gradient(225deg, transparent calc(50% - 1.5px), var(--bd) 0 50%, transparent 0) left
+    bottom / var(--k) var(--k) no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) top / 100% 1px no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) bottom / 100% 1px no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) left / 1px 100% no-repeat border-box,
+    linear-gradient(var(--bd), var(--bd)) right / 1px 100% no-repeat border-box,
+    var(--fill);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--k)) 0,
+    100% var(--k),
+    100% 100%,
+    var(--k) 100%,
+    0 calc(100% - var(--k))
+  );
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+  pointer-events: none;
 }
 
+/* Arquivo keys: a cut plate with a steel edge and a cyan tab that runs across it on hover. The
+   edge, face and tab are variables, so a variant changes colours without redrawing the shape. The
+   edge is painted under the tab, never as a border or inset shadow, which would cross the tab's top
+   row. */
 .button {
+  --k: 8px;
+  --edge: var(--steel);
+  --face: linear-gradient(180deg, #1a2f4f, #142641);
+  --tab: var(--cy);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-height: 40px;
-  padding: 8px 16px;
-  border: 1px solid var(--rim);
-  border-radius: 12px;
-  background: var(--raised);
+  padding: 8px 18px;
+  border: 0;
+  background:
+    linear-gradient(var(--tab), var(--tab)) var(--tab-at, left 12px top 0) / var(--tab-w) 3px
+    no-repeat,
+    linear-gradient(225deg, transparent 50%, var(--edge) 50% calc(50% + 1.5px), transparent 0) right
+    top / var(--k) var(--k) no-repeat,
+    linear-gradient(225deg, transparent calc(50% - 1.5px), var(--edge) 0 50%, transparent 0) left
+    bottom / var(--k) var(--k) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) top / 100% 1px no-repeat,
+    linear-gradient(var(--edge), var(--edge)) bottom / 100% 1px no-repeat,
+    linear-gradient(var(--edge), var(--edge)) left / 1px 100% no-repeat,
+    linear-gradient(var(--edge), var(--edge)) right / 1px 100% no-repeat,
+    var(--face);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--k)) 0,
+    100% var(--k),
+    100% 100%,
+    var(--k) 100%,
+    0 calc(100% - var(--k))
+  );
   color: var(--ink);
   font-family: var(--head);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-decoration: none;
   text-transform: uppercase;
+  outline-offset: -5px;
   cursor: pointer;
   transition:
-    border-color 120ms ease-out,
-    background 120ms ease-out,
-    translate 120ms ease-out;
+    color 120ms ease-out,
+    translate 120ms ease-out,
+    --tab-w 160ms var(--ease-out);
 }
 
 .button:disabled {
@@ -167,35 +243,58 @@ p {
 }
 
 .button:hover:not(:disabled) {
-  border-color: var(--rim-strong);
-  background: var(--raised-hi);
+  --edge: var(--cy);
+  --face: linear-gradient(180deg, #213b62, #1a3153);
+  --tab-w: calc(100% - 24px);
+  color: var(--cy-hi);
 }
 
 .button:active:not(:disabled) {
+  --edge: var(--cy);
+  --face: #0f1e34;
   translate: 0 1px;
 }
 
 .button-primary {
-  border-color: var(--gold-deep);
-  background: linear-gradient(var(--gold-hi), var(--gold));
+  --edge: #fff0b0;
+  --face: linear-gradient(180deg, var(--gold-hi), var(--gold));
+  --tab: var(--ink-on-gold);
+  --focus: var(--ink-on-gold);
   color: var(--ink-on-gold);
 }
 
+/* A gold action not yet open stays a hollow gold plate: faded gold over navy reads as mud. */
+.button-primary:disabled {
+  --edge: rgb(242 194 48 / 0.5);
+  --face: rgb(242 194 48 / 0.08);
+  --tab: rgb(242 194 48 / 0.5);
+  color: var(--gold);
+  opacity: 0.75;
+}
+
 .button-primary:hover:not(:disabled) {
-  border-color: var(--gold-deep);
-  background: var(--gold-hi);
+  --edge: #fff0b0;
+  --face: linear-gradient(180deg, #fff0b0, var(--gold-hi));
+  color: var(--ink-on-gold);
+}
+
+.button-primary:active:not(:disabled) {
+  --edge: #fff0b0;
+  --face: linear-gradient(180deg, var(--gold), #d2a10f);
 }
 
 .button-small {
+  --k: 6px;
+  --tab-w: 20px;
   min-height: 32px;
   padding: 4px 12px;
-  border-radius: 10px;
-  font-size: 15px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
 .button-quiet {
-  background: transparent;
+  --edge: var(--glass-edge);
+  --face: rgb(4 11 22 / 0.4);
 }
 
 .icon {
@@ -220,19 +319,45 @@ p {
   position: relative;
   display: block;
   height: 8px;
-  border-radius: 4px;
-  background: var(--track, rgb(255 255 255 / 0.1));
+  border-radius: 1px;
+  background: var(--track, rgb(79 216 255 / 0.1));
   overflow: hidden;
 }
 
 .bar > span {
   position: absolute;
   inset: 0;
-  border-radius: 4px;
+  border-radius: 1px;
   background: var(--fill, var(--hp));
   transform: scaleX(var(--ratio, 0));
   transform-origin: left;
   transition: transform 240ms var(--ease-out);
+}
+
+/* What the bar is about to reach: the same colour, striped and breathing behind the fill. */
+.bar > .bar-ahead {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--hp) 55%, transparent) 0 3px,
+    color-mix(in srgb, var(--hp) 25%, transparent) 3px 6px
+  );
+  animation: bar-ahead 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes bar-ahead {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar > .bar-ahead {
+    animation: none;
+  }
 }
 
 .chip {
@@ -240,9 +365,10 @@ p {
   align-items: center;
   gap: 4px;
   padding: 3px 10px;
-  border: 1px solid var(--rim);
-  border-radius: 999px;
-  background: transparent;
+  border: 0;
+  background: rgb(4 11 22 / 0.4);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px));
   color: var(--ink-dim);
   font-size: 13px;
   font-weight: 600;
@@ -253,9 +379,15 @@ button.chip {
   cursor: pointer;
 }
 
+button.chip:hover {
+  box-shadow: inset 0 0 0 1px var(--cy);
+  color: var(--cy-hi);
+}
+
 .chip-on,
 .chip[aria-pressed="true"] {
-  border-color: var(--gold);
+  background: rgb(242 194 48 / 0.12);
+  box-shadow: inset 0 0 0 1px var(--gold);
   color: var(--gold-hi);
 }
 
@@ -267,8 +399,8 @@ input[type="checkbox"] {
   height: 20px;
   margin: 0;
   border: 1px solid var(--rim-strong);
-  border-radius: 6px;
-  background: rgb(0 0 0 / 0.25);
+  border-radius: 2px;
+  background: rgb(4 11 22 / 0.6);
   cursor: pointer;
 }
 
@@ -276,7 +408,7 @@ input[type="checkbox"]:checked::after {
   content: "";
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: 1px;
   background: var(--gold);
 }
 
@@ -286,8 +418,16 @@ input[type="number"] {
   min-height: 40px;
   padding: 8px 12px;
   border: 1px solid var(--rim-strong);
-  border-radius: 10px;
-  background: rgb(0 0 0 / 0.25);
+  border-radius: 2px;
+  background: rgb(4 11 22 / 0.6);
+}
+
+input:not([type]):focus,
+input[type="text"]:focus,
+input[type="number"]:focus {
+  border-color: var(--cy);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(79 216 255 / 0.18);
 }
 
 input[type="range"] {
@@ -337,7 +477,7 @@ input[type="range"] {
   justify-self: center;
   padding: 2px 18px;
   border: 4px solid currentColor;
-  border-radius: 10px;
+  border-radius: 4px;
   color: var(--gold);
   font-family: var(--head);
   font-size: 56px;
@@ -390,7 +530,7 @@ input[type="range"] {
   --face-top: #f4f1e8;
   --face-mid: #b5bdc8;
   --face-low: #7d8899;
-  --outline: #18222e;
+  --outline: #071121;
   --glow: #627390;
 }
 

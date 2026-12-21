@@ -98,13 +98,15 @@ test('the Hub pauses the boss clock, and ten minutes out of combat reset it', as
   // A starter pair falls in the first minutes of Map 1 (DEV-22), so the team is strong here.
   await server.db.update(digimon).set({ level: 50 })
   server.advance(60_000)
-  const running = (await me()).farm.bossClocks.forest
-  expect(running).toBeGreaterThan(0)
+  expect((await me()).farm.bossClocks.forest).toBeGreaterThan(0)
 
-  await browser.request('POST', '/api/hub')
+  // The clock keeps the minute farmed to the moment the team left, the battle under way included
+  // and the rest still ahead left out.
+  const left = (await browser.request('POST', '/api/hub')).json<GameState>()
+  expect(left.farm.bossClocks).toEqual({ forest: 60_000 })
   server.advance(60_000)
   const back = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
-  expect(back.farm.bossClocks).toEqual({ forest: running })
+  expect(back.farm.bossClocks).toEqual({ forest: 60_000 })
 
   await browser.request('POST', '/api/hub')
   // Online all along: a request every minute keeps the player within the tolerance.
@@ -114,6 +116,72 @@ test('the Hub pauses the boss clock, and ten minutes out of combat reset it', as
   }
   const reset = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
   expect(reset.farm.bossClocks).toEqual({})
+})
+
+test('nine and a half minutes, the Hub, then back: the tenth minute farmed rolls for the boss', async () => {
+  // HUNT5 and HUNT6 through the routes, a request every 10 s as an open page makes.
+  await server.db.update(digimon).set({ level: 50 })
+  const wait = async (ms: number) => {
+    for (let spent = 0; spent < ms; spent += 10_000) {
+      server.advance(Math.min(10_000, ms - spent))
+      await me()
+    }
+  }
+  await wait(570_000)
+  const hub = (await browser.request('POST', '/api/hub')).json<GameState>()
+  expect(hub.farm.bossClocks).toEqual({ forest: 570_000 })
+  await wait(60_000)
+  expect((await me()).farm.bossClocks).toEqual({ forest: 570_000 })
+
+  await browser.request('PUT', '/api/farm', { map: 'forest' })
+  await wait(25_000)
+  // Short of ten minutes there is no roll yet.
+  const before = await me()
+  expect(before.farm.earnings.bossVictories).toBe(0)
+  expect(before.farm.bossClocks.forest).toBeGreaterThan(590_000)
+  await wait(60_000)
+  // Past them the roll came: the boss was met (won or lost) or the miss started a new cycle.
+  const after = await me()
+  expect(after.farm.bossClocks.forest ?? 0).toBeLessThan(90_000)
+})
+
+test('a team that falls to common enemies keeps its clock at the Hub, paused where it fell', async () => {
+  // HUNT6: the defeat takes the team out of combat, which pauses the clock; only a boss defeat
+  // zeroes it (B7.1). Level-1 starters fall on Map 1 within minutes.
+  await browser.request('POST', '/api/hub')
+  await server.db.update(digimon).set({ level: 1 })
+  const sent = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
+  let state = sent
+  for (let step = 0; step < 54 && state.farm.status === 'farming'; step++) {
+    server.advance(10_000)
+    state = await me()
+  }
+  expect(state.farm.status).toBe('stopped')
+  const fellAt = state.farm.leftAt ?? 0
+  expect(state.farm.bossClocks).toEqual({ forest: fellAt - sent.now })
+
+  // Online at the Hub, a request every 10 s: five minutes later the clock still waits there.
+  for (let step = 0; step < 30; step++) {
+    server.advance(10_000)
+    await me()
+  }
+  expect((await me()).farm.bossClocks).toEqual({ forest: fellAt - sent.now })
+})
+
+test('short stays on a map add up on its clock to the second, battle or not', async () => {
+  // HUNT6: in and out of the map, the clock pauses where it was and runs on from there.
+  await server.db.update(digimon).set({ level: 50 })
+  await browser.request('POST', '/api/hub')
+  const stays = [5000, 2000, 7000, 31_000]
+  let farmed = 0
+  for (const stay of stays) {
+    await browser.request('PUT', '/api/farm', { map: 'forest' })
+    server.advance(stay)
+    farmed += stay
+    const hub = (await browser.request('POST', '/api/hub')).json<GameState>()
+    expect(hub.farm.bossClocks).toEqual({ forest: farmed })
+    server.advance(3000)
+  }
 })
 
 test('an absence resets the boss clocks of an account left without a team', async () => {

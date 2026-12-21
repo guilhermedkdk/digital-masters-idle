@@ -1,8 +1,7 @@
-import { fill, type HubPointId, type IconArt, sprites, texts, world } from '@dmi/content'
-import { type BattleLog, HUNT_LINK_MS } from '@dmi/game'
-import type { GameState } from '@dmi/protocol'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { type HubPointId, type IconArt, sprites, texts, world } from '@dmi/content'
+import { type BattleLog, HUNT_LINK_MS, OUT_OF_COMBAT_MS } from '@dmi/game'
+import type { AdminAccess, GameState } from '@dmi/protocol'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type Api, ApiError } from '../api'
 import { OutcomeWord } from '../battle/OutcomeWord'
 import {
@@ -18,8 +17,11 @@ import {
 import { heldUntil, stageScene } from '../battle/show'
 import { walkMsTo } from '../battle/walk'
 import type { HubView } from '../hub/view'
-import { ArtIcon, formatNumber } from '../ui'
+import { moves, Projected } from '../motion'
+import { ArtIcon } from '../ui'
+import { HoloBackdrop } from './backdrop'
 import { HuntStatus } from './hunts'
+import { type LevelUp, levelUps, newborn } from './moments'
 import { ChatPanel, IncubatorPanel, type PlateOption, TamerPanel, TeamDock } from './panels'
 import { type Open, type ScreenId, Screens } from './screens'
 import { type BossClock, BossComing, MapEarningsPeek, NextNotice } from './stage-head'
@@ -36,6 +38,11 @@ const BOSS_RESULT_MS = 2500
 // The Hub that follows a boss's outcome within this long comes in quietly, its result already up.
 const AFTER_OUTRO_MS = 1500
 const TOAST_MS = 3500
+// The table lights up once, as the game comes in: its last part is lit by then.
+const ARRIVAL_MS = 900
+// A level going up plays on the card and on the field, then on the plate: over by then.
+const LEVEL_UP_MS = 2000
+const ACCOUNT_UP_MS = 1500
 
 const walkMs = (map: string, index: number) => walkMsTo(sprites.walks[map], index)
 
@@ -86,8 +93,49 @@ export function Game(props: {
     request?: number
   } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // What of the admin panel the server opens to this account; closed until it answers.
+  const [access, setAccess] = useState<AdminAccess>({ tools: false, allowlist: false })
+  useEffect(() => {
+    let live = true
+    api.adminAccess().then(
+      (answer) => live && setAccess(answer),
+      () => undefined,
+    )
+    return () => {
+      live = false
+    }
+  }, [api])
+  const admin = access.tools || access.allowlist
   const [toast, setToast] = useState<{ text: string; key: number } | null>(null)
+  const [arriving, setArriving] = useState(moves)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setArriving(false), ARRIVAL_MS)
+    return () => window.clearTimeout(timer)
+  }, [])
   const [, setTick] = useState(0)
+
+  // The state as last applied, for what the next one changes.
+  const stateRef = useRef(props.initial)
+  // Counts the levels that went up, so one never passes for the one before it.
+  const moment = useRef(0)
+  // A Digimon just born stands where the incubator was until the player meets it; `egg` is the
+  // egg it left, when it hatched with the game open.
+  const [born, setBorn] = useState<{ id: string; egg: GameState['incubator'] } | null>(() => {
+    const digimon = newborn(props.initial)
+    return digimon ? { id: digimon.id, egg: null } : null
+  })
+  const [risen, setRisen] = useState<{ key: number; ups: LevelUp[] } | null>(null)
+  const [rose, setRose] = useState<{ key: number; level: number; xp: number } | null>(null)
+  useEffect(() => {
+    if (!risen) return
+    const timer = window.setTimeout(() => setRisen(null), LEVEL_UP_MS)
+    return () => window.clearTimeout(timer)
+  }, [risen])
+  useEffect(() => {
+    if (!rose) return
+    const timer = window.setTimeout(() => setRose(null), ACCOUNT_UP_MS)
+    return () => window.clearTimeout(timer)
+  }, [rose])
 
   const serverNow = useCallback(() => Date.now() + offset, [offset])
 
@@ -109,6 +157,25 @@ export function Game(props: {
     if (boss?.staging?.outro && earned.bossVictories > 0) {
       const { bits, dna, tickets, eggs } = earned
       setSpoils({ key: boss.key, bits, dna, tickets, eggs })
+    }
+    const before = stateRef.current
+    stateRef.current = next
+    const hatched = newborn(next)
+    if (hatched) setBorn({ id: hatched.id, egg: before.incubator })
+    // A new egg takes the incubator back.
+    else if (next.incubator && next.incubator.startedAt !== before.incubator?.startedAt) {
+      setBorn(null)
+    }
+    if (!moves()) return
+    const ups = levelUps(before, next)
+    if (ups.length > 0) {
+      moment.current += 1
+      setRisen({ key: moment.current, ups })
+    }
+    if (next.account.level > before.account.level) {
+      const { level, xp } = before.account
+      moment.current += 1
+      setRose({ key: moment.current, level, xp })
     }
   }, [])
 
@@ -198,6 +265,7 @@ export function Game(props: {
     const was = huntWas.current
     huntWas.current = state.hunt?.status
     if (was === 'hunting' && state.hunt?.status === 'ended') {
+      setClosing(false)
       setOpen({ screen: 'hunts', focus: 'report' })
     }
   }, [state.hunt?.status, held])
@@ -212,9 +280,10 @@ export function Game(props: {
   const onEnd = useCallback(
     (key: string) => {
       // The next state stages the next battle at once, so the boss outcome is kept apart.
-      // A farm boss plays its own outcome; a Hunt battle only stamps the field.
+      // A farm boss plays its own outcome; a Hunt battle only stamps the field, and the last one
+      // leaves its outcome to the report.
       const ended = stagedRef.current?.key === key ? stagedRef.current : null
-      if (ended?.mode === 'boss' && !ended.staging?.outro) {
+      if (ended?.mode === 'boss' && !ended.staging?.outro && !ended.huntEnds) {
         const until = ended.startsAt + ended.log.endMs + BOSS_RESULT_MS
         setBossResult({ outcome: ended.log.outcome, until })
       }
@@ -243,11 +312,14 @@ export function Game(props: {
     [],
   )
 
-  const onOpen: Open = useCallback(
-    (screen, focus) =>
-      setOpen((current) => ({ screen, focus, request: (current?.request ?? 0) + 1 })),
-    [],
-  )
+  // A window on its way out still shows, but it is closed: the table under it takes clicks at once.
+  const [closing, setClosing] = useState(false)
+  const shown = closing ? null : open
+
+  const onOpen: Open = useCallback((screen, focus) => {
+    setClosing(false)
+    setOpen((current) => ({ screen, focus, request: (current?.request ?? 0) + 1 }))
+  }, [])
 
   // A short word over the field, for what a closed window just did there.
   const notify = useCallback(
@@ -261,27 +333,46 @@ export function Game(props: {
   }, [toast])
 
   // The window stays until the player closes it: its own button, its menu door again or Escape.
-  // Closing plays it out where the browser can hold its last frame; elsewhere it just goes.
+  // It folds back into its menu door; with motion reduced, or no animations (tests), it just goes.
+  // A view transition held its last frame instead, but the page ignored clicks until it ended.
+  const floatRef = useRef<HTMLDivElement>(null)
   const close = useCallback(() => {
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (typeof document.startViewTransition !== 'function' || still) {
+    if (!moves()) {
       setOpen(null)
       return
     }
-    document.startViewTransition(() => flushSync(() => setOpen(null)))
+    setClosing(true)
   }, [])
+  const closed = useCallback(() => {
+    setOpen(null)
+    setClosing(false)
+  }, [])
+  // In case the way out never reports its end.
+  useEffect(() => {
+    if (!closing) return
+    const timer = window.setTimeout(closed, 400)
+    return () => window.clearTimeout(timer)
+  }, [closing, closed])
 
-  // The window grows out of the menu door it came from.
-  const floatRef = useRef<HTMLDivElement>(null)
+  // The window is projected from the menu door it came from: where the door stands against the
+  // window's box, for the light to leave from. With no door lit, it leaves from the whole edge.
   const menuRef = useRef<HTMLElement>(null)
   const openScreen = open?.screen
   useLayoutEffect(() => {
     const float = floatRef.current
     if (!float || !openScreen) return
-    const button = menuRef.current?.querySelector('[aria-pressed="true"]')
-    const at = button?.getBoundingClientRect()
-    const top = float.getBoundingClientRect().top
-    float.style.setProperty('--origin-y', at ? `${at.top + at.height / 2 - top}px` : '')
+    const door = menuRef.current?.querySelector('[aria-pressed="true"]')?.getBoundingClientRect()
+    const box = float.getBoundingClientRect()
+    const gaps = {
+      top: door && door.top - box.top,
+      right: door && box.right - door.right,
+      bottom: door && box.bottom - door.bottom,
+      left: door && door.left - box.left,
+    }
+    for (const [side, gap] of Object.entries(gaps)) {
+      if (gap === undefined) float.style.removeProperty(`--door-${side}`)
+      else float.style.setProperty(`--door-${side}`, `${Math.max(0, gap)}px`)
+    }
   }, [openScreen])
   useEffect(() => {
     if (!open) return
@@ -291,47 +382,71 @@ export function Game(props: {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open, close])
-  const toggle = (screen: ScreenId) => (open?.screen === screen ? close() : setOpen({ screen }))
+  const shownScreen = shown?.screen
+  const toggle = useCallback(
+    (screen: ScreenId) => {
+      if (shownScreen === screen) return close()
+      setClosing(false)
+      setOpen({ screen })
+    },
+    [shownScreen, close],
+  )
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     const done = await run(async () => {
       await api.logout()
       return true
     })
     if (done) onSignedOut()
-  }
+  }, [run, api, onSignedOut])
 
-  const options: PlateOption[] = [
-    {
-      label: texts.ui.nav.account,
-      hint: texts.ui.nav.accountHint,
-      art: 'account',
-      onClick: () => toggle('account'),
-    },
-    {
-      label: texts.ui.nav.credits,
-      hint: texts.ui.nav.creditsHint,
-      art: 'credits',
-      onClick: () => toggle('credits'),
-    },
-    ...(import.meta.env.DEV
-      ? [
-          {
-            label: texts.ui.admin.open,
-            hint: texts.ui.admin.openHint,
-            art: 'admin',
-            onClick: () => toggle('admin'),
-          } satisfies PlateOption,
-        ]
-      : []),
-    {
-      label: texts.ui.nav.logout,
-      hint: texts.ui.nav.logoutHint,
-      icon: 'logout',
-      tone: 'out',
-      onClick: () => void logout(),
-    },
-  ]
+  // Kept between renders so the plate skips the clock's every second.
+  const options = useMemo<PlateOption[]>(
+    () => [
+      {
+        label: texts.ui.nav.account,
+        hint: texts.ui.nav.accountHint,
+        art: 'account',
+        onClick: () => toggle('account'),
+      },
+      {
+        label: texts.ui.nav.credits,
+        hint: texts.ui.nav.creditsHint,
+        art: 'credits',
+        onClick: () => toggle('credits'),
+      },
+      ...(admin
+        ? [
+            {
+              label: texts.ui.admin.open,
+              hint: texts.ui.admin.openHint,
+              art: 'admin',
+              onClick: () => toggle('admin'),
+            } satisfies PlateOption,
+          ]
+        : []),
+      {
+        label: texts.ui.nav.logout,
+        hint: texts.ui.nav.logoutHint,
+        icon: 'logout',
+        tone: 'out',
+        onClick: () => void logout(),
+      },
+    ],
+    [toggle, logout, admin],
+  )
+  const onPortrait = useCallback(() => onOpen('account', 'portrait'), [onOpen])
+  const bornId = born?.id
+  const onMeet = useCallback(() => {
+    setBorn(null)
+    if (bornId) onOpen('collection', bornId)
+  }, [bornId, onOpen])
+  const fieldRisen = useMemo(
+    () => risen?.ups.map(({ slot, level }) => ({ slot, level })) ?? null,
+    [risen],
+  )
+  const farmMap = state.farm.map
+  const onResume = useCallback(() => void act(() => api.farm(farmMap)), [act, api, farmMap])
 
   const now = serverNow()
   const next = nextAction(state)
@@ -360,13 +475,10 @@ export function Game(props: {
     : world.maps.find(({ id }) => id === (scene?.map ?? state.farm.map))
 
   return (
-    <div className={`game ${open ? 'game-open' : ''}`}>
+    <div className={`game${open ? ' game-open' : ''}${arriving ? ' game-arriving' : ''}`}>
+      <HoloBackdrop />
       <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
-      <TamerPanel
-        state={state}
-        options={options}
-        onPortrait={() => onOpen('account', 'portrait')}
-      />
+      <TamerPanel state={state} options={options} onPortrait={onPortrait} rose={rose} />
 
       <aside className="game-left">
         <nav className="game-menu" aria-label={texts.ui.nav.menu} ref={menuRef}>
@@ -375,27 +487,16 @@ export function Game(props: {
               key={id}
               type="button"
               className="menu-button"
-              aria-pressed={open?.screen === id}
+              aria-pressed={shownScreen === id}
               onClick={() => toggle(id)}
             >
               <ArtIcon name={icon} size={56} />
               <span>{label}</span>
               {badge[id] ? <span className="menu-badge" aria-hidden="true" /> : null}
-              {id === 'hunts' ? (
-                // The count repeats the Hunts screen's, so it stays out of the button's name.
-                <span
-                  className="menu-count numeric"
-                  title={fill(texts.ui.nav.tickets, { count: state.inventory.tickets })}
-                  aria-hidden="true"
-                >
-                  <ArtIcon name="ticket" size={18} />
-                  {formatNumber(state.inventory.tickets)}
-                </span>
-              ) : null}
             </button>
           ))}
         </nav>
-        <IncubatorPanel state={state} now={now} onOpen={onOpen} />
+        <IncubatorPanel state={state} now={now} onOpen={onOpen} born={born} onMeet={onMeet} />
       </aside>
 
       <main className="game-center">
@@ -426,6 +527,7 @@ export function Game(props: {
               serverNow={serverNow}
               onEnd={onEnd}
               effects={effects}
+              risen={fieldRisen}
               tamer={{ id: state.account.activeTamer, name: state.account.nickname }}
               bill={{
                 title: stageTitle,
@@ -443,7 +545,7 @@ export function Game(props: {
                 defeated={defeated}
                 Hub={Hub}
                 settled={now - outroSeenAt.current < AFTER_OUTRO_MS}
-                onResume={() => void act(() => api.farm(state.farm.map))}
+                onResume={onResume}
                 onOpen={onOpen}
               />
             ) : null}
@@ -462,9 +564,10 @@ export function Game(props: {
             ) : null}
           </div>
           {loot.layer}
+          {arriving ? <span className="stage-light" aria-hidden="true" /> : null}
         </section>
 
-        <TeamDock state={state} onOpen={onOpen} />
+        <TeamDock state={state} onOpen={onOpen} risen={risen} />
 
         {error ? (
           <p className="game-error" role="alert">
@@ -474,22 +577,37 @@ export function Game(props: {
       </main>
 
       {open ? (
-        <div className="float" key={open.screen} ref={floatRef}>
-          <Screens
-            key={`${open.screen}-${open.focus ?? ''}-${open.request ?? 0}`}
-            screen={open.screen}
-            focus={open.focus}
-            state={state}
-            api={api}
-            act={act}
-            run={run}
-            now={now}
-            onOpen={onOpen}
-            onClose={close}
-            onNotify={notify}
-            onLogout={() => void logout()}
-            onSignedOut={onSignedOut}
-          />
+        <div
+          className={`float${closing ? ' float-closing' : ''}`}
+          ref={floatRef}
+          onAnimationEnd={(event) => {
+            if (closing && event.target === event.currentTarget) closed()
+          }}
+        >
+          {
+            // One window gives way to the next without closing: the new one is projected over it.
+            <Projected id={open.screen} item={open} className="float-stack">
+              {(each) => (
+                <Screens
+                  key={`${each.screen}-${each.focus ?? ''}-${each.request ?? 0}`}
+                  screen={each.screen}
+                  focus={each.focus}
+                  state={state}
+                  api={api}
+                  act={act}
+                  run={run}
+                  now={now}
+                  onOpen={onOpen}
+                  onClose={close}
+                  access={access}
+                  onNotify={notify}
+                  onLogout={() => void logout()}
+                  onSignedOut={onSignedOut}
+                />
+              )}
+            </Projected>
+          }
+          <span className="float-light" aria-hidden="true" />
         </div>
       ) : null}
 
@@ -502,16 +620,20 @@ export function Game(props: {
 
 // The server adds a farm battle and its rest to the boss clock only once the battle is settled
 // (HUNT5): what the state tells already counts the rest up to the next battle's start. So the
-// clock runs on from that start, and during the rest before it reads that much less.
+// clock runs on from that start, and during the rest before it reads that much less. Out of the
+// map it is paused, until ten minutes out of combat reset every clock (HUNT6).
 function bossClockOf(state: GameState, live: BattleScene | null): BossClock {
-  const ms = state.farm.bossClocks[state.farm.map] ?? 0
-  const runs = state.farm.status === 'farming' && live?.mode === 'farm'
-  return { ms, since: runs ? state.farm.nextBattleAt : null }
+  const { farm } = state
+  const ms = farm.bossClocks[farm.map] ?? 0
+  const runs = farm.status === 'farming' && live?.mode === 'farm'
+  const resetsAt =
+    farm.status === 'stopped' && farm.leftAt !== null ? farm.leftAt + OUT_OF_COMBAT_MS : null
+  return { ms, since: runs ? farm.nextBattleAt : null, resetsAt }
 }
 
 // The stopped farm: the Tamer walking the Hub's city with the team healed, stamped after a
 // defeat. Walking is never needed: farming again and every screen stay one click away.
-function StageHub(props: {
+const StageHub = memo(function StageHub(props: {
   state: GameState
   defeated: boolean
   Hub: HubView
@@ -548,4 +670,4 @@ function StageHub(props: {
       </div>
     </div>
   )
-}
+})
