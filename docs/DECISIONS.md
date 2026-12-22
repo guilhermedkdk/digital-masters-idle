@@ -1,5 +1,20 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — O chefe do mapa vem no clique, não no sorteio
+
+**Pedido do responsável:** a HUNT5 mudou: a barra enche em 10 minutos e o chefe fica garantido, à
+espera do clique. Os 66% saíram do motor, junto com a busca de semente que o painel de admin fazia. O
+GDD do repositório ainda não foi revisado (DEV-72).
+**Regra:** o clique é um pedido (`POST /api/boss`) que grava `boss_called`. Isso substitui a regra de
+2026-12-04 contra guardar "boss pendente": ela valia porque o cliente encena a batalha seguinte sem
+passar pelo servidor, e agora o chefe só nasce de um pedido, que já devolve o estado com ele.
+**Regra:** o relógio zera na chamada, não no fim da luta. Vitória, derrota, impasse e desistência
+caem todos em "ciclo novo" sem caso especial, e um segundo clique é recusado (`boss-not-ready`).
+**Armadilha:** o relógio guardado já conta o descanso que ainda não passou. Limitado a 10 minutos
+exatos, sair do mapa no descanso devolvia até 2 s e tirava o botão de uma barra que já estava cheia.
+O limite guardado é o ciclo mais um descanso (`BOSS_CLOCK_CAP`); quem lê corta em 10 minutos.
+**Por quê dos 2 s antes da luta:** o corte VS só abre numa batalha que ainda não começou (`stageScene`).
+
 ### 2026-12-21 — A equipe que deslizava entre as batalhas e o campo que travava
 
 **Relato:** no alfa, a equipe às vezes ia até a batalha seguinte deslizando, parada numa pose.

@@ -322,8 +322,8 @@ revive e fica no mapa. No Altar, quem cai fica fora até o fim da sequência.
 _Evite_: ressuscitar, renascer (é a Eclosão)
 
 **Chefe** (`Boss`):
-O encontro de um mapa que pode aparecer a cada 10 minutos online no Digimundo, numa batalha com
-habilidades. A dupla do Altar não é chefe: não tem relógio nem as recompensas dele.
+O encontro de um mapa que o jogador chama com a barra cheia, a cada 10 minutos online no Digimundo,
+numa batalha com habilidades. A dupla do Altar não é chefe: não tem relógio nem as recompensas dele.
 _Evite_: boss, chefão
 
 **Chefe evoluído**:

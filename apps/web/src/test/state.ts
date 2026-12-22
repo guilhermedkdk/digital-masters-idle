@@ -64,6 +64,7 @@ export function sampleState(): GameState {
       nextBattleAt: NOW - 1000,
       battleIndex: 0,
       bossClocks: {},
+      bossCalled: false,
       leftAt: null,
       earnings: { victories: 0, bossVictories: 0, bits: 0, dna: {}, tickets: 0, eggs: 0 },
     },

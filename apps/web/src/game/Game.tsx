@@ -475,6 +475,7 @@ export function Game(props: {
   )
   const farmMap = state.farm.map
   const onResume = useCallback(() => void act(() => api.farm(farmMap)), [act, api, farmMap])
+  const onCallBoss = useCallback(() => act(() => api.callBoss()), [act, api])
 
   const now = serverNow()
   // What follows is kept between renders, so each part is redrawn by what it shows and not by the
@@ -544,7 +545,12 @@ export function Game(props: {
             {
               // With the boss on the stage there is no clock left to read.
               mapDef?.boss?.length && !bossShown ? (
-                <BossComing map={mapDef.id} clock={bossClock} serverNow={serverNow} />
+                <BossComing
+                  map={mapDef.id}
+                  clock={bossClock}
+                  serverNow={serverNow}
+                  onCall={onCallBoss}
+                />
               ) : null
             }
             {bossShown ? null : <NextNotice action={next} onOpen={onOpen} />}
@@ -665,7 +671,7 @@ const GameMenu = memo(function GameMenu(props: {
 // The server adds a farm battle and its rest to the boss clock only once the battle is settled
 // (HUNT5): what the state tells already counts the rest up to the next battle's start. So the
 // clock runs on from that start, and during the rest before it reads that much less. Out of the
-// map it is paused, until ten minutes out of combat reset every clock (HUNT6).
+// map it is paused, a full one too, until ten minutes out of combat reset every clock (HUNT6).
 function bossClockOf(state: GameState, live: BattleScene | null): BossClock {
   const { farm } = state
   const ms = farm.bossClocks[farm.map] ?? 0

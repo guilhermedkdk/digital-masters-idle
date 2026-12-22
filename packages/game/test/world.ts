@@ -97,6 +97,7 @@ export function farm(overrides: Partial<Farm> = {}): Farm {
     nextBattleAt: 0,
     battleIndex: 0,
     bossClocks: {},
+    bossCalled: false,
     leftAt: null,
     status: 'farming',
     ...overrides,

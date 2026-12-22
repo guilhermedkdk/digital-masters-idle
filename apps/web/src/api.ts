@@ -45,6 +45,8 @@ export interface Api {
   setPortrait(portrait: AccountPortrait | null): Promise<GameState>
   farm(map: string): Promise<GameState>
   hub(): Promise<GameState>
+  /** Calls the boss of the farmed map, its bar full (HUNT5). */
+  callBoss(): Promise<GameState>
   /** Enters a Hunt with the farm team: a number of victories, or every ticket (HUNT10). */
   hunt(hunt: string, target: number | 'all'): Promise<GameState>
   giveUpHunt(): Promise<GameState>
@@ -122,6 +124,7 @@ export const httpApi: Api = {
   setPortrait: (portrait) => call('PUT', '/api/portrait', { portrait }),
   farm: (map) => call('PUT', '/api/farm', { map }),
   hub: () => call('POST', '/api/hub'),
+  callBoss: () => call('POST', '/api/boss'),
   hunt: (hunt, target) => call('POST', '/api/hunt', { hunt, target }),
   giveUpHunt: () => call('POST', '/api/hunt/give-up'),
   setPotions: (settings) => call('PUT', '/api/potions', settings),

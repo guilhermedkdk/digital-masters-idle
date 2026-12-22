@@ -1,8 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import {
   BOSS_CYCLE_MS,
-  bossBattleIndex,
-  bossSoon,
+  callBoss,
   ceilHundredths,
   EGG_LIMIT,
   hasBossClock,
@@ -31,14 +30,7 @@ import {
   inventory,
   tamers,
 } from '../db/schema'
-import {
-  createAccount,
-  eggCount,
-  NOTHING_NEW,
-  readFarm,
-  readState,
-  settleAccount,
-} from '../game/state'
+import { createAccount, eggCount, NOTHING_NEW, readState, settleAccount } from '../game/state'
 import { HttpError } from '../http'
 
 /**
@@ -200,43 +192,27 @@ async function apply(tx: Database, { accountId, now, world }: Target, command: A
       if (!updated.length) throw new HttpError(409, 'incubator-empty')
       return
     }
-    case 'bossNow': {
+    case 'bossNow':
+    case 'bossSoon': {
       const [farm] = await tx.select().from(farms).where(mine)
       if (!farm) throw new HttpError(404, 'account-not-found')
       if (!farm.team.length) throw new HttpError(409, 'no-team')
       const map = world.maps.find(({ id }) => id === farm.map)
-      if (!map || !hasBossClock(map)) {
-        throw new HttpError(409, 'no-boss')
-      }
-      // A full clock and a battle index whose roll hits: the battle that starts now is the boss.
-      await tx
-        .update(farms)
-        .set({
-          status: 'farming',
-          leftAt: null,
-          nextBattleAt: now,
-          battleIndex: bossBattleIndex(farm.id, farm.battleIndex),
-          bossClocks: { ...farm.bossClocks, [farm.map]: BOSS_CYCLE_MS },
-        })
-        .where(mine)
-      return
-    }
-    case 'bossSoon': {
-      const [row] = await tx.select().from(farms).where(mine)
-      const map = world.maps.find(({ id }) => id === row?.map)
       if (!map || !hasBossClock(map)) throw new HttpError(409, 'no-boss')
-      const read = await readFarm(tx, accountId, now, world)
-      if (!read) throw new HttpError(409, 'no-team')
-      const soon = bossSoon({ ...read, world, now, leadMs: command.seconds * 1_000 })
+      const leadMs = command.kind === 'bossSoon' ? command.seconds * 1_000 : 0
+      const filling = {
+        ...farm,
+        status: 'farming' as const,
+        leftAt: null,
+        nextBattleAt: now,
+        bossClocks: { ...farm.bossClocks, [farm.map]: BOSS_CYCLE_MS - leadMs },
+        bossCalled: false,
+      }
+      const called = command.kind === 'bossNow' ? callBoss({ farm: filling, world, now }) : null
+      const { status, leftAt, nextBattleAt, bossClocks, bossCalled } = { ...filling, ...called }
       await tx
         .update(farms)
-        .set({
-          status: soon.status,
-          leftAt: soon.leftAt,
-          nextBattleAt: soon.nextBattleAt,
-          battleIndex: soon.battleIndex,
-          bossClocks: soon.bossClocks,
-        })
+        .set({ status, leftAt, nextBattleAt, bossClocks, bossCalled })
         .where(mine)
       return
     }

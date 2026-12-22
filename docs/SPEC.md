@@ -40,6 +40,10 @@ o game design não define segue as decisões do responsável registradas aqui. O
 **provisório** e está nas Lacunas. Furo, ambiguidade ou valor que falta vira item em
 `docs/GAME-DESIGN-FEEDBACK.md`, que o game design responde numa revisão.
 
+**Adiantado à 1.18:** a HUNT5 nova (o chefe garantido e chamado no clique), que o responsável recebeu
+do game design em 2026-12-21. Os documentos de `docs/game-design/` ainda trazem os 66% até a revisão
+que a publica (DEV-72).
+
 **Revisão seguida:** 1.18, conferida na fase 15 (2026-12-21), passando pela 1.10 à 1.17. Desde a
 1.18 o GDD se divide em cinco documentos, com a numeração de seções e os ids de antes:
 
@@ -129,7 +133,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | HP derivado da Vitalidade (VIT1), com o HP salvo migrado pela fração                                                                                                                                                     | 9    | `stats.test.ts`, `progression.test.ts`; migration `0009_vit_hp`                                                                     |
 | [x] | Economia da 0.47: DNA, chips e proteções por abate (ECO34 a ECO36) e poções com o dobro de cura (ECO37)                                                                                                                  | 9    | `farm.test.ts`                                                                                                                      |
 | [x] | Experiência para quem começou a batalha vivo (BAL2) e sustentação de Esperança e Luz (D62)                                                                                                                               | 9    | `farm.test.ts` (jogo), `world.test.ts` (conteúdo)                                                                                   |
-| [x] | Chefes do Digimundo: relógio de 10 min com 66%, DNA, ovo, bits e XP próprios (HUNT1 a HUNT6)                                                                                                                             | 9    | `boss.test.ts` (motor e servidor)                                                                                                   |
+| [x] | Chefes do Digimundo: barra de 10 min que chama o chefe no clique, DNA, ovo, bits e XP próprios (HUNT1 a HUNT6)                                                                                                           | 9    | `boss.test.ts` (motor e servidor)                                                                                                   |
 | [x] | Mapa 1 da 0.46: Tentomon, Palmon e Betamon em encontros de 1 a 3, e o chefe Goblimon + Impmon                                                                                                                            | 9    | `farm.test.ts`, `effects.test.ts` (jogo), `world.test.ts`, `boss.test.ts` (servidor)                                                |
 | [x] | Cinco Champions da 0.47, com supressão de energia e anticura (D57 a D61, H15 a H17)                                                                                                                                      | 9    | `effects.test.ts`, `world.test.ts`                                                                                                  |
 | [x] | Jogress da 0.46: 180 chips, média de XP, tamanho e grade pelo tamanho (J1 a J12)                                                                                                                                         | 9    | `evolution.test.ts`, `collection.test.ts` (servidor); prévia conferida no navegador                                                 |
@@ -633,11 +637,13 @@ mapa do Digimundo, por decisão do responsável (DEV-39): a do Gabumon só sai d
   Dracomon (PVE19).
 - **Chefe do Mapa 3:** Icemon na posição 1 e Garurumon na 2, nível 25 e tamanho 120, habilidades na
   ordem Garurumon → Icemon (PVE22, PVE22.1, PVE22.2).
-- **Chefe do Digimundo:** aparece no meio do Digimundo online. Cada mapa tem um relógio de tempo do
-  Digimundo online; a cada 10 min completos, a batalha seguinte rola 66% para o chefe, e acertando
-  ou errando um ciclo novo começa (HUNT5). O relógio só existe nos mapas do Digimundo. A batalha do
-  chefe não conta no relógio, e offline não há chefe. Só o relógio do mapa onde a equipe está anda;
-  os outros esperam pausados, e ir ao Hub, entrar num Altar ou cair num encontro comum também pausa.
+- **Chefe do Digimundo:** só vem quando o jogador chama. Cada mapa tem um relógio de tempo do
+  Digimundo online, mostrado como uma barra; com 10 min completos ela enche e o chefe fica garantido,
+  sem sorteio. A barra cheia mostra o botão "Enfrentar" e espera o clique pelo tempo que for, com o
+  Digimundo seguindo e sem acumular chefes; o ciclo novo começa depois do encontro (HUNT5). O relógio
+  só existe nos mapas do Digimundo. A batalha do chefe não conta no relógio, e offline não há chefe.
+  Só o relógio do mapa onde a equipe está anda; os outros esperam pausados, cheios ou não, e ir ao
+  Hub, entrar num Altar ou cair num encontro comum também pausa. Chamar o chefe só vale no mapa dele.
   Mais de 1 min sem requisição ou mais de 10 min fora de combate zeram os relógios (HUNT6). A
   batalha usa a barra de energia e as habilidades (B1). A equipe entra com o HP que tinha. Cada
   integrante do chefe rende 5 DNA da própria linha, 5% de chance de um ovo dela (grade pelas chances
@@ -737,7 +743,7 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   relance; no celular tudo funciona, com a batalha no topo e a navegação numa barra embaixo.
 - Telas: entrar; criar conta (grupo inicial, Tamer e apelido); e o jogo, com a batalha do Digimundo
   sempre à vista e os painéis de Tamer e conta, recursos (bits, poções e proteções), equipe com HP,
-  rendimento do mapa, chefe a caminho, próxima ação e incubadora. Uma engrenagem no canto do palco
+  rendimento do mapa, barra do chefe, próxima ação e incubadora. Uma engrenagem no canto do palco
   desliga os efeitos de impacto (tremor e poeira dos golpes) e de ambiente (o que voa no ar e a
   sombra das nuvens); a escolha fica no navegador.
 - Sob a batalha abrem a tela de equipe, onde a equipe se troca e se ordena no lugar; coleção, com a
@@ -830,8 +836,8 @@ o game design decidir.
 | Energia por básico                              | Vale enquanto o buff próprio da Meteormon está ativo, mesmo com outro buff de frequência mais forte; o básico exatamente na expiração já dá a energia normal (D93.1)                                                                                                                                                                                                                                                           |
 | Acesso aos mapas                                | Só o nível de conta: 1, 10 e 20 nos Mapas 1 a 3 (PVE20), sem pedir o chefe anterior (decisão do responsável, DEV-38)                                                                                                                                                                                                                                                                                                           |
 | Digimon caído no Digimundo                      | Revive com o HP cheio depois da batalha (decisão do responsável); ganha a experiência da batalha em que caiu (BAL2)                                                                                                                                                                                                                                                                                                            |
-| Chefe                                           | Relógio de 10 min contado em tempo do Digimundo online, do começo de cada batalha comum ao fim do intervalo seguinte, só nos mapas do Digimundo. A ausência é a da HUNT6 (mais de 1 min sem requisição), e o reset zera os relógios de todos os mapas. A rolagem sai da semente do Digimundo e do índice da batalha                                                                                                            |
-| Chefe e Digimundo                               | A batalha de chefe conta como uma batalha do Digimundo: o HP segue e as poções valem no intervalo seguinte. O impasse não rende nada, e o ciclo recomeça. Fora da batalha do chefe, trocar equipe, Tamer ou preset não mexe no relógio; no meio dela, isso, sair do mapa ou entrar num Altar conta como desistência e zera o relógio dele (B7.1)                                                                               |
+| Chefe                                           | Relógio de 10 min contado em tempo do Digimundo online, do começo de cada batalha comum ao fim do intervalo seguinte, só nos mapas do Digimundo. A ausência é a da HUNT6 (mais de 1 min sem requisição), e o reset zera os relógios de todos os mapas. O clique larga a batalha comum em curso, que não paga nada, e o chefe entra depois de um intervalo de 2 s (DEV-72)                                                      |
+| Chefe e Digimundo                               | A batalha de chefe conta como uma batalha do Digimundo: o HP segue e as poções valem no intervalo seguinte. O impasse não rende nada, e o ciclo recomeça. Sem chefe chamado, trocar equipe, Tamer ou preset não mexe no relógio; depois do clique, isso, sair do mapa ou entrar num Altar conta como desistência e zera o relógio dele (B7.1)                                                                                  |
 | Trocar equipe, Tamer ou mapa                    | Acerta antes; a batalha em curso é descartada e uma nova começa na hora. Durante o Altar, recusado (HUNT10)                                                                                                                                                                                                                                                                                                                    |
 | Evolução e HP                                   | Evoluir deixa o Digimon com o HP cheio da espécie nova                                                                                                                                                                                                                                                                                                                                                                         |
 | Convidados                                      | Lista de `@` e IDs do Discord na tabela `allowlist`, mantida pelo responsável; a lista vale a cada entrada, e sair dela fecha a conta sem apagar                                                                                                                                                                                                                                                                               |

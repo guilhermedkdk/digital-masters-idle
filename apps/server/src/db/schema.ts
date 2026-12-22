@@ -256,8 +256,10 @@ export const farms = pgTable('farms', {
   settledAt: epochMs('settled_at').notNull(),
   nextBattleAt: epochMs('next_battle_at').notNull(),
   battleIndex: integer().notNull().default(0),
-  // Online farm time toward the next boss roll, per map (HUNT5, HUNT6).
+  // Online farm time toward the next boss, per map (HUNT5, HUNT6).
   bossClocks: jsonb().$type<Record<string, number>>().notNull().default({}),
+  // Whether the battle at `nextBattleAt` is against the boss the player called (HUNT5).
+  bossCalled: boolean().notNull().default(false),
   // When the team left combat for the Hub or a defeat; null while it farms (HUNT6).
   leftAt: epochMs('left_at'),
   // The server day and the offline farm time spent on it, out of the daily quota (PROG14).

@@ -179,9 +179,8 @@ export function bitsPerEnemy(level: number, random: Random): number {
   return random.integer(8 + Math.ceil((942 * above) / 199), 11 + Math.floor((1039 * above) / 199))
 }
 
-// HUNT5: every 10 full minutes of online farm, the boss of a farm map shows up on a 66% roll.
+// HUNT5: 10 full minutes of online farm fill the boss bar of a farm map, and the player calls it.
 export const BOSS_CYCLE_MS = 10 * 60_000
-export const BOSS_CHANCE = 66_000 // out of DROP_SCALE
 // HUNT6: more than a minute offline, or ten minutes out of any combat even online, reset the boss
 // clocks.
 export const BOSS_ABSENCE_MS = 60_000

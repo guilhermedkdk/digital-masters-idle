@@ -1819,7 +1819,13 @@
   text-align: center;
 }
 
-/* The boss line fills a hairline toward the next roll. */
+/* The boss line fills a hairline toward the boss, and full it brings the button that calls it. */
+.boss-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .boss-figure::after {
   content: "";
   position: absolute;
@@ -11034,7 +11040,7 @@ button.incubator-pod[data-state="free"]:hover {
     padding-left: 7px;
   }
 
-  .stage-head .hunt-status .button-small {
+  .stage-head :is(.hunt-status, .boss-bar) .button-small {
     min-height: 28px;
     padding: 4px 8px;
     font-size: 12px;
@@ -11042,6 +11048,19 @@ button.incubator-pod[data-state="free"]:hover {
 
   .boss-figure::after {
     left: 26px;
+  }
+
+  /* The button says the boss is ready, so the words leave their room to the map's name. */
+  .boss-bar {
+    gap: 8px;
+  }
+
+  .boss-coming-ready .clock-short {
+    display: none;
+  }
+
+  .boss-coming-ready .boss-figure::after {
+    left: 0;
   }
 
   .next-figure {

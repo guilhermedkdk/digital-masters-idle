@@ -45,10 +45,9 @@ export {
   totalExperience,
 } from './evolution'
 export {
-  bossBattleIndex,
   bossClocksAfterAbsence,
   bossClocksOnLeave,
-  bossSoon,
+  callBoss,
   hasBossClock,
   nextFarmBattle,
   serverDay,

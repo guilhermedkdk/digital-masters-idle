@@ -350,42 +350,9 @@ function engineFarm(input: {
     nextBattleAt: row.nextBattleAt,
     battleIndex: row.battleIndex,
     bossClocks: row.bossClocks,
+    bossCalled: row.bossCalled,
     leftAt: row.leftAt,
     status: row.status,
-  }
-}
-
-/**
- * The account's farm as the engine reads it, with its seed; null when the team cannot fight. Read
- * it right after a settlement, which already fixed the team.
- */
-export async function readFarm(
-  tx: Database,
-  accountId: string,
-  now: number,
-  world: World,
-): Promise<{ farm: Farm; seed: string } | null> {
-  const [row] = await tx.select().from(farms).where(eq(farms.accountId, accountId))
-  const [account] = await tx.select().from(accounts).where(eq(accounts.id, accountId))
-  if (!row || !account) return null
-  const [tamer] = await tx
-    .select()
-    .from(tamers)
-    .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, account.activeTamer)))
-  const rows = row.team.length
-    ? await tx
-        .select()
-        .from(digimon)
-        .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, row.team)))
-    : []
-  const fighting = teamOf(rows, row, world)
-  if (!tamer || !fighting) return null
-  const potions = await potionStock(tx, accountId)
-  const lastSeenAt = account.lastSeenAt ?? now
-  const { team, skillOrder } = fighting
-  return {
-    farm: engineFarm({ row, account, tamer, team, skillOrder, potions, lastSeenAt }),
-    seed: row.id,
   }
 }
 
@@ -448,7 +415,7 @@ export async function settleAccount(
     )
     await tx
       .update(farms)
-      .set({ status: 'stopped', settledAt: now, leftAt, bossClocks })
+      .set({ status: 'stopped', settledAt: now, leftAt, bossClocks, bossCalled: false })
       .where(eq(farms.accountId, accountId))
     return { ...NOTHING_NEW, hatched }
   }
@@ -478,6 +445,7 @@ export async function settleAccount(
       nextBattleAt: result.farm.nextBattleAt,
       battleIndex: result.farm.battleIndex,
       bossClocks: result.farm.bossClocks,
+      bossCalled: result.farm.bossCalled,
       leftAt: result.farm.leftAt,
       offlineDay: result.farm.offline.day,
       offlineUsedMs: result.farm.offline.usedMs,
@@ -654,6 +622,7 @@ export async function readState(
       nextBattleAt: farm.nextBattleAt,
       battleIndex: farm.battleIndex,
       bossClocks: farm.bossClocks,
+      bossCalled: farm.bossCalled,
       leftAt: farm.leftAt,
       earnings: farm.earnings,
     },

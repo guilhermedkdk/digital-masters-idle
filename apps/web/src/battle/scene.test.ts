@@ -3,12 +3,15 @@ import { expect, test } from 'vitest'
 import { NOW, sampleState } from '../test/state'
 import { defeatAfter, farmScene, huntScene, nextAction, stayingAllies } from './scene'
 
-test("the farm stages the map's boss once its time has come", () => {
+test("the farm stages the map's boss once the player calls it, not when its bar fills", () => {
   const state = sampleState()
   expect(farmScene(state, world)?.mode).toBe('farm')
 
-  // A full cycle of the boss clock, and the sample farm's roll hits (HUNT5).
   state.farm.bossClocks = { [state.farm.map]: 10 * 60_000 }
+  expect(farmScene(state, world)?.mode).toBe('farm')
+
+  state.farm.bossClocks = {}
+  state.farm.bossCalled = true
   // Gabumon has fallen: Agumon faces the forest boss alone.
   expect(farmScene(state, world)).toMatchObject({
     mode: 'boss',

@@ -36,7 +36,7 @@ const GRADES = Object.keys(SIZE_RANGES) as Grade[]
 const MAX_UPGRADE = 10
 // The account and Tamer levels the server takes (packages/protocol).
 const MAX_LEVEL = 200
-// Seconds of farming before the boss comes, for "boss soon".
+// Seconds of farming before the boss bar fills, for "boss soon".
 const SOON = [10, 30, 60, 180]
 const ABSENCES = [15, 60, 180, 360, 1440]
 const EGG_COUNTS = [1, 5, 10, 20]
@@ -79,7 +79,7 @@ interface TabProps {
 /**
  * The admin panel. On the hosted site it holds the alpha's guest list alone, for its owners; in
  * development it also has the shortcuts that rewrite the signed-in account, so a scenario can be
- * checked by hand without waiting for the farm, the incubator or the boss roll. The server says
+ * checked by hand without waiting for the farm, the incubator or the boss bar. The server says
  * which of the two this account may open.
  */
 export function AdminScreen(props: {

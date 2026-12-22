@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import {
   bossClocksOnLeave,
+  callBoss,
   convertDna,
   EGG_LIMIT,
   evolve,
@@ -98,11 +99,11 @@ async function farmOf(tx: Database, accountId: string) {
   return row
 }
 
-// The boss clocks once the battle under way is dropped, by leaving the map or changing the team or
-// the Tamer: the clock keeps the time farmed up to now, and a boss fight is given up (B7.1).
-async function clocksOnDrop(tx: Database, accountId: string, now: number, world: World) {
+// The boss once the battle under way is dropped, by leaving the map or changing the team or the
+// Tamer: the clock keeps the time farmed up to now, and a boss fight is given up (B7.1).
+async function bossOnDrop(tx: Database, accountId: string, now: number, world: World) {
   const farm = await farmOf(tx, accountId)
-  return bossClocksOnLeave({ farm, world, now, seed: farm.id })
+  return { bossClocks: bossClocksOnLeave({ farm, world, now }), bossCalled: false }
 }
 
 // The team, the skill order and the Tamer stay as they entered until the Hunt ends (HUNT10).
@@ -208,10 +209,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         throw new HttpError(409, 'repeated-form')
       }
       // The battle in progress is dropped; the new team starts fighting now.
-      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      const boss = await bossOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
-        .set({ team: ids, skillOrder, nextBattleAt: now, bossClocks })
+        .set({ team: ids, skillOrder, nextBattleAt: now, ...boss })
         .where(eq(farms.accountId, accountId))
     }),
   )
@@ -226,10 +227,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, tamer)))
       if (!owned) throw new HttpError(404, 'tamer-not-found')
       await tx.update(accounts).set({ activeTamer: tamer }).where(eq(accounts.id, accountId))
-      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      const boss = await bossOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
-        .set({ nextBattleAt: now, bossClocks })
+        .set({ nextBattleAt: now, ...boss })
         .where(eq(farms.accountId, accountId))
     }),
   )
@@ -263,7 +264,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       const { map } = farmRequest.parse(request.body)
       await refuseWhileHunting(tx, accountId)
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
-      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      const boss = await bossOnDrop(tx, accountId, now, world)
       const [here] = await tx
         .select({ map: farms.map })
         .from(farms)
@@ -277,10 +278,20 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
           status: 'farming',
           nextBattleAt: now,
           leftAt: null,
-          bossClocks,
+          ...boss,
           ...(here?.map === map ? {} : { earnings: NO_EARNINGS }),
         })
         .where(eq(farms.accountId, accountId))
+    }),
+  )
+
+  // The boss of the farmed map comes only at the player's call, once its bar is full (HUNT5).
+  app.post('/api/boss', GAME_LIMIT, (request) =>
+    stateOnly(request, async ({ tx, accountId, now, world }) => {
+      await refuseWhileHunting(tx, accountId)
+      const called = callBoss({ farm: await farmOf(tx, accountId), world, now })
+      if (!called) throw new HttpError(409, 'boss-not-ready')
+      await tx.update(farms).set(called).where(eq(farms.accountId, accountId))
     }),
   )
 
@@ -288,10 +299,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/api/hub', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       await refuseWhileHunting(tx, accountId)
-      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      const boss = await bossOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
-        .set({ status: 'stopped', leftAt: sql`coalesce(${farms.leftAt}, ${now})`, bossClocks })
+        .set({ status: 'stopped', leftAt: sql`coalesce(${farms.leftAt}, ${now})`, ...boss })
         .where(eq(farms.accountId, accountId))
       await tx.update(digimon).set({ hp: null }).where(eq(digimon.accountId, accountId))
     }),
@@ -317,12 +328,12 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         : []
       const fighting = teamOf(rows, farm, world)
       if (!fighting) throw new HttpError(409, 'empty-team')
-      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      const boss = await bossOnDrop(tx, accountId, now, world)
       // A Hunt is a combat zone, so its time does not count toward HUNT6's ten minutes out of
       // combat; the count starts when the team is back at the Hub.
       await tx
         .update(farms)
-        .set({ status: 'stopped', leftAt: null, bossClocks })
+        .set({ status: 'stopped', leftAt: null, ...boss })
         .where(eq(farms.accountId, accountId))
       const potions = await potionStock(tx, accountId)
       const prepared = prepareHunt({ team: fighting.team, potions, world })
@@ -707,10 +718,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .from(tamers)
         .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, preset.tamer)))
       if (!tamer) throw new HttpError(409, 'preset-invalid')
-      const bossClocks = await clocksOnDrop(tx, accountId, now, world)
+      const boss = await bossOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
-        .set({ team: preset.team, skillOrder: preset.skillOrder, nextBattleAt: now, bossClocks })
+        .set({ team: preset.team, skillOrder: preset.skillOrder, nextBattleAt: now, ...boss })
         .where(eq(farms.accountId, accountId))
       await tx
         .update(accounts)

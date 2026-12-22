@@ -45,6 +45,7 @@ function fakeApi(overrides: Partial<Api>): Api {
     fuse: unexpected,
     claimMilestone: unexpected,
     claimBossEggs: unexpected,
+    callBoss: unexpected,
     // The game asks once what of the admin panel is open; a player gets none of it.
     adminAccess: () => Promise.resolve({ tools: false, allowlist: false }),
     allowlist: unexpected,
@@ -401,6 +402,36 @@ test('out of the map the boss clock holds what it saved, paused, until ten minut
   )
 })
 
+test('a full boss bar waits with its button, and the click calls the boss onto the field (HUNT5)', async () => {
+  const state = sampleState()
+  state.farm.bossClocks = { forest: 10 * 60_000 }
+  const called = sampleState()
+  called.farm = { ...called.farm, bossCalled: true, nextBattleAt: NOW + 2000 }
+  const callBoss = vi.fn(() => Promise.resolve(called))
+  render(<App api={fakeApi({ me: () => Promise.resolve(state), callBoss })} Battle={Battle} />)
+  const stage = await screen.findByRole('region', { name: texts.maps.forest ?? '' })
+  expect(within(stage).getByRole('button', { name: texts.ui.boss.about }).textContent).toContain(
+    texts.ui.boss.ready,
+  )
+
+  fireEvent.click(within(stage).getByRole('button', { name: texts.ui.boss.call }))
+  expect(callBoss).toHaveBeenCalledTimes(1)
+  // The boss takes the stage, and with it on the field there is no bar nor button.
+  await waitFor(() => expect(screen.queryByRole('button', { name: texts.ui.boss.call })).toBeNull())
+  expect(screen.getByTestId('battle').textContent).toContain(`@${NOW + 2000}`)
+})
+
+test('a full boss bar out of the map is paused, with no button to call the boss', async () => {
+  const state = backInHub(2 * 60_000)
+  state.farm.bossClocks = { forest: 10 * 60_000 }
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+  const stage = await screen.findByRole('region', { name: texts.maps.forest ?? '' })
+  expect(within(stage).getByRole('button', { name: texts.ui.boss.about }).textContent).toContain(
+    texts.ui.boss.pausedReady,
+  )
+  expect(within(stage).queryByRole('button', { name: texts.ui.boss.call })).toBeNull()
+})
+
 test('a look over the field is read by resting on it: a mouse click does not pin it', async () => {
   render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
   const stage = await screen.findByRole('region', { name: texts.maps.forest ?? '' })
@@ -458,7 +489,7 @@ test('a farm boss holds the stage through its outcome, then the farm that moved 
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
     const boss = sampleState()
-    boss.farm.bossClocks = { [boss.farm.map]: 10 * 60_000 }
+    boss.farm.bossCalled = true
     // The fight ended on the server half a second ago: the next answer already moved on.
     const endMs = farmScene(boss, world)?.log.endMs ?? 0
     boss.farm.nextBattleAt = NOW - endMs - 500

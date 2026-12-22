@@ -632,6 +632,23 @@ Cada item segue este formato:
   escreve "Gabumon (Black)" e "Rapidmon (verde)".
 - **Pergunta:** aprovar esses textos ou dar os termos?
 
+### DEV-72 · HUNT5 nova: publicar a revisão e fechar o que ela deixa solto
+
+- **Origem:** texto da HUNT5 passado ao responsável pelo desenvolvimento, 2026-12-21, já aplicado.
+- **O que acontece:** o chefe deixou de ser sorteado: a barra enche em 10 min e o jogador o chama no
+  clique. O repositório ainda descreve os 66%.
+- **O que o GDD diz:** Sistemas e Conteúdo, HUNT5: "rolagem independente de 66%; sem aparecimento
+  garantido/pity". Fórmulas, HUNT2/HUNT3: "HUNT5: 0,66 por 10 min"; HUNT8/HUNT11/HUNT13: `b = 0,66` na
+  produtividade de tickets. A HUNT6 fala em "não acumular rolagens offline" e "fronteira exata da
+  rolagem".
+- **O que o jogo faz hoje (provisório):** o clique larga a batalha comum em curso, que não paga nada, e
+  o chefe entra depois do intervalo de 2 s; depois do clique, sair do mapa ou trocar de equipe já
+  conta como desistência; no Hub a barra cheia aparece pausada, sem o botão.
+- **Perguntas:** (1) publicar a HUNT5 e corrigir os trechos acima; (2) com `b = 1`, o teto ideal de
+  tickets por hora (`6 × b × p`) sobe de 0,59, 0,99 e 1,39 para 0,90, 1,50 e 2,10 nos Mapas 1 a 3, e
+  DNA, ovos, bits e XP de chefe sobem na mesma proporção (até 52%): é o que se quer, ou as chances
+  mudam junto? (3) o clique interrompe a batalha comum, como hoje, ou espera ela acabar?
+
 ## Encerrados
 
 - **DEV-44 · Fichas ALN para o elenco inteiro:** respondido na 1.18 (64 fichas Alpha, ALN8, ELN fora do jogo), aplicado na fase 15.

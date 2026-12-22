@@ -734,11 +734,13 @@ export interface Farm {
   nextBattleAt: number
   battleIndex: number
   /**
-   * Online farm time toward the next boss roll, one clock per map (HUNT5, HUNT6). Only the map in
-   * farm runs; the others pause. They all go back to zero after an absence or ten minutes out of
+   * Online farm time toward the next boss, one clock per map (HUNT5, HUNT6). Only the map in farm
+   * runs, and once full it waits; the others pause. They all go back to zero after an absence or ten minutes out of
    * combat (HUNT6).
    */
   bossClocks: Record<string, number>
+  /** Whether the player called the boss: the battle at `nextBattleAt` is against it (HUNT5). */
+  bossCalled: boolean
   /** When the team left combat for the Hub or a defeat; null while it farms (HUNT6). */
   leftAt: number | null
   /** A farm stops when the whole team falls to common enemies, until the player sends it out again. */

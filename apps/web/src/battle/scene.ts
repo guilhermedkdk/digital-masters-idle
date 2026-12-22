@@ -190,6 +190,7 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
       nextBattleAt: state.farm.nextBattleAt,
       battleIndex: state.farm.battleIndex,
       bossClocks: state.farm.bossClocks,
+      bossCalled: state.farm.bossCalled,
       leftAt: state.farm.leftAt,
       status: state.farm.status,
     },

@@ -1,0 +1,1 @@
+ALTER TABLE "farms" ADD COLUMN "boss_called" boolean DEFAULT false NOT NULL;
