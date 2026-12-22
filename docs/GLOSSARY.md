@@ -25,6 +25,11 @@ _Evite_: login, provedor, método de login
 Quem pode entrar pelo Discord no Alfa, convidado pelo `@` ou pelo ID. Sair da lista fecha a entrada.
 _Evite_: whitelist, convite
 
+**Histórico** (`AccountEvent`, `ActivityLog`):
+O que uma conta fez e o que aconteceu com ela, por 30 dias, visto só pelo responsável. As vitórias
+entram somadas por mapa.
+_Evite_: log, registro (o de batalha é outro), auditoria
+
 **Apelido** (`nickname`):
 O nome público da conta, único e fixo.
 _Evite_: nick, username, nome do Tamer
