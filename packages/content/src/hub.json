@@ -1761,29 +1761,29 @@
       "facings": [
         {
           "file": "/hub/tamers/takato-0.webp",
-          "frameWidth": 88,
-          "frameHeight": 108,
+          "frameWidth": 89,
+          "frameHeight": 109,
           "frames": 12,
           "fps": 8,
           "anchor": {
-            "x": 34,
-            "y": 106
+            "x": 35,
+            "y": 107
           },
           "scale": 1,
-          "bytes": 456192
+          "bytes": 465648
         },
         {
           "file": "/hub/tamers/takato-1.webp",
-          "frameWidth": 76,
+          "frameWidth": 77,
           "frameHeight": 113,
           "frames": 12,
           "fps": 8,
           "anchor": {
-            "x": 30,
-            "y": 106
+            "x": 31,
+            "y": 107
           },
           "scale": 1,
-          "bytes": 412224
+          "bytes": 417648
         },
         {
           "file": "/hub/tamers/takato-2.webp",
@@ -1793,7 +1793,7 @@
           "fps": 8,
           "anchor": {
             "x": 24,
-            "y": 107
+            "y": 108
           },
           "scale": 1,
           "bytes": 263952
@@ -1813,7 +1813,7 @@
         },
         {
           "file": "/hub/tamers/takato-4.webp",
-          "frameWidth": 87,
+          "frameWidth": 89,
           "frameHeight": 110,
           "frames": 12,
           "fps": 8,
@@ -1822,11 +1822,11 @@
             "y": 108
           },
           "scale": 1,
-          "bytes": 459360
+          "bytes": 469920
         },
         {
           "file": "/hub/tamers/takato-5.webp",
-          "frameWidth": 74,
+          "frameWidth": 75,
           "frameHeight": 120,
           "frames": 12,
           "fps": 8,
@@ -1835,7 +1835,7 @@
             "y": 112
           },
           "scale": 1,
-          "bytes": 426240
+          "bytes": 432000
         },
         {
           "file": "/hub/tamers/takato-6.webp",
@@ -1852,242 +1852,6 @@
         },
         {
           "file": "/hub/tamers/takato-7.webp",
-          "frameWidth": 75,
-          "frameHeight": 117,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 31,
-            "y": 112
-          },
-          "scale": 1,
-          "bytes": 421200
-        }
-      ],
-      "idle": {
-        "first": 0,
-        "count": 4,
-        "fps": 4
-      },
-      "run": {
-        "first": 4,
-        "count": 8,
-        "fps": 12
-      }
-    },
-    "henry": {
-      "facings": [
-        {
-          "file": "/hub/tamers/henry-0.webp",
-          "frameWidth": 86,
-          "frameHeight": 105,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 34,
-            "y": 103
-          },
-          "scale": 1,
-          "bytes": 433440
-        },
-        {
-          "file": "/hub/tamers/henry-1.webp",
-          "frameWidth": 73,
-          "frameHeight": 111,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 30,
-            "y": 104
-          },
-          "scale": 1,
-          "bytes": 388944
-        },
-        {
-          "file": "/hub/tamers/henry-2.webp",
-          "frameWidth": 46,
-          "frameHeight": 114,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 23,
-            "y": 104
-          },
-          "scale": 1,
-          "bytes": 251712
-        },
-        {
-          "file": "/hub/tamers/henry-3.webp",
-          "frameWidth": 76,
-          "frameHeight": 110,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 46,
-            "y": 107
-          },
-          "scale": 1,
-          "bytes": 401280
-        },
-        {
-          "file": "/hub/tamers/henry-4.webp",
-          "frameWidth": 86,
-          "frameHeight": 105,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 53,
-            "y": 103
-          },
-          "scale": 1,
-          "bytes": 433440
-        },
-        {
-          "file": "/hub/tamers/henry-5.webp",
-          "frameWidth": 71,
-          "frameHeight": 115,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 40,
-            "y": 107
-          },
-          "scale": 1,
-          "bytes": 391920
-        },
-        {
-          "file": "/hub/tamers/henry-6.webp",
-          "frameWidth": 44,
-          "frameHeight": 119,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 22,
-            "y": 111
-          },
-          "scale": 1,
-          "bytes": 251328
-        },
-        {
-          "file": "/hub/tamers/henry-7.webp",
-          "frameWidth": 73,
-          "frameHeight": 114,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 31,
-            "y": 109
-          },
-          "scale": 1,
-          "bytes": 399456
-        }
-      ],
-      "idle": {
-        "first": 0,
-        "count": 4,
-        "fps": 4
-      },
-      "run": {
-        "first": 4,
-        "count": 8,
-        "fps": 12
-      }
-    },
-    "davis": {
-      "facings": [
-        {
-          "file": "/hub/tamers/davis-0.webp",
-          "frameWidth": 89,
-          "frameHeight": 109,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 35,
-            "y": 107
-          },
-          "scale": 1,
-          "bytes": 465648
-        },
-        {
-          "file": "/hub/tamers/davis-1.webp",
-          "frameWidth": 77,
-          "frameHeight": 113,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 31,
-            "y": 107
-          },
-          "scale": 1,
-          "bytes": 417648
-        },
-        {
-          "file": "/hub/tamers/davis-2.webp",
-          "frameWidth": 47,
-          "frameHeight": 117,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 24,
-            "y": 108
-          },
-          "scale": 1,
-          "bytes": 263952
-        },
-        {
-          "file": "/hub/tamers/davis-3.webp",
-          "frameWidth": 78,
-          "frameHeight": 114,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 48,
-            "y": 111
-          },
-          "scale": 1,
-          "bytes": 426816
-        },
-        {
-          "file": "/hub/tamers/davis-4.webp",
-          "frameWidth": 89,
-          "frameHeight": 110,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 54,
-            "y": 108
-          },
-          "scale": 1,
-          "bytes": 469920
-        },
-        {
-          "file": "/hub/tamers/davis-5.webp",
-          "frameWidth": 75,
-          "frameHeight": 120,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 43,
-            "y": 112
-          },
-          "scale": 1,
-          "bytes": 432000
-        },
-        {
-          "file": "/hub/tamers/davis-6.webp",
-          "frameWidth": 44,
-          "frameHeight": 122,
-          "frames": 12,
-          "fps": 8,
-          "anchor": {
-            "x": 22,
-            "y": 114
-          },
-          "scale": 1,
-          "bytes": 257664
-        },
-        {
-          "file": "/hub/tamers/davis-7.webp",
           "frameWidth": 75,
           "frameHeight": 118,
           "frames": 12,
@@ -2111,10 +1875,10 @@
         "fps": 12
       }
     },
-    "ken": {
+    "henry": {
       "facings": [
         {
-          "file": "/hub/tamers/ken-0.webp",
+          "file": "/hub/tamers/henry-0.webp",
           "frameWidth": 83,
           "frameHeight": 103,
           "frames": 12,
@@ -2127,7 +1891,7 @@
           "bytes": 410352
         },
         {
-          "file": "/hub/tamers/ken-1.webp",
+          "file": "/hub/tamers/henry-1.webp",
           "frameWidth": 70,
           "frameHeight": 108,
           "frames": 12,
@@ -2140,7 +1904,7 @@
           "bytes": 362880
         },
         {
-          "file": "/hub/tamers/ken-2.webp",
+          "file": "/hub/tamers/henry-2.webp",
           "frameWidth": 44,
           "frameHeight": 111,
           "frames": 12,
@@ -2153,7 +1917,7 @@
           "bytes": 234432
         },
         {
-          "file": "/hub/tamers/ken-3.webp",
+          "file": "/hub/tamers/henry-3.webp",
           "frameWidth": 72,
           "frameHeight": 107,
           "frames": 12,
@@ -2166,7 +1930,7 @@
           "bytes": 369792
         },
         {
-          "file": "/hub/tamers/ken-4.webp",
+          "file": "/hub/tamers/henry-4.webp",
           "frameWidth": 83,
           "frameHeight": 102,
           "frames": 12,
@@ -2179,7 +1943,7 @@
           "bytes": 406368
         },
         {
-          "file": "/hub/tamers/ken-5.webp",
+          "file": "/hub/tamers/henry-5.webp",
           "frameWidth": 68,
           "frameHeight": 113,
           "frames": 12,
@@ -2192,7 +1956,7 @@
           "bytes": 368832
         },
         {
-          "file": "/hub/tamers/ken-6.webp",
+          "file": "/hub/tamers/henry-6.webp",
           "frameWidth": 44,
           "frameHeight": 116,
           "frames": 12,
@@ -2205,7 +1969,7 @@
           "bytes": 244992
         },
         {
-          "file": "/hub/tamers/ken-7.webp",
+          "file": "/hub/tamers/henry-7.webp",
           "frameWidth": 70,
           "frameHeight": 112,
           "frames": 12,
@@ -2216,6 +1980,242 @@
           },
           "scale": 1,
           "bytes": 376320
+        }
+      ],
+      "idle": {
+        "first": 0,
+        "count": 4,
+        "fps": 4
+      },
+      "run": {
+        "first": 4,
+        "count": 8,
+        "fps": 12
+      }
+    },
+    "davis": {
+      "facings": [
+        {
+          "file": "/hub/tamers/davis-0.webp",
+          "frameWidth": 84,
+          "frameHeight": 118,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 43,
+            "y": 116
+          },
+          "scale": 1,
+          "bytes": 475776
+        },
+        {
+          "file": "/hub/tamers/davis-1.webp",
+          "frameWidth": 70,
+          "frameHeight": 124,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 31,
+            "y": 116
+          },
+          "scale": 1,
+          "bytes": 416640
+        },
+        {
+          "file": "/hub/tamers/davis-2.webp",
+          "frameWidth": 48,
+          "frameHeight": 131,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 24,
+            "y": 112
+          },
+          "scale": 1,
+          "bytes": 301824
+        },
+        {
+          "file": "/hub/tamers/davis-3.webp",
+          "frameWidth": 70,
+          "frameHeight": 125,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 39,
+            "y": 117
+          },
+          "scale": 1,
+          "bytes": 420000
+        },
+        {
+          "file": "/hub/tamers/davis-4.webp",
+          "frameWidth": 84,
+          "frameHeight": 123,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 41,
+            "y": 121
+          },
+          "scale": 1,
+          "bytes": 495936
+        },
+        {
+          "file": "/hub/tamers/davis-5.webp",
+          "frameWidth": 71,
+          "frameHeight": 124,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 31,
+            "y": 120
+          },
+          "scale": 1,
+          "bytes": 422592
+        },
+        {
+          "file": "/hub/tamers/davis-6.webp",
+          "frameWidth": 51,
+          "frameHeight": 126,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 25,
+            "y": 115
+          },
+          "scale": 1,
+          "bytes": 308448
+        },
+        {
+          "file": "/hub/tamers/davis-7.webp",
+          "frameWidth": 71,
+          "frameHeight": 122,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 40,
+            "y": 115
+          },
+          "scale": 1,
+          "bytes": 415776
+        }
+      ],
+      "idle": {
+        "first": 0,
+        "count": 4,
+        "fps": 4
+      },
+      "run": {
+        "first": 4,
+        "count": 8,
+        "fps": 12
+      }
+    },
+    "ken": {
+      "facings": [
+        {
+          "file": "/hub/tamers/ken-0.webp",
+          "frameWidth": 84,
+          "frameHeight": 118,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 43,
+            "y": 116
+          },
+          "scale": 1,
+          "bytes": 475776
+        },
+        {
+          "file": "/hub/tamers/ken-1.webp",
+          "frameWidth": 70,
+          "frameHeight": 124,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 31,
+            "y": 116
+          },
+          "scale": 1,
+          "bytes": 416640
+        },
+        {
+          "file": "/hub/tamers/ken-2.webp",
+          "frameWidth": 48,
+          "frameHeight": 131,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 24,
+            "y": 112
+          },
+          "scale": 1,
+          "bytes": 301824
+        },
+        {
+          "file": "/hub/tamers/ken-3.webp",
+          "frameWidth": 70,
+          "frameHeight": 125,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 39,
+            "y": 117
+          },
+          "scale": 1,
+          "bytes": 420000
+        },
+        {
+          "file": "/hub/tamers/ken-4.webp",
+          "frameWidth": 84,
+          "frameHeight": 123,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 41,
+            "y": 121
+          },
+          "scale": 1,
+          "bytes": 495936
+        },
+        {
+          "file": "/hub/tamers/ken-5.webp",
+          "frameWidth": 71,
+          "frameHeight": 124,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 31,
+            "y": 120
+          },
+          "scale": 1,
+          "bytes": 422592
+        },
+        {
+          "file": "/hub/tamers/ken-6.webp",
+          "frameWidth": 51,
+          "frameHeight": 126,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 25,
+            "y": 115
+          },
+          "scale": 1,
+          "bytes": 308448
+        },
+        {
+          "file": "/hub/tamers/ken-7.webp",
+          "frameWidth": 71,
+          "frameHeight": 122,
+          "frames": 12,
+          "fps": 8,
+          "anchor": {
+            "x": 40,
+            "y": 115
+          },
+          "scale": 1,
+          "bytes": 415776
         }
       ],
       "idle": {
