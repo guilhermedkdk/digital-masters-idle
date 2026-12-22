@@ -1,5 +1,5 @@
 import type { Grade } from '@dmi/game'
-import type { AccountPortrait, MapEarnings } from '@dmi/protocol'
+import type { AccountEvent, AccountPortrait, MapEarnings } from '@dmi/protocol'
 import { sql } from 'drizzle-orm'
 import {
   bigint,
@@ -320,6 +320,21 @@ export const milestoneClaims = pgTable(
     level: integer().notNull(),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.track, t.level] })],
+)
+
+/** What each account did lately, for the owners' admin panel; written by `game/activity.ts`. */
+export const activity = pgTable(
+  'activity',
+  {
+    id: uuid().primaryKey(),
+    seq: bigint({ mode: 'number' }).generatedAlwaysAsIdentity(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    at: epochMs('at').notNull(),
+    event: jsonb().$type<AccountEvent>().notNull(),
+  },
+  (t) => [index().on(t.accountId, t.seq), index().on(t.at)],
 )
 
 /** A saved team and its settings, put back in play outside a battle (INV9, INV14). */

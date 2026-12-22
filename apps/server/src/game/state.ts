@@ -5,6 +5,7 @@ import {
   type Farm,
   type FarmMember,
   formConflicts,
+  type HuntResult,
   hasRepeatedForm,
   hatch,
   maxHp,
@@ -23,7 +24,13 @@ import {
   settleHunt,
   type World,
 } from '@dmi/game'
-import type { DigimonView, GameState, MapEarnings, SinceLastVisit } from '@dmi/protocol'
+import type {
+  AccountEvent,
+  DigimonView,
+  GameState,
+  MapEarnings,
+  SinceLastVisit,
+} from '@dmi/protocol'
 import { and, asc, count, eq, inArray, isNull, like, lte, sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import {
@@ -45,6 +52,9 @@ import {
 import { HttpError } from '../http'
 
 type DigimonRow = typeof digimon.$inferSelect
+
+// A gap this long between two requests shows in the history as time away.
+const AWAY_MS = 10 * 60_000
 
 export const NOTHING_NEW: SinceLastVisit = {
   victories: 0,
@@ -254,9 +264,9 @@ async function settleHunting(
   world: World,
   account: typeof accounts.$inferSelect,
   lastSeenAt: number,
-): Promise<{ chips: number; protections: number }> {
+): Promise<{ chips: number; protections: number; events: AccountEvent[] }> {
   const [row] = await tx.select().from(hunts).where(eq(hunts.accountId, accountId))
-  if (row?.status !== 'hunting') return { chips: 0, protections: 0 }
+  if (row?.status !== 'hunting') return { chips: 0, protections: 0, events: [] }
   const [farm] = await tx.select().from(farms).where(eq(farms.accountId, accountId))
   const rows = farm?.team.length
     ? await tx
@@ -271,7 +281,7 @@ async function settleHunting(
       .set({ status: 'ended', endedAt: now, result: 'defeat' })
       .where(eq(hunts.accountId, accountId))
     await tx.update(farms).set({ leftAt: now }).where(eq(farms.accountId, accountId))
-    return { chips: 0, protections: 0 }
+    return { chips: 0, protections: 0, events: [huntEnded(row, 'defeat')] }
   }
   const potions = await potionStock(tx, accountId)
   const tickets = await itemCount(tx, accountId, 'ticket')
@@ -319,7 +329,26 @@ async function settleHunting(
   if (result.ended) {
     await tx.update(farms).set({ leftAt: result.ended.at }).where(eq(farms.accountId, accountId))
   }
-  return { chips: result.chips, protections: result.protections }
+  const total = {
+    hunt: row.hunt,
+    victories: result.hunt.victories,
+    chips: row.chips + result.chips,
+    protections: row.protections + result.protections,
+  }
+  return {
+    chips: result.chips,
+    protections: result.protections,
+    events: result.ended ? [huntEnded(total, result.ended.result)] : [],
+  }
+}
+
+/** How a Hunt closed, for the account's history. */
+export function huntEnded(
+  total: { hunt: string; victories: number; chips: number; protections: number },
+  result: HuntResult,
+): AccountEvent {
+  const { hunt, victories, chips, protections } = total
+  return { kind: 'huntEnded', hunt, result, victories, chips, protections }
 }
 
 // The farm row and its account as the engine reads them.
@@ -356,6 +385,12 @@ function engineFarm(input: {
   }
 }
 
+/** What a settlement tells the client, and what it leaves for the account's history. */
+export interface Settled {
+  report: SinceLastVisit
+  events: AccountEvent[]
+}
+
 /**
  * Settles the account's farm and stores what it yielded. Runs inside the transaction of the
  * request, before anything else reads or changes the game: it locks the farm row.
@@ -365,7 +400,7 @@ export async function settleAccount(
   accountId: string,
   now: number,
   world: World,
-): Promise<SinceLastVisit> {
+): Promise<Settled> {
   const [row] = await tx.select().from(farms).where(eq(farms.accountId, accountId)).for('update')
   if (!row) throw new Error(`account ${accountId} has no farm`)
   const hatched = await hatchReady(tx, accountId, now)
@@ -407,6 +442,9 @@ export async function settleAccount(
   }
   const fighting = teamOf(rows, row, world)
   const lastSeenAt = account.lastSeenAt ?? row.settledAt
+  const events: AccountEvent[] = []
+  if (now - lastSeenAt >= AWAY_MS) events.push({ kind: 'returned', awayMs: now - lastSeenAt })
+  for (const species of hatched) events.push({ kind: 'hatched', species })
   if (!fighting) {
     const leftAt = row.leftAt ?? now
     const bossClocks = bossClocksAfterAbsence(
@@ -417,7 +455,7 @@ export async function settleAccount(
       .update(farms)
       .set({ status: 'stopped', settledAt: now, leftAt, bossClocks, bossCalled: false })
       .where(eq(farms.accountId, accountId))
-    return { ...NOTHING_NEW, hatched }
+    return { report: { ...NOTHING_NEW, hatched }, events }
   }
   const { members, team, skillOrder } = fighting
   const potions = await potionStock(tx, accountId)
@@ -474,13 +512,34 @@ export async function settleAccount(
 
   const hunted = await settleHunting(tx, accountId, now, world, account, lastSeenAt)
   const [chip] = world.chips
-  const { farm: _, ...report } = result
+  const { farm: _, beaten: __, ...report } = result
   return {
-    ...report,
-    chips: chip && hunted.chips ? { [chip]: hunted.chips } : {},
-    protections: hunted.protections,
-    hatched,
+    report: {
+      ...report,
+      chips: chip && hunted.chips ? { [chip]: hunted.chips } : {},
+      protections: hunted.protections,
+      hatched,
+    },
+    events: [...events, ...farmEvents(row, result), ...hunted.events],
   }
+}
+
+function farmEvents(
+  farm: { map: string; settledAt: number },
+  result: ReturnType<typeof settleFarm>,
+): AccountEvent[] {
+  const { map, settledAt } = farm
+  const { victories, beaten, tickets, eggs: won } = result
+  return [
+    ...(victories ? [{ kind: 'battles' as const, map, from: settledAt, victories, beaten }] : []),
+    ...(result.bossVictories
+      ? [{ kind: 'boss' as const, map, won: true, tickets, eggs: won }]
+      : []),
+    ...(result.bossDefeats
+      ? [{ kind: 'boss' as const, map, won: false, tickets: 0, eggs: [] }]
+      : []),
+    ...(result.defeated ? [{ kind: 'fell' as const, map }] : []),
+  ]
 }
 
 function addEarnings(

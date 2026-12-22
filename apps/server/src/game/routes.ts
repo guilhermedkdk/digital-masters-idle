@@ -19,6 +19,7 @@ import {
   type World,
 } from '@dmi/game'
 import {
+  type AccountEvent,
   buyPotionsRequest,
   conversionRequest,
   type EvolveResponse,
@@ -61,11 +62,13 @@ import {
   tamers,
 } from '../db/schema'
 import { HttpError } from '../http'
+import type { ActivityLog } from './activity'
 import {
   addBits,
   addDna,
   addItem,
   eggCount,
+  huntEnded,
   itemCount,
   potionItem,
   potionStock,
@@ -83,6 +86,8 @@ interface Play {
   accountId: string
   now: number
   world: World
+  /** Notes an action for the account's history, kept only if the request goes through. */
+  note: (event: AccountEvent) => void
 }
 
 const idParams = z.object({ id: z.uuid() })
@@ -178,7 +183,7 @@ async function open(tx: Database, accountId: string, world: World): Promise<stri
   return openMaps({ maps: world.maps, accountLevel: account?.level ?? 1 })
 }
 
-export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
+export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: ActivityLog) {
   const { db, clock, world } = deps
 
   // Every game route settles the farm first, in the same transaction as its own work.
@@ -188,11 +193,14 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   ): Promise<{ state: GameState; result: T | undefined }> {
     const now = clock()
     const accountId = await requireAccount(db, request, now)
-    return db.transaction(async (tx) => {
-      const sinceLastVisit = await settleAccount(tx, accountId, now, world)
-      const result = work ? await work({ tx, accountId, now, world }) : undefined
-      return { state: await readState(tx, accountId, now, world, sinceLastVisit), result }
+    const { events, ...answer } = await db.transaction(async (tx) => {
+      const { report, events } = await settleAccount(tx, accountId, now, world)
+      const note = (event: AccountEvent) => events.push(event)
+      const result = work ? await work({ tx, accountId, now, world, note }) : undefined
+      return { state: await readState(tx, accountId, now, world, report), result, events }
     })
+    activity.record(accountId, now, events)
+    return answer
   }
 
   const stateOnly = async <T>(request: FastifyRequest, work?: (play: Play) => Promise<T>) =>
@@ -201,13 +209,13 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   app.get('/api/me', GAME_LIMIT, (request) => stateOnly(request))
 
   app.put('/api/team', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId, now, world }) => {
+    stateOnly(request, async ({ tx, accountId, now, world, note }) => {
       const { digimon: ids, skillOrder = ids } = teamRequest.parse(request.body)
       await refuseWhileHunting(tx, accountId)
       if (new Set(ids).size !== ids.length) throw new HttpError(409, 'duplicate-digimon')
-      if (hasRepeatedForm(await speciesOfTeam(tx, accountId, ids), world.species)) {
-        throw new HttpError(409, 'repeated-form')
-      }
+      const species = await speciesOfTeam(tx, accountId, ids)
+      if (hasRepeatedForm(species, world.species)) throw new HttpError(409, 'repeated-form')
+      note({ kind: 'team', species })
       // The battle in progress is dropped; the new team starts fighting now.
       const boss = await bossOnDrop(tx, accountId, now, world)
       await tx
@@ -218,7 +226,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   )
 
   app.put('/api/tamer', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId, now, world }) => {
+    stateOnly(request, async ({ tx, accountId, now, world, note }) => {
       const { tamer } = tamerRequest.parse(request.body)
       await refuseWhileHunting(tx, accountId)
       const [owned] = await tx
@@ -226,6 +234,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .from(tamers)
         .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, tamer)))
       if (!owned) throw new HttpError(404, 'tamer-not-found')
+      note({ kind: 'tamer', tamer })
       await tx.update(accounts).set({ activeTamer: tamer }).where(eq(accounts.id, accountId))
       const boss = await bossOnDrop(tx, accountId, now, world)
       await tx
@@ -260,7 +269,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   )
 
   app.put('/api/farm', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId, now, world }) => {
+    stateOnly(request, async ({ tx, accountId, now, world, note }) => {
       const { map } = farmRequest.parse(request.body)
       await refuseWhileHunting(tx, accountId)
       if (!(await open(tx, accountId, world)).includes(map)) throw new HttpError(409, 'map-locked')
@@ -282,6 +291,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
           ...(here?.map === map ? {} : { earnings: NO_EARNINGS }),
         })
         .where(eq(farms.accountId, accountId))
+      note({ kind: 'map', map })
     }),
   )
 
@@ -297,7 +307,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
 
   // The Hub has no combat: going there stops the farm and heals every Digimon.
   app.post('/api/hub', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId, now, world }) => {
+    stateOnly(request, async ({ tx, accountId, now, world, note }) => {
       await refuseWhileHunting(tx, accountId)
       const boss = await bossOnDrop(tx, accountId, now, world)
       await tx
@@ -305,13 +315,14 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .set({ status: 'stopped', leftAt: sql`coalesce(${farms.leftAt}, ${now})`, ...boss })
         .where(eq(farms.accountId, accountId))
       await tx.update(digimon).set({ hp: null }).where(eq(digimon.accountId, accountId))
+      note({ kind: 'hub' })
     }),
   )
 
   // A Hunt takes the farm team out of the map, as the Hub does, and spends a ticket per victory
   // only (HUNT8 to HUNT10).
   app.post('/api/hunt', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId, now, world }) => {
+    stateOnly(request, async ({ tx, accountId, now, world, note }) => {
       const { hunt, target } = huntRequest.parse(request.body)
       await refuseWhileHunting(tx, accountId)
       const owner = await account(tx, accountId)
@@ -357,19 +368,21 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .insert(hunts)
         .values({ accountId, ...entry })
         .onConflictDoUpdate({ target: hunts.accountId, set: entry })
+      note({ kind: 'huntStarted', hunt, target: entry.target })
     }),
   )
 
   // Giving up ends the sequence in the Hub: the battle under way gives nothing and spends no ticket
   // (HUNT8, HUNT10).
   app.post('/api/hunt/give-up', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId, now }) => {
-      const ended = await tx
+    stateOnly(request, async ({ tx, accountId, now, note }) => {
+      const [ended] = await tx
         .update(hunts)
         .set({ status: 'ended', endedAt: now, result: 'gaveUp' })
         .where(and(eq(hunts.accountId, accountId), eq(hunts.status, 'hunting')))
-        .returning({ id: hunts.id })
-      if (!ended.length) throw new HttpError(409, 'not-hunting')
+        .returning()
+      if (!ended) throw new HttpError(409, 'not-hunting')
+      note(huntEnded(ended, 'gaveUp'))
       await tx.update(farms).set({ leftAt: now }).where(eq(farms.accountId, accountId))
       const farm = await farmOf(tx, accountId)
       if (farm.team.length) {
@@ -395,15 +408,16 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   )
 
   app.post('/api/shop/potions', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId }) => {
+    stateOnly(request, async ({ tx, accountId, note }) => {
       const { potion, quantity } = buyPotionsRequest.parse(request.body)
       await spendBits(tx, accountId, quantity * POTIONS[potion].price)
       await addItem(tx, accountId, potionItem(potion), quantity)
+      note({ kind: 'bought', potion, quantity })
     }),
   )
 
   app.post('/api/conversion', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId }) => {
+    stateOnly(request, async ({ tx, accountId, note }) => {
       const conversion = conversionRequest.parse(request.body)
       // A full egg inventory refuses before anything is spent (INV17).
       if (conversion.reward === 'egg' && (await eggCount(tx, accountId)) >= EGG_LIMIT) {
@@ -426,8 +440,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       if (result.kind === 'egg') {
         await addBits(tx, accountId, result.bits - bits)
         await tx.insert(eggs).values({ accountId, ...result.egg })
+        note({ kind: 'eggMade', line: result.egg.line, grade: result.egg.grade })
       } else {
         await addItem(tx, accountId, 'energy', result.energy)
+        note({ kind: 'energyMade', line: conversion.line, quantity: result.energy })
       }
     }),
   )
@@ -435,7 +451,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/api/eggs/:id/upgrade', GAME_LIMIT, async (request): Promise<UpgradeResponse> => {
     const { id } = idParams.parse(request.params)
     const { protect } = upgradeRequest.parse(request.body)
-    const { state, result } = await play(request, async ({ tx, accountId }) => {
+    const { state, result } = await play(request, async ({ tx, accountId, note }) => {
       const egg = await ownedEgg(tx, accountId, id)
       if (protect && (await itemCount(tx, accountId, 'protection')) < 1) {
         throw new HttpError(409, 'no-protection')
@@ -453,6 +469,9 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         // Protection is spent only when it stopped a break (ECO24).
         if (attempt.outcome === 'protected') await addItem(tx, accountId, 'protection', -1)
       }
+      const { line, grade } = egg
+      const upgrade = attempt.outcome === 'success' ? attempt.egg.upgrade : egg.upgrade
+      note({ kind: 'upgraded', line, grade, upgrade, outcome: attempt.outcome })
       return { outcome: attempt.outcome }
     })
     if (!result) throw new Error('upgrade produced no result')
@@ -461,7 +480,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
 
   // Recycled eggs give energy by grade; a favorite is kept out of it (INV3, INV4, INV8).
   app.post('/api/eggs/recycle', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId }) => {
+    stateOnly(request, async ({ tx, accountId, note }) => {
       const { eggs: ids } = recycleRequest.parse(request.body)
       const rows = await tx
         .select()
@@ -470,7 +489,9 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       if (rows.length !== new Set(ids).size) throw new HttpError(404, 'egg-not-found')
       if (rows.some((row) => row.favorite)) throw new HttpError(409, 'favorite')
       await tx.delete(eggs).where(inArray(eggs.id, ids))
-      await addItem(tx, accountId, 'energy', recycleEnergy(rows))
+      const energy = recycleEnergy(rows)
+      await addItem(tx, accountId, 'energy', energy)
+      note({ kind: 'recycled', eggs: rows.length, energy })
     }),
   )
 
@@ -485,7 +506,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
 
   // Once in, an egg stays until it hatches by itself (INV12).
   app.post('/api/incubator', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId, now }) => {
+    stateOnly(request, async ({ tx, accountId, now, note }) => {
       const { egg: id } = incubateRequest.parse(request.body)
       const [busy] = await tx.select().from(incubations).where(eq(incubations.accountId, accountId))
       if (busy) throw new HttpError(409, 'incubator-busy')
@@ -499,13 +520,14 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         startedAt: now,
         readyAt: now + hatchDurationMs(egg.grade),
       })
+      note({ kind: 'incubated', line: egg.line, grade: egg.grade, upgrade: egg.upgrade })
     }),
   )
 
   app.post('/api/digimon/:id/evolve', GAME_LIMIT, async (request): Promise<EvolveResponse> => {
     const { id } = idParams.parse(request.params)
     const { to } = evolveRequest.parse(request.body)
-    const { state, result } = await play(request, async ({ tx, accountId, world }) => {
+    const { state, result } = await play(request, async ({ tx, accountId, world, note }) => {
       await refuseWhileHunting(tx, accountId, [id])
       const row = await ownedDigimon(tx, accountId, id)
       const edge = world.evolutions.find(
@@ -519,6 +541,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       })
       if (result.kind === 'refused')
         throw new HttpError(409, result.reason === 'levelTooLow' ? 'level-too-low' : 'missing-chip')
+      note({ kind: 'evolved', from: row.species, to: result.digimon.species })
       await addItem(tx, accountId, `chip:${result.chip}`, -result.chipCost)
       // A new species changes max HP, so evolving leaves the Digimon at full HP (provisional).
       await tx
@@ -535,7 +558,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   // the collection and the player puts it in the team by hand.
   app.post('/api/fusion', GAME_LIMIT, async (request): Promise<HatchResponse> => {
     const { first, second } = fuseRequest.parse(request.body)
-    const { state, result } = await play(request, async ({ tx, accountId, now, world }) => {
+    const { state, result } = await play(request, async ({ tx, accountId, now, world, note }) => {
       if (first === second) throw new HttpError(409, 'same-digimon')
       await refuseWhileHunting(tx, accountId, [first, second])
       const [a, b] = [
@@ -597,6 +620,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         })
         .returning({ id: digimon.id })
       if (!row) throw new Error('fusion insert returned nothing')
+      note({ kind: 'fused', parents: [a.species, b.species], into: fused.digimon.species })
       return { digimon: row.id }
     })
     if (!result) throw new Error('fusion produced no result')
@@ -613,7 +637,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   )
 
   app.post('/api/boss-eggs/claim', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId }) => {
+    stateOnly(request, async ({ tx, accountId, note }) => {
       const room = EGG_LIMIT - (await eggCount(tx, accountId))
       if (room <= 0) throw new HttpError(409, 'egg-limit')
       const oldest = await tx
@@ -632,11 +656,12 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       await tx
         .insert(eggs)
         .values(oldest.map(({ line, grade }) => ({ accountId, line, grade, upgrade: 0 })))
+      note({ kind: 'bossEggs', eggs: oldest.length })
     }),
   )
 
   app.post('/api/milestones', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId, world }) => {
+    stateOnly(request, async ({ tx, accountId, world, note }) => {
       const { track, level } = milestoneRequest.parse(request.body)
       const owner = await account(tx, accountId)
       const tamerRow =
@@ -675,6 +700,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       if (chip) await addItem(tx, accountId, `chip:${chip}`, milestone.chips)
       await addItem(tx, accountId, 'protection', milestone.protections)
       await tx.insert(milestoneClaims).values({ accountId, track, level })
+      note({ kind: 'milestone', track, level })
     }),
   )
 
@@ -702,7 +728,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
 
   // A preset goes back in play like a new team, outside the battle that was running (INV14).
   app.post('/api/presets/:id/apply', GAME_LIMIT, (request) =>
-    stateOnly(request, async ({ tx, accountId, now, world }) => {
+    stateOnly(request, async ({ tx, accountId, now, world, note }) => {
       const { id } = idParams.parse(request.params)
       await refuseWhileHunting(tx, accountId)
       const [preset] = await tx
@@ -731,6 +757,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
           autoPotion: preset.autoPotion,
         })
         .where(eq(accounts.id, accountId))
+      note({ kind: 'team', species })
     }),
   )
 
