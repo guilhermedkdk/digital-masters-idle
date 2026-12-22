@@ -1,6 +1,6 @@
 import { fill, texts, world } from '@dmi/content'
 import type { HuntResult } from '@dmi/game'
-import type { GameState, HuntView } from '@dmi/protocol'
+import type { ActivityPage, GameState, HuntView } from '@dmi/protocol'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useEffect } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -51,6 +51,8 @@ function fakeApi(overrides: Partial<Api>): Api {
     allowlist: unexpected,
     invite: unexpected,
     uninvite: unexpected,
+    player: unexpected,
+    playerActivity: unexpected,
     admin: unexpected,
     createTestAccount: unexpected,
     ...overrides,
@@ -1396,8 +1398,9 @@ test('a player has no admin panel', async () => {
 })
 
 test("on the hosted site the owner's admin panel is the guest list alone", async () => {
-  const guest = { id: 'a', username: 'taichi', discordId: null, note: 'amigo', nickname: null }
-  const joined = { id: 'b', username: 'yamato', discordId: '2', note: null, nickname: 'matt' }
+  const guest = { id: 'a', username: 'taichi', discordId: null, note: 'amigo', account: null }
+  const account = { id: 'acc', nickname: 'matt', lastSeenAt: NOW - 5 * 60_000 }
+  const joined = { id: 'b', username: 'yamato', discordId: '2', note: null, account }
   const invite = vi.fn((_who: string, _note: string) => Promise.resolve([joined, guest]))
   const uninvite = vi.fn((_id: string) => Promise.resolve([guest]))
   render(
@@ -1417,7 +1420,7 @@ test("on the hosted site the owner's admin panel is the guest list alone", async
   const panel = await openAdmin()
   expect(within(panel).queryByRole('tablist')).toBeNull()
   expect(await within(panel).findByText('@yamato')).toBeDefined()
-  expect(within(panel).getByText(fill(words.playsAs, { nickname: 'matt' }))).toBeDefined()
+  expect(within(panel).getByText('matt')).toBeDefined()
 
   fireEvent.change(within(panel).getByRole('textbox', { name: words.who }), {
     target: { value: '@taichi' },
@@ -1437,6 +1440,153 @@ test("on the hosted site the owner's admin panel is the guest list alone", async
   fireEvent.click(within(panel).getByRole('button', { name: words.confirm }))
   await waitFor(() => expect(uninvite).toHaveBeenCalledWith('b'))
   await waitFor(() => expect(within(panel).queryByText('@yamato')).toBeNull())
+})
+
+test("the owner opens a guest's account and reads its history", async () => {
+  const theirs = sampleState()
+  theirs.account.nickname = 'matt'
+  theirs.account.bits = 98_765
+  const account = { id: 'acc', nickname: 'matt', lastSeenAt: NOW - 5 * 60_000 }
+  const player = vi.fn((_id: string) =>
+    Promise.resolve({
+      id: 'acc',
+      createdAt: NOW,
+      lastSeenAt: account.lastSeenAt,
+      starterGroup: 'adventure',
+      state: theirs,
+    }),
+  )
+  const playerActivity = vi.fn((_id: string, before?: number) =>
+    Promise.resolve<ActivityPage>(
+      before === undefined
+        ? {
+            entries: [
+              {
+                id: 'e1',
+                at: NOW,
+                event: {
+                  kind: 'battles',
+                  map: 'forest',
+                  from: NOW - 60_000,
+                  victories: 7,
+                  beaten: { palmon: 5, betamon: 4 },
+                },
+              },
+            ],
+            older: 41,
+          }
+        : { entries: [{ id: 'e2', at: NOW - 60_000, event: { kind: 'hub' } }], older: null },
+    ),
+  )
+  render(
+    <App
+      api={fakeApi({
+        me: () => Promise.resolve(sampleState()),
+        adminAccess: () => Promise.resolve({ tools: false, allowlist: true }),
+        allowlist: () =>
+          Promise.resolve([{ id: 'b', username: 'yamato', discordId: '2', note: null, account }]),
+        player,
+        playerActivity,
+      })}
+      Battle={Battle}
+    />,
+  )
+  const words = texts.ui.admin.player
+
+  const panel = await openAdmin()
+  fireEvent.click(
+    await within(panel).findByRole('button', { name: fill(words.open, { nickname: 'matt' }) }),
+  )
+  expect(await within(panel).findByText('98.765')).toBeDefined()
+  expect(player).toHaveBeenCalledWith('acc')
+  // The history is asked for only once its part opens.
+  expect(playerActivity).not.toHaveBeenCalled()
+
+  fireEvent.click(within(panel).getByRole('button', { name: words.sections.history }))
+  const battles = fill(words.history.battles, { map: texts.maps.forest ?? '', count: 7 })
+  expect(await within(panel).findByText(battles)).toBeDefined()
+  expect(within(panel).getByText('Palmon ×5 · Betamon ×4')).toBeDefined()
+  fireEvent.click(within(panel).getByRole('button', { name: words.history.older }))
+  expect(await within(panel).findByText(words.history.hub)).toBeDefined()
+  expect(playerActivity).toHaveBeenLastCalledWith('acc', 41)
+  expect(within(panel).queryByRole('button', { name: words.history.older })).toBeNull()
+
+  fireEvent.click(within(panel).getByRole('button', { name: words.back }))
+  expect(await within(panel).findByText('@yamato')).toBeDefined()
+})
+
+test("a guest's account follows the player live, and stops with the tab hidden", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  try {
+    const theirs = sampleState()
+    let lastSeenAt = NOW - 5 * 60_000
+    const hub = { id: 'e1', at: NOW - 60_000, event: { kind: 'hub' } } as const
+    const old = { id: 'e0', at: NOW - 90_000, event: { kind: 'tamer', tamer: 'matt' } } as const
+    let first: ActivityPage = { entries: [hub], older: 41 }
+    const player = vi.fn(() =>
+      Promise.resolve({
+        id: 'acc',
+        createdAt: NOW,
+        lastSeenAt,
+        starterGroup: 'adventure',
+        state: { ...theirs, now: NOW },
+      }),
+    )
+    const account = { id: 'acc', nickname: 'yama', lastSeenAt }
+    render(
+      <App
+        api={fakeApi({
+          me: () => Promise.resolve(sampleState()),
+          adminAccess: () => Promise.resolve({ tools: false, allowlist: true }),
+          allowlist: () =>
+            Promise.resolve([{ id: 'b', username: 'yamato', discordId: '2', note: null, account }]),
+          player,
+          playerActivity: (_id, before) =>
+            Promise.resolve(before === undefined ? first : { entries: [old], older: null }),
+        })}
+        Battle={Battle}
+      />,
+    )
+    const words = texts.ui.admin.player
+    const panel = await openAdmin()
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: fill(words.open, { nickname: 'yama' }) }),
+    )
+    fireEvent.click(await within(panel).findByRole('button', { name: words.sections.history }))
+    fireEvent.click(await within(panel).findByRole('button', { name: words.history.older }))
+    const tamer = fill(words.history.tamer, { tamer: texts.tamers.matt ?? '' })
+    expect(await within(panel).findByText(tamer)).toBeDefined()
+    expect(within(panel).queryByText(words.online)).toBeNull()
+
+    lastSeenAt = NOW
+    first = {
+      entries: [{ id: 'e2', at: NOW, event: { kind: 'map', map: 'forest' } }, hub],
+      older: 41,
+    }
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(within(panel).getByText(words.online)).toBeDefined()
+    // The new line comes on top of what was already open, older pages included.
+    const map = fill(words.history.map, { map: texts.maps.forest ?? '' })
+    expect(within(panel).getByText(map)).toBeDefined()
+    expect(within(panel).getAllByText(words.history.hub)).toHaveLength(1)
+    expect(within(panel).getByText(tamer)).toBeDefined()
+    expect(within(panel).queryByRole('button', { name: words.history.older })).toBeNull()
+
+    visibility.mockReturnValue('hidden')
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    const reads = player.mock.calls.length
+    await act(() => vi.advanceTimersByTimeAsync(30_000))
+    expect(player).toHaveBeenCalledTimes(reads)
+    visibility.mockReturnValue('visible')
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(player).toHaveBeenCalledTimes(reads + 1)
+  } finally {
+    visibility.mockRestore()
+    vi.useRealTimers()
+  }
 })
 
 test('in development the admin panel calls the boss onto the field and sets items of the account', async () => {

@@ -30,6 +30,7 @@ import {
   inventory,
   tamers,
 } from '../db/schema'
+import type { ActivityLog } from '../game/activity'
 import { createAccount, eggCount, NOTHING_NEW, readState, settleAccount } from '../game/state'
 import { HttpError } from '../http'
 
@@ -38,19 +39,24 @@ import { HttpError } from '../http'
  * account between two settlements at the same instant: the first keeps the farm honest up to now,
  * the second applies what the command made due, like an egg ready to hatch or time spent away.
  */
-export function registerAdminRoutes(app: FastifyInstance, deps: Deps) {
+export function registerAdminRoutes(app: FastifyInstance, deps: Deps, activity: ActivityLog) {
   const { db, clock, world, secureCookies } = deps
 
   app.post('/api/admin/commands', async (request) => {
     const command = adminCommand.parse(request.body)
     const now = clock()
     const accountId = await requireAccount(db, request, now)
-    return db.transaction(async (tx) => {
+    const { state, events } = await db.transaction(async (tx) => {
       const before = await settleAccount(tx, accountId, now, world)
       await apply(tx, { accountId, now, world }, command)
       const after = await settleAccount(tx, accountId, now, world)
-      return readState(tx, accountId, now, world, merge(before, after))
+      return {
+        state: await readState(tx, accountId, now, world, merge(before.report, after.report)),
+        events: [...before.events, ...after.events],
+      }
     })
+    activity.record(accountId, now, events)
+    return state
   })
 
   app.post('/api/admin/accounts', async (request, reply) => {

@@ -12608,6 +12608,29 @@ button.incubator-pod[data-state="free"]:hover {
   border-color: var(--cy);
 }
 
+/* The person in an entry; with an account it is the key that opens it. */
+.allowlist-person {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+button.allowlist-person {
+  cursor: pointer;
+}
+
+.allowlist-entry:has(button.allowlist-person:hover) {
+  border-color: var(--cy-hi);
+  background: rgb(79 216 255 / 0.12);
+}
+
 .allowlist-mark {
   flex: none;
   width: 36px;
@@ -12644,7 +12667,174 @@ button.incubator-pod[data-state="free"]:hover {
   min-width: 0;
   color: var(--cy-hi);
   font-size: 14px;
+}
+
+.allowlist-account > span {
+  display: grid;
+  min-width: 0;
+}
+
+.allowlist-account b {
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.allowlist-account .presence {
+  font-size: 12px;
+}
+
+/* Whether a player is in the game now: a green light, or when they were last seen. */
+.presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+
+.presence[data-online="true"] {
+  color: var(--hp);
+  font-weight: 600;
+}
+
+.presence[data-online="true"]::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentcolor;
+  box-shadow: 0 0 8px currentcolor;
+  content: "";
+}
+
+/* A guest's account, only to look at: the hero of the account window, then one part at a time in
+   the panel's own tiles, without their hover, since none of them is a key here. */
+.player-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* The five parts in one row on a phone. */
+@media (max-width: 560px) {
+  .player-bar + .account-hero + .admin-chips {
+    gap: 4px;
+  }
+
+  .player-bar + .account-hero + .admin-chips .chip {
+    padding: 0 8px;
+  }
+}
+
+.admin-pane > .sheet-label {
+  margin: 4px 0 -6px;
+}
+
+.player-facts {
+  justify-items: stretch;
+}
+
+.player-facts dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.player-facts dt {
+  color: var(--ink-dim);
+}
+
+.player-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.player-mons {
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+}
+
+.player-mons .admin-mon,
+.player-eggs .admin-line {
+  cursor: default;
+}
+
+.player-mons .admin-mon:hover,
+.player-eggs .admin-line:hover {
+  border-color: var(--rim);
+}
+
+.player-mons .admin-mon[data-affinity]:hover {
+  border-top-color: var(--affinity, var(--rim));
+}
+
+.player-star {
+  color: var(--gold);
+}
+
+.player-eggs small,
+.admin-tamer > small {
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+
+.player-amount {
+  display: grid;
+  gap: 4px;
+}
+
+.player-amount strong {
+  font-family: var(--head);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.player-day ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player-day li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  border-top: 1px solid var(--rim);
+}
+
+.player-event {
+  display: grid;
+  gap: 2px;
+}
+
+.player-event b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.player-event small,
+.player-day time {
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.player-day time {
+  white-space: nowrap;
+}
+
+.player-more {
+  justify-self: center;
 }
 
 /* The trash that takes a second click (`RemoveButton`): square keys, the way out beside it. */

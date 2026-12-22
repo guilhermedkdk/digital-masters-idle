@@ -115,7 +115,7 @@ export async function admit(
   return owners.includes(user.id)
 }
 
-/** The list in the order people were invited, each with the nickname of the account they made. */
+/** The list in the order people were invited, each with the account they made. */
 export async function listInvited(db: Database): Promise<InvitedView[]> {
   return db
     .select({
@@ -123,7 +123,11 @@ export async function listInvited(db: Database): Promise<InvitedView[]> {
       username: allowlist.username,
       discordId: allowlist.discordId,
       note: allowlist.note,
-      nickname: accounts.nickname,
+      account: {
+        id: accounts.id,
+        nickname: accounts.nickname,
+        lastSeenAt: accounts.lastSeenAt,
+      },
     })
     .from(allowlist)
     .leftJoin(

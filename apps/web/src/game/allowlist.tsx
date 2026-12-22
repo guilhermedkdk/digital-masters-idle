@@ -1,9 +1,11 @@
 import { fill, texts } from '@dmi/content'
 import type { InvitedView } from '@dmi/protocol'
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useCallback, useRef, useState } from 'react'
 import type { Api } from '../api'
 import { ArtIcon, DiscordMark, formatNumber, RemoveButton } from '../ui'
 import type { Run } from './Game'
+import { useLive } from './live'
+import { PlayerAccount, Presence } from './player'
 
 const words = texts.ui.admin.allowlist
 
@@ -12,23 +14,35 @@ const nameOf = (entry: InvitedView) =>
 
 /**
  * The alpha's guest list in the admin panel: who signs in through Discord. An entry shows the
- * handle, the note and the account its player made; taking one off the list signs that player out.
+ * handle, the note and the account its player made, which a click opens; taking one off the list
+ * signs that player out.
  */
-export function AllowlistTab(props: { api: Api; run: Run; say: (text: string) => void }) {
+export function AllowlistTab(props: {
+  api: Api
+  run: Run
+  say: (text: string) => void
+  serverNow: () => number
+}) {
   const { api, run, say } = props
   const [list, setList] = useState<InvitedView[] | null>(null)
   const [who, setWho] = useState('')
   const [note, setNote] = useState('')
+  const [opened, setOpened] = useState<string | null>(null)
+  const head = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    let live = true
-    void run(() => api.allowlist()).then((answer) => {
-      if (live && answer) setList(answer)
-    })
-    return () => {
-      live = false
-    }
-  }, [api, run])
+  // An answer from before the owner's own change would undo it on the screen.
+  const changes = useRef(0)
+  const read = useCallback(async () => {
+    const before = changes.current
+    const answer = await api.allowlist()
+    return before === changes.current ? answer : null
+  }, [api])
+  useLive(run, read, (answer) => answer && setList(answer), opened === null)
+
+  const change = (next: InvitedView[]) => {
+    changes.current += 1
+    setList(next)
+  }
 
   async function invite(event: FormEvent) {
     event.preventDefault()
@@ -36,7 +50,7 @@ export function AllowlistTab(props: { api: Api; run: Run; say: (text: string) =>
     if (!next) return
     // Named as the server stored it, which is not always as it was typed.
     const added = next.find(({ id }) => !list?.some((entry) => entry.id === id))
-    setList(next)
+    change(next)
     setWho('')
     setNote('')
     if (added) say(fill(words.invited, { who: nameOf(added) }))
@@ -45,14 +59,33 @@ export function AllowlistTab(props: { api: Api; run: Run; say: (text: string) =>
   async function remove(entry: InvitedView) {
     const next = await run(() => api.uninvite(entry.id))
     if (!next) return
-    setList(next)
+    change(next)
     say(fill(words.removed, { who: nameOf(entry) }))
   }
 
-  const joined = list?.filter(({ nickname }) => nickname !== null).length ?? 0
+  const open = (id: string) => {
+    const scroller = head.current?.closest('.screen-scroll')
+    if (scroller) scroller.scrollTop = 0
+    setOpened(id)
+  }
+  const guest = list?.find(({ account }) => account !== null && account.id === opened)
+  if (guest?.account) {
+    return (
+      <PlayerAccount
+        api={api}
+        run={run}
+        account={guest.account.id}
+        guest={guest}
+        onBack={() => setOpened(null)}
+      />
+    )
+  }
+
+  const now = props.serverNow()
+  const joined = list?.filter(({ account }) => account !== null).length ?? 0
   return (
     <>
-      <div className="admin-head">
+      <div className="admin-head" ref={head}>
         <h3>{words.title}</h3>
         {list?.length ? (
           <p className="numeric">
@@ -94,8 +127,9 @@ export function AllowlistTab(props: { api: Api; run: Run; say: (text: string) =>
         <ul className="allowlist-entries">
           {list.map((entry) => {
             const name = nameOf(entry)
-            return (
-              <li key={entry.id} className="allowlist-entry" data-joined={entry.nickname !== null}>
+            const { account } = entry
+            const who = (
+              <>
                 <span className="allowlist-mark">
                   <DiscordMark size={18} />
                 </span>
@@ -103,18 +137,29 @@ export function AllowlistTab(props: { api: Api; run: Run; say: (text: string) =>
                   <b className={entry.username ? undefined : 'numeric'}>{name}</b>
                   {entry.note ? <small title={entry.note}>{entry.note}</small> : null}
                 </span>
-                {entry.nickname ? (
-                  <span
-                    className="allowlist-account"
-                    title={fill(words.playsAs, { nickname: entry.nickname })}
+              </>
+            )
+            return (
+              <li key={entry.id} className="allowlist-entry" data-joined={account !== null}>
+                {account ? (
+                  <button
+                    type="button"
+                    className="allowlist-person"
+                    aria-label={fill(texts.ui.admin.player.open, { nickname: account.nickname })}
+                    onClick={() => open(account.id)}
                   >
-                    <ArtIcon name="account" size={22} />
-                    <span className="visually-hidden">
-                      {fill(words.playsAs, { nickname: entry.nickname })}
+                    {who}
+                    <span className="allowlist-account">
+                      <ArtIcon name="account" size={22} />
+                      <span>
+                        <b>{account.nickname}</b>
+                        <Presence lastSeenAt={account.lastSeenAt} now={now} />
+                      </span>
                     </span>
-                    <span aria-hidden="true">{entry.nickname}</span>
-                  </span>
-                ) : null}
+                  </button>
+                ) : (
+                  <span className="allowlist-person">{who}</span>
+                )}
                 <RemoveButton
                   label={fill(words.remove, { who: name })}
                   confirm={words.confirm}

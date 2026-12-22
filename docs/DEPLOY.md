@@ -215,7 +215,9 @@ pública em GitHub › Settings › Deploy keys, só leitura, e clone por `git@g
 
 Entre com o seu Discord e abra **Opções › Admin**: a lista aceita o `@` da pessoa ou o ID, com uma
 nota. Quem é tirado da lista perde a sessão na hora e não entra mais; a conta fica guardada e volta
-com um convite novo. O mesmo pelo terminal:
+com um convite novo. Quem já joga abre a própria conta ao clique: Digimon, ovos, itens, bits e o
+Histórico dos últimos 30 dias, que começa na versão que trouxe o recurso. A lista também sai pelo
+terminal:
 
 ```bash
 docker compose -f deploy/compose.yml exec api node dist/allowlist.mjs add @fulano nota

@@ -154,6 +154,8 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
     tamer: { level: 1, xp: 96.6 },
     account: { level: 1, xp: 96.6 },
   })
+  // The boss counts as a boss victory, not among the common enemies beaten.
+  expect(report).toMatchObject({ bossVictories: 1, beaten: {} })
   // Five times one level-5 draw of 27 to 31 bits (HUNT3, ECO33).
   expect(report.bits % 5).toBe(0)
   expect(report.bits).toBeGreaterThanOrEqual(135)

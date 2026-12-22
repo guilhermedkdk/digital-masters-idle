@@ -1,5 +1,25 @@
 # Decisões e aprendizados
 
+### 2026-12-22 — A conta do convidado e o Histórico, sem pesar na partida
+
+**Pedido do responsável:** abrir, no painel do site, tudo de uma conta convidada e uma lista do que ela
+fez, sem atrapalhar o jogador nem pesar no servidor.
+**Regra:** olhar uma conta nunca acerta. O acerto grava `last_seen_at`, põe o farm online e pode
+encerrar um Altar: seria o responsável jogando pelo jogador. A leitura é uma transação `read only` e
+mostra a conta como estava na última requisição dela.
+**Regra:** o Histórico entra depois da transação confirmada, em memória, e vai ao banco num lote por
+minuto que ninguém espera. Pega carona nas requisições, sem processo em segundo plano. Uma linha por
+batalha encheria o banco grátis; as vitórias somam numa linha por mapa a cada hora.
+**Regra:** o painel aberto pergunta a cada 5 s (`useLive`) em vez de receber por WebSocket: só o
+responsável paga, e o jogador não ganha conexão nem código novo. Só a primeira leitura mostra erro; as
+seguintes tentam de novo caladas, porque um `run` que dá certo apaga o aviso que está na tela.
+**Custo aceito:** queda do processo perde até um minuto de Histórico, nunca do jogo. A memória é de um
+processo só: com dois, a mesma hora de farm viraria duas linhas.
+**Armadilha:** uma conta excluída entre a ação e o lote derrubaria o lote inteiro pela chave
+estrangeira; o lote confere as contas vivas (`for key share`) antes de gravar.
+**Onde:** `apps/server/src/game/activity.ts`, `admin/players.ts`; `apps/web/src/game/player.tsx`,
+`history.tsx`, `live.ts`.
+
 ### 2026-12-22 — Equipe nova recomeça o palco, e o HP da mesa vem do palco
 
 **Relato:** o HP da mesa e da Equipe não acompanhava a luta, e trocar a equipe mal parecia um recomeço.

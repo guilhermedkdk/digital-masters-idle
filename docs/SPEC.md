@@ -179,6 +179,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | PC01, PC04, PC05, PC09 e PC10: buff e debuff somados, Provocação simultânea pela H4, HoT independente, Reserva de Dano preservada e grade ausente abaixo de qualquer grade                                               | 15   | `mechanics.test.ts`, `aln.test.ts` (jogo)                                                                                           |
 | [x] | Passivas dos Mapas 2 e 3: camadas, impactos adicionais, ATK em sequência, Retaliação, bônus contra Sangramento, auras Black (PC08) e Lentidão reativa; reações logo depois do impacto (PC02) e a Guardian Barrage (PC11) | 15   | `map23.test.ts` (jogo), `world.test.ts` (conteúdo), `skill.test.ts`                                                                 |
 | [x] | Localização PT-BR da 1.18: nomes das 128 habilidades, Digimundo, Altar, Habilidade, Envenenamento, Lv., Digievolução e Reserva de Dano                                                                                   | 15   | `world.test.ts` (conteúdo), `skill.test.ts`, `App.test.tsx`                                                                         |
+| [x] | Conta do convidado no painel do responsável: tudo que ela tem, só para olhar, e o Histórico do que fez, gravado em lote                                                                                                  | —    | `players.test.ts` (servidor), `App.test.tsx`; migration `0028_account_activity`; conferido no navegador em 1440×900 e 390           |
 | [ ] | Encenação das passivas dos Mapas 2 e 3: camada, impacto adicional, Retaliação, ATK em sequência e aura                                                                                                                   | 15   | `staging.test.ts`; falta conferir no navegador em 1440×900 e 390×844                                                                |
 | [ ] | No ar para os testers do Alfa 1                                                                                                                                                                                          | 16   |                                                                                                                                     |
 
@@ -191,14 +192,22 @@ marcado depois de conferido no navegador, e a prova diz isso.
   não tira o jogador e quem pegar o `@` antigo não entra. O responsável gere a lista no painel de
   admin (aba Convidados, aberta no site só às contas de `OWNER_DISCORD_IDS`, que entram sempre) ou
   com `pnpm allowlist`. No beta, inscrição com fila de espera e vagas que o responsável libera.
+- Na lista, o convidado que já joga abre a conta dele: resumo, Digimon, ovos, itens e DNA, e o
+  **Histórico** do que fez. É só para olhar: nada ali muda a conta nem conta como visita do jogador.
+  A conta aparece como estava na última requisição dele, e a lista, a conta e o Histórico abertos se
+  atualizam sozinhos a cada 5 s; com a aba escondida, param. "Online" vale até 2 min da última
+  requisição, a mesma folga do farm.
+- O Histórico guarda por 30 dias as ações do jogador, as quedas da equipe, os chefes, os Altares e as
+  vitórias, estas somadas em uma linha por mapa a cada hora, com os inimigos por espécie. Ele não pode
+  pesar na partida: nenhuma requisição do jogador espera a gravação, e uma falha nela não o atinge.
 - Entrar digitando um nome (`DEV_LOGIN`) e os atalhos do painel de admin (`ADMIN_TOOLS`) existem só
   em desenvolvimento: o servidor não sobe com eles em `NODE_ENV=production`.
 - Com `GUEST_LOGIN`, o jogador entra como convidado sem Discord: a conta fica presa ao navegador e some
   se a sessão acabar ou os cookies forem limpos. Serve aos testes do Alfa e não passa pela lista.
 - A sessão acaba após 30 dias sem nenhuma requisição; jogar empurra o fim para frente.
 - O jogador exclui a própria conta digitando o apelido; tudo dela sai do banco na hora (LGPD). A
-  página de privacidade com o que guardamos fica fora do ar no Alfa fechado e volta, preenchida,
-  antes de o site abrir ao público.
+  página de privacidade com o que guardamos (o Histórico também) fica fora do ar no Alfa fechado e
+  volta, preenchida, antes de o site abrir ao público.
 - Sem trava de idade até haver vendas.
 - A conta tem um apelido único, de 3 a 16 caracteres (letras, números e `_`), que não muda. É o nome
   que outros jogadores veem.
@@ -848,6 +857,7 @@ o game design decidir.
 | Trocar equipe, Tamer ou mapa                    | Acerta antes; a batalha em curso é descartada e outra começa: na hora com outro mapa, após 2 s de caminhada com outra equipe ou Tamer. Durante o Altar, recusado (HUNT10)                                                                                                                                                                                                                                                      |
 | Evolução e HP                                   | Evoluir deixa o Digimon com o HP cheio da espécie nova                                                                                                                                                                                                                                                                                                                                                                         |
 | Convidados                                      | Lista de `@` e IDs do Discord na tabela `allowlist`, mantida pelo responsável; a lista vale a cada entrada, e sair dela fecha a conta sem apagar                                                                                                                                                                                                                                                                               |
+| Histórico                                       | 30 dias guardados, uma linha de vitórias por mapa a cada hora, gravação no máximo uma vez por minuto e até 100 linhas novas por conta em cada uma; ausência conta a partir de 10 min                                                                                                                                                                                                                                           |
 | DNA das linhas iniciais                         | Nenhum mapa do Digimundo: vêm do grupo inicial e do ovo do parceiro na trilha do Tamer, e a do Gabumon também do chefe do Mapa 3 (decisão do responsável, DEV-39)                                                                                                                                                                                                                                                              |
 | Altar no Alpha                                  | Níveis 20 e 75 e acesso pela conta 15 e 60, os da baseline MVP (HUNT7, HUNT9; DEV-46)                                                                                                                                                                                                                                                                                                                                          |
 | Desconexão no Altar                             | Só conta a batalha que acaba até 20 s depois da última requisição (`HUNT_LINK_MS`); passou disso, o Altar termina na última vitória contada. O cliente pergunta a cada 10 s (DEV-46)                                                                                                                                                                                                                                           |

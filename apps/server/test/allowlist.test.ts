@@ -124,7 +124,7 @@ test('an owner gets in without an invite and manages the list from the game', as
   const added = await dk.request('POST', '/api/admin/allowlist', { who: '@Taichi', note: 'amigo' })
   expect(added.statusCode).toBe(200)
   expect(added.json<InvitedView[]>()).toMatchObject([
-    { username: 'taichi', discordId: null, note: 'amigo', nickname: null },
+    { username: 'taichi', discordId: null, note: 'amigo', account: null },
   ])
 
   const twice = await dk.request('POST', '/api/admin/allowlist', { who: 'taichi' })
@@ -138,7 +138,9 @@ test('an owner gets in without an invite and manages the list from the game', as
   await signInWithDiscord(taichi, TAICHI, 'taichi')
   await signUp(taichi, 'taichi')
   const list = (await dk.request('GET', '/api/admin/allowlist')).json<InvitedView[]>()
-  expect(list).toMatchObject([{ username: 'taichi', discordId: TAICHI, nickname: 'taichi' }])
+  expect(list).toMatchObject([
+    { username: 'taichi', discordId: TAICHI, account: { nickname: 'taichi' } },
+  ])
 
   const removed = await dk.request('DELETE', `/api/admin/allowlist/${list[0]?.id}`)
   expect(removed.json()).toEqual([])

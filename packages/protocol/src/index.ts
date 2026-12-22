@@ -47,7 +47,7 @@ export interface InvitedView {
   discordId: string | null
   note: string | null
   /** The account this Discord user made, if any. */
-  nickname: string | null
+  account: { id: string; nickname: string; lastSeenAt: number | null } | null
 }
 
 /** A signed-in identity still choosing its nickname, with a suggestion from the provider. */
@@ -378,6 +378,91 @@ export interface GameState {
   milestones: { account: number[]; tamers: Record<string, number[]> }
   presets: PresetView[]
   sinceLastVisit: SinceLastVisit
+}
+
+/**
+ * A player's account as its owner of the alpha sees it: read as the player's last request left it,
+ * never settled, so looking changes nothing in their game.
+ */
+export interface PlayerView {
+  id: string
+  createdAt: number
+  lastSeenAt: number | null
+  starterGroup: string
+  state: GameState
+}
+
+/** Something the player did or the game did for them, as the account's history keeps it. */
+export type AccountEvent =
+  /** A stretch of farm on one map, up to an hour, with the common enemies beaten by species. */
+  | {
+      kind: 'battles'
+      map: string
+      from: number
+      victories: number
+      beaten: Record<string, number>
+    }
+  | {
+      kind: 'boss'
+      map: string
+      won: boolean
+      tickets: number
+      eggs: { line: string; grade: Grade }[]
+    }
+  /** The team fell to common enemies and went back to the Hub. */
+  | { kind: 'fell'; map: string }
+  /** The first request after a while away. */
+  | { kind: 'returned'; awayMs: number }
+  | { kind: 'map'; map: string }
+  | { kind: 'hub' }
+  | { kind: 'huntStarted'; hunt: string; target: number | null }
+  | {
+      kind: 'huntEnded'
+      hunt: string
+      result: HuntResult
+      victories: number
+      chips: number
+      protections: number
+    }
+  /** The species fielded, in field order. */
+  | { kind: 'team'; species: string[] }
+  | { kind: 'tamer'; tamer: string }
+  | { kind: 'bought'; potion: PotionKind; quantity: number }
+  | { kind: 'eggMade'; line: string; grade: Grade }
+  | { kind: 'energyMade'; line: string; quantity: number }
+  | {
+      kind: 'upgraded'
+      line: string
+      grade: Grade
+      /** The egg's upgrade after a success, or the one it tried from. */
+      upgrade: number
+      outcome: 'success' | 'failure' | 'protected' | 'destroyed'
+    }
+  | { kind: 'recycled'; eggs: number; energy: number }
+  | { kind: 'incubated'; line: string; grade: Grade; upgrade: number }
+  | { kind: 'hatched'; species: string }
+  | { kind: 'evolved'; from: string; to: string }
+  | { kind: 'fused'; parents: [string, string]; into: string }
+  | { kind: 'bossEggs'; eggs: number }
+  /** `track` is `account` or a Tamer's id. */
+  | { kind: 'milestone'; track: string; level: number }
+
+/** One line of an account's history; `at` is its last moment. */
+export interface ActivityEntry {
+  id: string
+  at: number
+  event: AccountEvent
+}
+
+/** Which page of the history to read: the entries older than `before`. */
+export const activityQuery = z.object({
+  before: z.coerce.number().int().positive().optional(),
+})
+
+/** A page of an account's history, newest first; `older` asks for the next one, null at the end. */
+export interface ActivityPage {
+  entries: ActivityEntry[]
+  older: number | null
 }
 
 /** An action that produced a result besides the new state. */
