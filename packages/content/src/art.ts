@@ -34,7 +34,6 @@ export const iconArt = {
   eggs: 'chocadeira',
   egg: 'ovo',
   maps: 'menu-mapa',
-  hub: 'menu-casa',
   boss: 'menu-boss',
   hunts: 'menu-desafios',
   ticket: 'safari-ticket',
@@ -42,7 +41,6 @@ export const iconArt = {
   items: 'hud-mochila',
   tamers: 'hud-perfil',
   credits: 'gennai',
-  makers: 'menu-criadores',
   account: 'troca-nick',
   admin: 'hud-calculadora',
   session: 'hud-teleport',
@@ -55,8 +53,6 @@ export const iconArt = {
   quota: 'speed',
   options: 'hud-config',
   auto: 'hud-auto',
-  digivice: 'hud-digivice',
-  'incubator-free': 'vaga-chocadeira',
   chat: 'hud-chat',
   log: 'hud-sessao',
   bits: 'moeda-bits',
@@ -221,18 +217,18 @@ export const moveArt = {
 } as const satisfies Record<Element, string>
 
 /**
- * The sprite sheet of each Tamer in assets/img/tamer. Davis and Ken have none of their own
- * and use a generic one until the art arrives (docs/SPEC.md, Lacunas).
+ * The sprite sheet of each Tamer in assets/img/tamer. Davis and Ken share a placeholder until
+ * their own art arrives (docs/SPEC.md, Lacunas).
  */
 export const tamerArt: Readonly<Record<string, string>> = {
-  tai: 'tai_fundador',
-  matt: 'matt_fundador',
-  tk: 'tk_fundador',
-  kari: 'kari_fundador',
-  takato: 'taki_camiseta_azul',
-  henry: 'hen_camiseta_azul',
-  davis: 'starter_male_1',
-  ken: 'starter_male_2',
+  tai: 'cauboi',
+  matt: 'camiseta_verde',
+  tk: 'hen_capacete_verde',
+  kari: 'sori_vestido_amarelo',
+  takato: 'starter_male_1',
+  henry: 'starter_male_2',
+  davis: 'uniforme_preto',
+  ken: 'uniforme_preto',
 }
 
 /**

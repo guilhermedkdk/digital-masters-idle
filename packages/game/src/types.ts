@@ -95,23 +95,15 @@ export type AllyTarget =
   | 'otherAllies'
 
 /**
- * A limited effect scaled by the ELN (GDD H13): `reference` at the reference SKI `k0`, the
- * natural SKI of the form at level 1 and size 100. It never reaches twice `reference`.
- */
-export interface Scaled {
-  reference: number
-  k0: number
-  /** A floor under the scaled value, as the 1 s of D57 and D58. */
-  minimum?: number
-}
-
-/**
  * A percentage that grows with the executor's effective SKI up to a cap, as fractions:
- * `min(cap, base + perSki × SKI)` (ALN3).
+ * `min(cap, base + perSki × SKI + perApplication × c)`, with `c` the executor's earlier
+ * successful applications of its skill in the battle (ALN3, ALN8, H21). A fixed one has no
+ * `perSki`.
  */
 export interface Linear {
   base: number
   perSki: number
+  perApplication?: number
   cap: number
 }
 
@@ -130,21 +122,11 @@ export type Modifiable =
   | 'healReceived'
   | 'directResistance'
 
-/**
- * SKI scales either the intensity or the duration of an effect, never both (GDD H7): by the ELN
- * of the inherited sheets, or linearly with a fixed duration in the Alpha ones (ALN3, ALN4). A
- * fixed intensity may grow by `step` with each application of the skill in the battle, up to
- * `cap` (H21).
- */
-export type Magnitude =
-  | { scales: 'intensity'; intensity: Scaled; durationMs: number }
-  | { scales: 'linear'; intensity: Linear; durationMs: number }
-  | {
-      scales: 'duration'
-      intensity: number
-      durationMs: Scaled
-      perApplication?: { step: number; cap: number }
-    }
+/** SKI scales the intensity of a buff or debuff, and its duration is fixed (H7, ALN3, ALN4). */
+export interface Magnitude {
+  intensity: Linear
+  durationMs: number
+}
 
 /**
  * A cut to the target's max HP that lasts the battle (H23): HP is clamped to the new max and
@@ -152,7 +134,7 @@ export type Magnitude =
  * a cumulative one adds up to `cumulativeCap` (H28).
  */
 export interface Fragmentation {
-  intensity: Scaled
+  intensity: Linear
   cumulativeCap?: number
 }
 
@@ -176,23 +158,35 @@ export interface ImmunityEffect {
   kind: 'immunity'
   target: AllyTarget
   property: Modifiable
-  durationMs: Scaled
+  durationMs: number
 }
 
+/** A shield of `coefficient` times the executor's SKI on each target (H11). */
+export interface ShieldEffect {
+  kind: 'shield'
+  target: AllyTarget
+  coefficient: number
+  durationMs: number
+}
+
+/** What a cleanse does instead when nobody carries the debuff it lifts (H34, D85, GB-U-A). */
+export type CleanseFallback = BuffEffect | ImmunityEffect | ShieldEffect
+
 /**
- * Each tick deals a fraction of the target's original max HP, through DEF and affinity (GDD H9):
- * a fixed one for a duration the ELN scales, or, in the Alpha sheets, one that grows with the
- * applicator's SKI at each tick for a fixed duration (ALN3, H15).
+ * Each tick deals a share of the target's original max HP, through DEF and affinity, read from
+ * the applicator's SKI at that tick, for a fixed duration (GDD H9, ALN3, H15).
  */
-export type DotEffect = {
+export interface DotEffect {
   kind: 'dot'
   target: EnemyTarget
   tickMs: number
+  intensity: Linear
+  durationMs: number
   /** How many shield points each point of a tick takes before HP (H19); 1 when omitted. */
   shieldBonus?: number
   /** A Poison, the DoT category some passives look for (M1R02-R). */
   poison?: boolean
-} & ({ fractionOfMaxHp: number; durationMs: Scaled } | { intensity: Linear; durationMs: number })
+}
 
 /** One thing a skill does, in one of seven categories (GDD H1, H14). */
 export type Effect =
@@ -227,7 +221,7 @@ export type Effect =
       retaliation?: { share: number; cap: number }
     }
   | { kind: 'heal'; target: AllyTarget; coefficient: number }
-  | { kind: 'shield'; target: AllyTarget; coefficient: number; durationMs: number }
+  | ShieldEffect
   | BuffEffect
   | {
       kind: 'debuff'
@@ -240,8 +234,8 @@ export type Effect =
        */
       appropriation?: number
     }
-  /** Stops basics and the start of skills; the duration scales with SKI unless fixed (H14-A). */
-  | { kind: 'control'; target: EnemyTarget; durationMs: Scaled | number }
+  /** Stops basics and the start of skills for a fixed time (H12, H14-A). */
+  | { kind: 'control'; target: EnemyTarget; durationMs: number }
   /**
    * Heals `coefficient` times the applicator's SKI every `tickMs`, `ticks` times, the first one
    * tick after the application, on the ally chosen then (H14-A).
@@ -268,13 +262,13 @@ export type Effect =
   | ImmunityEffect
   /**
    * Lifts every debuff of `property` from the `count` living allies carrying one with the fewest
-   * HP points, the executor included; with none to lift it applies `otherwise` (H34).
+   * HP points, the executor included; with none to lift it applies `otherwise`, in order (H34).
    */
   | {
       kind: 'cleanse'
       property: Modifiable
       count: number | 'all'
-      otherwise: BuffEffect | ImmunityEffect
+      otherwise: readonly [CleanseFallback, ...CleanseFallback[]]
     }
   /** Takes energy, in tenths, from the enemy bar without giving it to anyone (D63). */
   | { kind: 'energyDrain'; amount: number }
@@ -331,6 +325,14 @@ export type Passive = {
  * Guards: while the holder lives, its side takes `factor` times the basics of an attacker under
  * one of `debuffs` (WO-B, ST-A) or the direct damage on a shielded ally (SA-C); the holder takes
  * `factor` times the direct damage of a suppressed attacker (MKA-B).
+ *
+ * Maps 2 and 3: every `every` basic impacts taken arm a layer that multiplies the next one by
+ * `factor`, and by `allies` on each other living ally (GOT-B, GOL-A, GOG-B), or that slows the
+ * aggressor of the next one (ICE-B); every `every` natural basics add extra impacts (HAW-B, AQU-B,
+ * GAR-B, SIL-A) or slow the fastest enemy (MET-B); basics in a row on one enemy raise ATK
+ * (MON-B, STR-B, CYB-B); direct HP lost strikes back the aggressor (GOM-B, IKK-A, ZUD-A); basics
+ * deal `factor` times on a bleeding target (GAO-A, GAOG-A, MACH-A); a DEF↑ aura covers every
+ * living ally with no debuff of the PC08 catalog (GAB-BK-A, GBK-C-A, GBK-U-A).
  */
 export type Trait =
   | {
@@ -375,6 +377,31 @@ export type Trait =
   | { kind: 'debuffedAttackerGuard'; debuffs: readonly Modifiable[]; factor: number }
   | { kind: 'shieldedGuard'; factor: number }
   | { kind: 'suppressedAttackerGuard'; factor: number }
+  | { kind: 'layer'; every: number; factor: number; allies?: number }
+  | { kind: 'slowLayer'; every: number; intensity: number; durationMs: number }
+  | {
+      kind: 'extraImpacts'
+      every: number
+      impacts: readonly [ExtraImpact, ...ExtraImpact[]]
+      /** After the impacts, a shield of `coefficient` times SKI on a random living ally (SIL-A). */
+      shield?: { coefficient: number; durationMs: number }
+    }
+  | { kind: 'slowFastest'; every: number; intensity: number; durationMs: number }
+  | { kind: 'atkStreak'; perBasic: number; cap: number }
+  | { kind: 'recoil'; share: number; cap: number; cooldownMs: number }
+  | { kind: 'basicDamageVsBleeding'; factor: number }
+  | { kind: 'defAura'; intensity: number }
+
+/**
+ * One extra basic impact of a passive: `coefficient` times the ATK of the natural basic that set
+ * it off, worth `energy` tenths, on the front target (Taunt, then mark, then the first enemy) or a
+ * random enemy unless a Taunt holds (HAW-B, AQU-B, GAR-B, SIL-A).
+ */
+export interface ExtraImpact {
+  coefficient: number
+  energy: number
+  target: 'front' | 'random'
+}
 
 /**
  * A species' special action, used only in boss battles in the MVP. Its effects land together, in
@@ -457,6 +484,11 @@ export type BattleEvent =
       absorbed?: number
       /** The target's HP after the hit. */
       hp: number
+      /**
+       * A passive's extra basic impact, logged as a `basic` (HAW-B, AQU-B, GAR-B, SIL-A), or a
+       * recoil, logged as a `counter` (GOM-B, IKK-A, ZUD-A).
+       */
+      origin?: 'extra' | 'recoil'
     }
   | {
       kind: 'heal'
@@ -510,6 +542,23 @@ export type BattleEvent =
       maxHp: number
       hp: number
     }
+  /**
+   * A layer armed on the target: its next basic impact taken is multiplied by `factor` (GOT-B,
+   * GOL-A, GOG-B), or, with no factor, slows its aggressor (ICE-B).
+   */
+  | { kind: 'layer'; atMs: number; source: FighterRef; target: FighterRef; factor?: number }
+  /** The target's layer from `source` is gone: spent on an impact, or its source fell. */
+  | { kind: 'layerSpent'; atMs: number; source: FighterRef; target: FighterRef }
+  /**
+   * The ATK↑ the source's basics in a row on `target` give it from now on; 0 when a basic on
+   * another enemy starts over (MON-B, STR-B, CYB-B).
+   */
+  | { kind: 'stack'; atMs: number; source: FighterRef; target: FighterRef; intensity: number }
+  /**
+   * The DEF↑ a Black aura of `source` gives the target from now on; 0 when it switches off (PC08,
+   * GAB-BK-A, GBK-C-A, GBK-U-A).
+   */
+  | { kind: 'aura'; atMs: number; source: FighterRef; target: FighterRef; intensity: number }
   | { kind: 'defeat'; atMs: number; fighter: FighterRef }
   /** A side's bar after a change, in tenths of a point. Boss battles only. */
   | { kind: 'energy'; atMs: number; side: Side; energy: number }
@@ -685,11 +734,13 @@ export interface Farm {
   nextBattleAt: number
   battleIndex: number
   /**
-   * Online farm time toward the next boss roll, one clock per map (HUNT5, HUNT6). Only the map in
-   * farm runs; the others pause. They all go back to zero after an absence or ten minutes out of
+   * Online farm time toward the next boss, one clock per map (HUNT5, HUNT6). Only the map in farm
+   * runs, and once full it waits; the others pause. They all go back to zero after an absence or ten minutes out of
    * combat (HUNT6).
    */
   bossClocks: Record<string, number>
+  /** Whether the player called the boss: the battle at `nextBattleAt` is against it (HUNT5). */
+  bossCalled: boolean
   /** When the team left combat for the Hub or a defeat; null while it farms (HUNT6). */
   leftAt: number | null
   /** A farm stops when the whole team falls to common enemies, until the player sends it out again. */

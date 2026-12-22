@@ -1,5 +1,5 @@
 import { texts } from '@dmi/content'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { StageEffects } from '../battle/scene'
 import { ArtIcon } from '../ui'
 
@@ -43,7 +43,7 @@ const SWITCHES = [
 ] as const
 
 /** The gear in the stage's corner: the battle's effects, each on a switch. */
-export function StageOptions(props: {
+export const StageOptions = memo(function StageOptions(props: {
   effects: StageEffects
   onChange: (next: StageEffects) => void
 }) {
@@ -101,4 +101,4 @@ export function StageOptions(props: {
       ) : null}
     </div>
   )
-}
+})

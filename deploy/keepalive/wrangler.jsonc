@@ -5,7 +5,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "vars": {
-    "SITE": "https://SEU-DOMINIO"
+    "SITE": "https://dmidle.com"
   },
   "triggers": {
     // Every 10 minutes from 06:00 to 02:59 in Brasília (UTC-3). The night stays out so the service

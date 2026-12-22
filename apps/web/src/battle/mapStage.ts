@@ -12,6 +12,8 @@ const KEEP_MARGIN = 160
 // One texture held from the cache until dropped; a drop while it loads frees it once it lands.
 interface Lease {
   texture: Texture | null
+  // Landed or failed: nothing more is coming.
+  done: boolean
   drop(): void
 }
 
@@ -20,6 +22,7 @@ function lease(cache: SpriteCache<Texture>, url: string, bytes: number): Lease {
   const loading = cache.acquire({ url, bytes })
   const held: Lease = {
     texture: null,
+    done: false,
     drop() {
       if (!live) return
       live = false
@@ -34,8 +37,11 @@ function lease(cache: SpriteCache<Texture>, url: string, bytes: number): Lease {
   void loading.then(
     (texture) => {
       if (live) held.texture = texture
+      held.done = true
     },
-    () => {},
+    () => {
+      held.done = true
+    },
   )
   return held
 }
@@ -79,6 +85,8 @@ export interface MapStage {
     ahead: Shot | null
     field: Field
   }): void
+  /** Whether everything the shown stretches need has landed (or failed to): the stretch ahead aside. */
+  settled(): boolean
   /** Frees every texture and sprite: nothing of the map stays in memory. */
   clear(): void
 }
@@ -94,6 +102,7 @@ export function createMapStage(input: {
   input.ground.sortableChildren = true
   const views = new Map<number, View>()
   let shown: string | null = null
+  let runs: readonly number[] = []
 
   const dropStanding = (view: View, index: number) => {
     const record = view.standing.get(index)
@@ -124,6 +133,7 @@ export function createMapStage(input: {
   const clear = () => {
     for (const run of [...views.keys()]) dropView(run)
     shown = null
+    runs = []
   }
 
   const boxOf = (walk: MapWalk, object: MapObject): Box => {
@@ -241,6 +251,7 @@ export function createMapStage(input: {
     show({ map, walk, shots, ahead, field }) {
       if (shown !== map) clear()
       shown = map
+      runs = shots.map(({ run }) => run)
       const wanted = new Set(shots.map(({ run }) => run))
       if (ahead) wanted.add(ahead.run)
       for (const run of [...views.keys()]) if (!wanted.has(run)) dropView(run)
@@ -252,6 +263,15 @@ export function createMapStage(input: {
         lay(walk, shot, field, last ? shot.alpha : 1, last ? over : 1 - over)
       }
       if (ahead && !shots.some(({ run }) => run === ahead.run)) lay(walk, ahead, field, 0, 0)
+    },
+    settled() {
+      return runs.every((run) => {
+        const view = views.get(run)
+        if (!view) return true
+        for (const tile of view.tiles.values()) if (!tile.held.done) return false
+        for (const drawing of view.drawings.values()) if (!drawing.held.done) return false
+        return true
+      })
     },
     clear,
   }

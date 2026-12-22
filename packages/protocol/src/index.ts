@@ -195,7 +195,7 @@ export const adminCommand = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('hatchNow') }),
   z.object({ kind: z.literal('bossNow') }),
-  // The boss comes the natural way after this many seconds of farming, its roll a sure hit.
+  // The boss bar fills after this many seconds of farming.
   z.object({
     kind: z.literal('bossSoon'),
     seconds: z
@@ -357,8 +357,10 @@ export interface GameState {
     status: 'farming' | 'stopped'
     nextBattleAt: number
     battleIndex: number
-    /** Online farm time toward the next boss roll per map, out of a 10-minute cycle (HUNT6). */
+    /** Online farm time toward the next boss per map, out of a 10-minute cycle (HUNT5, HUNT6). */
     bossClocks: Record<string, number>
+    /** Whether the player called the boss: the battle at `nextBattleAt` is against it (HUNT5). */
+    bossCalled: boolean
     /** When the team left combat for the Hub or a defeat; null while it farms. */
     leftAt: number | null
     earnings: MapEarnings

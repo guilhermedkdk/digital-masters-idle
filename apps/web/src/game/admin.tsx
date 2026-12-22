@@ -25,6 +25,7 @@ import {
   Portrait,
   RemoveButton,
   TamerPortrait,
+  useNow,
 } from '../ui'
 import { AllowlistTab } from './allowlist'
 import type { Act, Run } from './Game'
@@ -35,7 +36,7 @@ const GRADES = Object.keys(SIZE_RANGES) as Grade[]
 const MAX_UPGRADE = 10
 // The account and Tamer levels the server takes (packages/protocol).
 const MAX_LEVEL = 200
-// Seconds of farming before the boss comes, for "boss soon".
+// Seconds of farming before the boss bar fills, for "boss soon".
 const SOON = [10, 30, 60, 180]
 const ABSENCES = [15, 60, 180, 360, 1440]
 const EGG_COUNTS = [1, 5, 10, 20]
@@ -68,7 +69,7 @@ type Send = (command: AdminCommand, done?: string, then?: 'close') => Promise<bo
 
 interface TabProps {
   state: GameState
-  now: number
+  serverNow: () => number
   send: Send
   say: (text: string) => void
   // The window's foot, where a tab's save bar goes.
@@ -78,7 +79,7 @@ interface TabProps {
 /**
  * The admin panel. On the hosted site it holds the alpha's guest list alone, for its owners; in
  * development it also has the shortcuts that rewrite the signed-in account, so a scenario can be
- * checked by hand without waiting for the farm, the incubator or the boss roll. The server says
+ * checked by hand without waiting for the farm, the incubator or the boss bar. The server says
  * which of the two this account may open.
  */
 export function AdminScreen(props: {
@@ -86,7 +87,7 @@ export function AdminScreen(props: {
   api: Api
   act: Act
   run: Run
-  now: number
+  serverNow: () => number
   access: AdminAccess
   onClose: () => void
   onNotify: (text: string) => void
@@ -144,7 +145,7 @@ export function AdminScreen(props: {
     tabs.current?.querySelector<HTMLButtonElement>(`[data-tab="${next.id}"]`)?.focus()
   }
 
-  const tabProps: TabProps = { state: props.state, now: props.now, send, say, foot }
+  const tabProps: TabProps = { state: props.state, serverNow: props.serverNow, send, say, foot }
   // One tab alone needs no strip: the owner on the hosted site sees just the guest list.
   const strip = shown.length > 1
   return (
@@ -223,7 +224,8 @@ const soonLabel = (seconds: number) =>
 
 // Every shortcut that makes time pass: the boss of the farmed map, time away, the day's offline
 // quota and the egg in the incubator.
-function ClockTab({ state, now, send }: TabProps) {
+function ClockTab({ state, serverNow, send }: TabProps) {
+  const now = useNow(serverNow)
   const [minutes, setMinutes] = useState(60)
   const [seconds, setSeconds] = useState(30)
   const { usedMs, quotaMs } = state.offline

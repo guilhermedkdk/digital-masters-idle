@@ -8,7 +8,7 @@ import {
 } from '../src'
 import { agumon, fighter, gabumon, guilmon, quiet, terriermon, virusTarget } from './fixtures'
 
-// The Alpha sheets of the starter Rookies: TT-A (H14-A) and the candidates GC01 to GC03 (DEV-44).
+// The Alpha sheets of the starter Rookies: TT-A (H14-A) and GC01 to GC03.
 
 const ally = (slot: 1 | 2 | 3) => ({ side: 'ally', slot }) as const
 const enemy = (slot: 1 | 2 | 3) => ({ side: 'enemy', slot }) as const
@@ -31,7 +31,6 @@ const anticurer: Sheet = {
         target: 'allEnemies',
         property: 'healReceived',
         magnitude: {
-          scales: 'linear',
           intensity: { base: 0.5, perSki: 0, cap: 0.5 },
           durationMs: 60_000,
         },
@@ -74,9 +73,9 @@ test("TT-A ticks take T.K.'s skill heal bonus and the anticure (T26, H17)", () =
   expect(heals(tornado(anticurer), 6000).map(({ amount }) => amount)).toEqual([8, 8, 4])
 })
 
-test('a new TT-A from the same Terriermon replaces its running heal over time with fresh ticks', () => {
+test('a new TT-A from the same Terriermon runs beside the one still ticking (PC05, H15)', () => {
   // A lone, wounded Terriermon casts at each basic: the casts land at 1.7 s and 3.9 s, so the first
-  // heal over time ticks at 2.7 and 3.7 s and the new one at 4.9 s and on.
+  // heal over time ticks at 2.7, 3.7 and 4.7 s and the second at 4.9, 5.9 and 6.9 s.
   const caster: Sheet = {
     ...quiet(terriermon),
     basic: { intervalMs: 1000, energy: 1000, coefficient: 0 },
@@ -89,13 +88,13 @@ test('a new TT-A from the same Terriermon replaces its running heal over time wi
 
   expect(
     heals(log)
-      .slice(0, 4)
+      .slice(0, 6)
       .map(({ atMs }) => atMs),
-  ).toEqual([2700, 3700, 4900, 5900])
+  ).toEqual([2700, 3700, 4700, 4900, 5900, 6900])
 })
 
-test('Blue Blaster GC01 cuts DEF by 18.256 + 0.065028 × SKI points for a fixed 4.5 s', () => {
-  // Gabumon's first basic, at 1.5 s, fills the bar; at SKI 65 the cut is 22.48%.
+test('Blue Blaster GC01 cuts DEF by 18 + 0.0650 × SKI points for a fixed 4.5 s (ALN8)', () => {
+  // Gabumon's first basic, at 1.5 s, fills the bar; at SKI 65 the cut is 22.225%.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(quiet(gabumon))],
@@ -105,13 +104,13 @@ test('Blue Blaster GC01 cuts DEF by 18.256 + 0.065028 × SKI points for a fixed 
   const blaster = log.events.find((event) => event.kind === 'modifier')
 
   expect(blaster).toMatchObject({ atMs: 2300, property: 'def', untilMs: 6800 })
-  expect(blaster?.kind === 'modifier' && blaster.intensity).toBeCloseTo(0.2248282, 9)
+  expect(blaster?.kind === 'modifier' && blaster.intensity).toBeCloseTo(0.22225, 9)
 })
 
-test('Digital Hazard GC03 puts DEF↓ of 29.419 + 0.165759 × SKI percent and an equal ATK↑ on Guilmon for 6 s (PAS22)', () => {
-  // At SKI 30, DEF↓ 34.39% of DEF 30 and ATK↑ of the same 10.3 points, 12.14% of ATK 85: basics
-  // on the Virus target go from 85 × 0.5 = 42.5 → 43 to 95.3 × 0.5 = 47.7 → 48. The second
-  // basic, at 4.4 s, fills the bar.
+test('Digital Hazard GC03 puts DEF↓ of 29 + 0.1657 × SKI percent and an equal ATK↑ on Guilmon for 6 s (PAS22, ALN8)', () => {
+  // At SKI 30, DEF↓ 33.971% of DEF 30 and ATK↑ of the same 10.19 points, 11.99% of ATK 85:
+  // basics on the Virus target go from 85 × 0.5 = 42.5 → 43 to 95.19 × 0.5 = 47.6 → 48. The
+  // second basic, at 4.4 s, fills the bar.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(guilmon)],
@@ -135,8 +134,8 @@ test('Digital Hazard GC03 puts DEF↓ of 29.419 + 0.165759 × SKI percent and an
   const [defDown, atkUp] = statuses.map((event) =>
     event.kind === 'modifier' ? event.intensity : 0,
   )
-  expect(defDown).toBeCloseTo(0.3439177, 6)
-  expect(atkUp).toBeCloseTo((0.3439177 * 30) / 85, 6)
+  expect(defDown).toBeCloseTo(0.33971, 9)
+  expect(atkUp).toBeCloseTo((0.33971 * 30) / 85, 9)
   expect(basics.slice(0, 5)).toEqual([
     [2200, 43],
     [4400, 43],
@@ -147,8 +146,16 @@ test('Digital Hazard GC03 puts DEF↓ of 29.419 + 0.165759 × SKI percent and an
 })
 
 test('an Alpha intensity grows linearly with SKI and stops at its cap (ALN3, ALN5)', () => {
-  const hazard = { base: 0.29419, perSki: 0.00165759, cap: 0.85 }
-  expect(linearIntensity(hazard, 30)).toBeCloseTo(0.3439177, 9)
+  const hazard = { base: 0.29, perSki: 0.001657, cap: 0.85 }
+  expect(linearIntensity(hazard, 30)).toBeCloseTo(0.33971, 9)
   expect(linearIntensity(hazard, 400)).toBe(0.85)
-  expect(linearIntensity(hazard, -5)).toBe(0.29419)
+  expect(linearIntensity(hazard, -5)).toBe(0.29)
+})
+
+test('the c term adds its points for each earlier application, under the same cap (H21, ALN8)', () => {
+  // Rock Guard at SKI 35 after two uses: 26 + 0.1065 × 35 + 10 × 2 = 49.7275%.
+  const rockGuard = { base: 0.26, perSki: 0.001065, perApplication: 0.1, cap: 0.7 }
+  expect(linearIntensity(rockGuard, 35)).toBeCloseTo(0.297275, 9)
+  expect(linearIntensity(rockGuard, 35, 2)).toBeCloseTo(0.497275, 9)
+  expect(linearIntensity(rockGuard, 35, 5)).toBe(0.7)
 })

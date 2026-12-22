@@ -191,11 +191,9 @@ export function StatDiamond({ species }: { species: string }) {
   )
 }
 
-/**
- * One requirement of an evolution as a meter that fills toward it, with the full sentence kept for
- * screen readers and for the button's name.
- */
-export function EvolveNeed(props: { mark: ReactNode; now: number; need: number; text: string }) {
+// One requirement of an evolution as a meter that fills toward it, with the full sentence kept for
+// screen readers and for the button's name.
+function EvolveNeed(props: { mark: ReactNode; now: number; need: number; text: string }) {
   const met = props.now >= props.need
   const share = Math.min(1, props.now / props.need)
   return (

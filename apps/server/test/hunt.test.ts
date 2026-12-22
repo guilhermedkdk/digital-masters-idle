@@ -207,11 +207,10 @@ test('a farm boss victory rolls for a ticket', async () => {
   })
   await server.db.update(digimon).set({ level: 50 })
   await server.db.update(tamers).set({ level: 10 })
-  await server.db.update(farms).set({
-    id: '00000000-0000-4000-8000-000000000003',
-    nextBattleAt: server.now(),
-    bossClocks: { forest: 10 * 60_000 },
-  })
+  await server.db
+    .update(farms)
+    .set({ nextBattleAt: server.now(), bossClocks: { forest: 10 * 60_000 } })
+  await browser.request('POST', '/api/boss')
   server.advance(60_000)
 
   const state = await me()

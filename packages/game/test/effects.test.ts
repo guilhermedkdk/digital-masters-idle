@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { type BattleLog, type Effect, type Sheet, simulateBattle } from '../src'
-import { agumon, fighter, quiet, terriermon, virusTarget, wormmon } from './fixtures'
+import { agumon, fighter, quiet, steady, terriermon, virusTarget, wormmon } from './fixtures'
 
 function basicTimes(log: BattleLog, side: 'ally' | 'enemy', slot: 1 | 2 | 3) {
   return log.events.flatMap((event) =>
@@ -27,9 +27,10 @@ function caster(effect: Effect): Sheet {
 
 test('a slow stretches the basic clock without losing its progress', () => {
   // Wormmon fills the bar at 12 s; Sticky Net lands at 12.7 s on every enemy for 4 s, at SKI 75
-  // 18.698 + 0.062988 × 75 = 23.42% (GC02). Each enemy had charged 700 of its 2000 ms: the rest
-  // takes 1300 / 0.7658 = 1697.6 ms, so the next whole millisecond, 14.398 s. From there, 2302 ms
-  // at 0.7658 charge 1762.8 ms by 16.7 s, and the last 237.2 ms come at full rate, at 16.938 s.
+  // 19 + 0.0629 × 75 = 23.7175% (GC02, ALN8). Each enemy had charged 700 of its 2000 ms: the rest
+  // takes 1300 / 0.762825 = 1704.2 ms, so the next whole millisecond, 14.405 s. From there,
+  // 2295 ms at 0.762825 charge 1750.7 ms by 16.7 s, and the last 249.3 ms come at full rate, at
+  // 16.950 s.
   const log = simulateBattle({
     mode: 'boss',
     allies: [fighter(quiet(wormmon))],
@@ -38,7 +39,7 @@ test('a slow stretches the basic clock without losing its progress', () => {
 
   for (const slot of [1, 2] as const) {
     expect(basicTimes(log, 'enemy', slot).filter((atMs) => atMs > 12_000 && atMs < 18_000)).toEqual(
-      [14_398, 16_938],
+      [14_405, 16_950],
     )
   }
   expect(
@@ -46,7 +47,7 @@ test('a slow stretches the basic clock without losing its progress', () => {
   ).toHaveLength(2)
   const slow = log.events.find((event) => event.kind === 'modifier')
   expect(slow).toMatchObject({ atMs: 12_700, property: 'basicRate', untilMs: 16_700 })
-  expect(slow?.kind === 'modifier' && slow.intensity).toBeCloseTo(0.234221, 9)
+  expect(slow?.kind === 'modifier' && slow.intensity).toBeCloseTo(0.237175, 9)
 })
 
 test('a stun pauses the basic clock and resumes it where it stopped', () => {
@@ -79,9 +80,9 @@ test('damage over time ticks each second through DEF and affinity, the last tick
         caster({
           kind: 'dot',
           target: 'firstEnemy',
-          fractionOfMaxHp: 0.02,
+          intensity: { base: 0.02, perSki: 0, cap: 0.02 },
           tickMs: 1000,
-          durationMs: { reference: 4000, k0: 35 },
+          durationMs: 4000,
         }),
       ),
     ],
@@ -152,11 +153,7 @@ test('a buff raises the stat only while it lasts', () => {
       kind: 'buff',
       target: 'self',
       property: 'atk',
-      magnitude: {
-        scales: 'duration',
-        intensity: 0.5,
-        durationMs: { reference: 4000, k0: 35 },
-      },
+      magnitude: steady(0.5, 4000),
     }),
     basic: { intervalMs: 2000, energy: 500, coefficient: 1 },
   }
@@ -180,7 +177,7 @@ test('a buff raises the stat only while it lasts', () => {
 })
 
 test('suppression halves the energy the target adds, not what the bar holds', () => {
-  // H16: Electro Shocker style, 50% for 5 s at the reference SKI, from 3 s on. The enemy adds 100
+  // H16: Electro Shocker style, 50% for 5 s, from 3 s on. The enemy adds 100
   // per basic at 2, 4 and 6 s: 100, then 50 and 50.
   const log = simulateBattle({
     mode: 'boss',
@@ -190,11 +187,7 @@ test('suppression halves the energy the target adds, not what the bar holds', ()
           kind: 'debuff',
           target: 'firstEnemy',
           property: 'energyGain',
-          magnitude: {
-            scales: 'duration',
-            intensity: 0.5,
-            durationMs: { reference: 5000, k0: 35, minimum: 1000 },
-          },
+          magnitude: steady(0.5, 5000),
         }),
       ),
     ],
@@ -224,11 +217,7 @@ test("a skill's later effects on the first enemy stay on the enemy its first eff
           kind: 'debuff',
           target: 'firstEnemy',
           property: 'atk',
-          magnitude: {
-            scales: 'duration',
-            intensity: 0.3,
-            durationMs: { reference: 5000, k0: 35 },
-          },
+          magnitude: steady(0.3, 5000),
         },
       ],
     },
@@ -251,7 +240,7 @@ test('anticure cuts the heal a skill gives its target', () => {
     kind: 'debuff',
     target: 'firstEnemy',
     property: 'healReceived',
-    magnitude: { scales: 'duration', intensity: 0.5, durationMs: { reference: 5000, k0: 35 } },
+    magnitude: steady(0.5, 5000),
   })
   const healer: Sheet = {
     ...caster({ kind: 'heal', target: 'self', coefficient: 1 }),

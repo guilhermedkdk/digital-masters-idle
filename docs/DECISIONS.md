@@ -1,5 +1,191 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — Achados do code-review da fase 15
+
+**Campo escondido para sempre:** ir a um mapa novo e voltar ao anterior antes de a arte chegar deixava
+a espera sem fim, porque o fim dela só era conferido com o mapa diferente do último mostrado. Uma
+espera aberta agora segue até terminar, qualquer que seja o mapa (`PixiBattle.tsx`).
+**Cache no nginx:** `immutable` só vale para a versão da arte que a imagem guarda (o Dockerfile a
+escreve no `nginx.conf`), como o `site.ts` já fazia. Uma aba antiga pede a versão velha e recebe a
+arte nova: guardar isso por um ano estragaria um rollback.
+**Provocação e aura:** o fim da provocação passou a ser um instante da batalha, como o do
+atordoamento; antes a marca da aura só voltava no evento seguinte.
+
+### 2026-12-21 — O chefe do mapa vem no clique, não no sorteio
+
+**Pedido do responsável:** a HUNT5 mudou: a barra enche em 10 minutos e o chefe fica garantido, à
+espera do clique. Os 66% saíram do motor, junto com a busca de semente que o painel de admin fazia. O
+GDD do repositório ainda não foi revisado (DEV-72).
+**Regra:** o clique é um pedido (`POST /api/boss`) que grava `boss_called`. Isso substitui a regra de
+2026-12-04 contra guardar "boss pendente": ela valia porque o cliente encena a batalha seguinte sem
+passar pelo servidor, e agora o chefe só nasce de um pedido, que já devolve o estado com ele.
+**Regra:** o relógio zera na chamada, não no fim da luta. Vitória, derrota, impasse e desistência
+caem todos em "ciclo novo" sem caso especial, e um segundo clique é recusado (`boss-not-ready`).
+**Armadilha:** o relógio guardado já conta o descanso que ainda não passou. Limitado a 10 minutos
+exatos, sair do mapa no descanso devolvia até 2 s e tirava o botão de uma barra que já estava cheia.
+O limite guardado é o ciclo mais um descanso (`BOSS_CLOCK_CAP`); quem lê corta em 10 minutos.
+**Por quê dos 2 s antes da luta:** o corte VS só abre numa batalha que ainda não começou (`stageScene`).
+
+### 2026-12-21 — A equipe que deslizava entre as batalhas e o campo que travava
+
+**Relato:** no alfa, a equipe às vezes ia até a batalha seguinte deslizando, parada numa pose.
+**Causa:** trocar de batalha esvaziava `actorsRef` até o elenco novo inteiro carregar. Com o inimigo
+de espécie nova a 0,2 s por arquivo, e as tiras pedidas uma depois da outra, a espera durava mais
+que a caminhada: o mapa andava e os corpos antigos ficavam no último quadro. Em `localhost` não
+aparece; para ver, atrase os `.webp` no servidor.
+**Feito:** quem fica no mesmo lugar (`stayingAllies`) segue no palco e andando até o elenco novo
+entrar; as tiras carregam juntas; os inimigos do mapa chegam antes (`enemyFiles`, `preload.ts`).
+**Armadilha:** dois elencos podem carregar ao mesmo tempo e soltar os mesmos efeitos. Se o cancelado
+acabava por último, a contagem do cache caía duas vezes, a textura era destruída em uso e o PixiJS
+parava de desenhar (`addressModeU` de `null`) até recarregar. Soltar agora vale uma vez só (`freed`).
+
+### 2026-12-21 — O endereço da arte leva a versão dela, e o cache vale para sempre
+
+**Causa:** a arte saía com `no-cache`, então cada carga perguntava de novo ao Render por cada
+imagem. O domínio também estava em _DNS only_: a Cloudflare da conta não guardava nada
+(`cf-cache-status: DYNAMIC`, até nos arquivos com hash).
+**Feito:** no build, `versioned-art.ts` põe `/art/<hash de toda a arte>` na frente de cada caminho de
+`public/`; o servidor e o nginx tiram o prefixo e mandam guardar por um ano. Recarregar o jogo passou
+de 215 pedidos para 1. Nada de tela de download: são 28 MB, e o jogador usa uma parte. `preload.ts`
+adianta só o que vem a seguir.
+**Regra:** o caminho no código começa pela pasta (`/icons/${nome}.webp`). Com a pasta numa variável
+(`/${pasta}/…`) ele fica sem versão: funciona, mas é revalidado a cada carga.
+**Por quê aceitar versão antiga:** uma aba aberta durante uma atualização ainda pede pela versão
+dela. Recebe a arte atual, sem cache longo.
+**Armadilha:** a CSP recusa `<style>` no `index.html`. A tela de status, que morava ali, ficaria sem
+estilo em produção; o CSS dela agora é `src/status.css`, ligado pelo `index.html`.
+
+### 2026-12-21 — O Tamer que deslizava depois do giro, só no Firefox e no Safari
+
+**Relato:** na criação de conta em produção, na máquina de um testador, o Tamer parado passava de lado
+"como páginas de um livro" e sumia uma vez por segundo.
+**Causa:** o giro (`sprite-once`) e o parado (`sprite-idle`) usam os mesmos `@keyframes strip-idle`,
+então trocar a classe no mesmo elemento não cria animação nova. Se o giro já acabou quando o
+temporizador faz a troca, Firefox e WebKit reaproveitam a animação com o `--strip-end` antigo: o
+passo do giro (54 px no Davis) numa tira de quadros de 47. O Chromium recalcula, por isso não aparecia
+no Chrome nem no Brave. Não é sprite faltando: com as imagens já carregadas o defeito é o mesmo.
+**Feito:** `TamerFigure` dá `key={strip.file}` ao `Strip`, e o parado nasce em elemento próprio.
+**Regra:** duas animações seguidas com os mesmos keyframes e `var()` diferente pedem elemento novo.
+Encenação em CSS se confere também no Firefox.
+
+### 2026-12-21 — Lugar novo no campo só aparece inteiro
+
+**Feito:** trocar de mapa, entrar num Altar ou voltar ao Hub deixava ver o chão chegando em blocos
+pretos e os Digimon surgindo um a um. Agora o campo esconde o canvas (`data-place="wait"`) até o
+`MapStage.settled()` dizer que os ladrilhos e objetos dos trechos mostrados chegaram (ou falharam),
+os lutadores da cena estarem montados (`castRef` com a chave da cena) e o Tamer carregado; então
+abre do meio com o quadro de luz. O Hub já esperava a arte toda e agora mostra a mesma espera.
+**Armadilha:** o relógio da batalha é do servidor e não para durante a espera: numa rede lenta a
+primeira batalha do mapa já aparece andando. O trecho seguinte continua pré-carregado pelo `ahead`,
+e passos dentro do mesmo trecho ainda carregam ladrilhos sob demanda, sem espera.
+**Por quê do teto de 10s:** um arquivo que nunca responde não pode prender o campo escuro.
+
+### 2026-12-21 — Fase 15: Digimundo e Altar só na tela, e a ELN fora do motor
+
+**Feito:** a tela segue a Localização 1.18 (Digimundo, Altar, Habilidade, Lv.), e o código, o
+banco e as rotas seguem com `farm`, `hunt` e `skill`. A SPEC e o `GLOSSARY.md` usam os nomes de
+tela, com o id do código entre crases.
+**Por quê:** trocar os ids pede migration de tabela e coluna (`farms`, `hunts`), rotas e
+contrato novos no `packages/protocol`, e não muda nada para o jogador. O glossário já liga cada nome
+ao id, e a Localização trata os ids como chaves estáveis, "mesmo se nomes mudarem".
+**ELN:** a 1.18 traz as 64 fichas pela ALN8 e diz "sem ELN operacional". O motor apagou a ELN em vez
+de guardar um caminho morto: `eln.test.ts` saiu, e uma ficha sem coeficientes ALN não valida no
+esquema. Para comparar com um valor antigo, a fórmula está em
+`docs/game-design/archive/Digimon_Formulas_Universais_rev_0.54.md`, §4.
+**Armadilha:** o GD escreve "Digital World" para o lugar e para a atividade e trata o Altar no
+feminino em Sistemas e Conteúdo; a tela usa Digimundo nos dois sentidos e o Altar no masculino, por
+decisão do responsável (DEV-68). Não "corrija" a tela pelo texto do GD sem a resposta.
+
+### 2026-12-21 — Fase 15 B: passivas dos Mapas 2 e 3 e reações por impacto
+
+**Feito:** os oito tipos novos de passiva (`layer`, `slowLayer`, `extraImpacts`, `slowFastest`,
+`atkStreak`, `recoil`, `basicDamageVsBleeding`, `defAura`) e a fila de reações do `simulateBattle`:
+o que um impacto dispara resolve logo depois dele (PC02), não no fim do lote de básicos.
+**Por quê do formato:** `cause` do `hit` não ganhou valores novos porque `strikeCause` no cliente
+(`battle/staging.ts`) só compila com os de hoje; o impacto adicional sai como `basic` com
+`origin: 'extra'` e a Retaliação como `counter` com `origin: 'recoil'`. O ATK↑ da sequência e a aura
+Black não são `modifier`: não têm `untilMs`, e o cliente não sabe tirar um `modifier`; viraram
+`stack` e `aura`, com intensidade 0 quando desligam.
+**Armadilhas:**
+
+- A Carga (GOB-B) continua armando no fim do lote: o GD proíbe que ela fortaleça um básico do mesmo
+  instante. A Camada, não: arma na hora e já protege o impacto seguinte, até do mesmo instante.
+- A ATK↑ da sequência e a aura disputam com os buffs pelo maior (H10) dentro de `modified`; não são
+  `Modifier`, então Purificação e imunidade não os enxergam.
+- O `taken` serve a Carga, o contra-ataque e as Camadas: um Digimon tem uma passiva só.
+
+### 2026-12-21 — Carregamento e erro: uma tela só e nada em fonte de reserva
+
+**Pedido do responsável:** a tela de carregamento às vezes aparecia com o título em outra fonte, e
+as telas de carregamento, de erro e de conexão não seguiam um padrão.
+**Causa:** o carregamento escrevia "Digital Masters Idle" em texto Oxanium. O Fontsource declara
+`font-display: swap`, então numa carga sem cache o navegador desenha em `system-ui` e troca quando a
+fonte chega; com cache, já vem certa. Daí as duas fontes.
+**Feito:** carregamento e erro são a `StatusScreen` (logo em imagem e um risco ciano de trabalho);
+o `index.html` desenha a mesma marcação com o CSS em linha antes do script. O `App` recebe `ready`
+(`main.tsx` espera as faces da primeira tela, teto de 1,5 s) e só troca de fase depois dele.
+Todo erro de servidor ou rede passou a ser o `Alert` (`ui.tsx`, `.alert`). Sem rede, a tela tenta
+de novo a cada 5 s, como a mensagem promete.
+**Armadilha:** o CSS da tela de status mora no `index.html`, não no `layout.css`: no `vite dev` o
+CSS do pacote só entra quando o JS roda, e a tela tem de estar certa antes disso. Por isso ele usa
+cores literais em vez das variáveis do `:root`.
+
+### 2026-12-21 — Janela: a luz só sai com a janela já desenhada
+
+**Pedido do responsável:** abrir pela carta da mesa parecia liso; pelo menu "cortava quadros", e de
+um menu para outro ficava pior.
+**O que a medida mostrou:** carta e menu abrem a mesma tela pela mesma animação (`onOpen('team')`
+e `toggle`), sem diferença consistente entre os dois. O que corta é a animação começar com a janela ainda sendo
+desenhada: o relógio dela corre enquanto o navegador monta, pinta e decodifica imagem, e o primeiro
+quadro visível já mostra de 24% a 45% da janela (10 de 16 aberturas e trocas; Mapas decodifica 7 MP).
+Na troca havia um defeito a mais: a camada (180 ms) avisava o fim e levava a luz (270 ms) junto, no
+meio do apagar.
+**Feito:** `whenDrawn` (`motion.tsx`) segura a janela inteira e invisível (`data-held`, opacidade
+0,001, sem animação) até as imagens dela decodificarem (teto de 160 ms) e três quadros saírem; só
+então a luz parte. `Projected` só solta a camada de baixo quando camada e luz terminaram. Depois:
+13 de 16 no passo natural da curva, e a primeira abertura de Mapas espera ~120 ms e toca inteira.
+**Armadilhas:** perfil novo de Chrome compila os shaders da GPU na primeira vez de cada efeito
+(buracos de 150 a 330 ms que somem na segunda sessão): medir animação com perfil já usado.
+`requestAnimationFrame` mostra o ritmo da thread principal, não o que chegou à tela; o que chegou
+está nos eventos `PipelineReporter` do trace. Com `opacity: 0` o compositor pula a camada e nada é
+desenhado antes; por isso 0,001.
+**Teste do chefe instável:** `boss.test.ts` ("nine and a half minutes") farmava 9,5 min com semente
+aleatória e 20 poções; em parte das sementes a equipe caía por desgaste e o relógio parava (HUNT6),
+certo pela regra. O teste agora dá poções de sobra, como o `farm.test.ts` já fazia.
+
+### 2026-12-21 — Peso na tela: o que era, o que mudou e como medir
+
+**Pedido do responsável:** o jogo "não está fluido" em animação e clique, no localhost.
+**Como medir (armadilha):** o React de desenvolvimento chama `console.createTask` por elemento, e
+com um depurador ligado (DevTools aberto ou o navegador do MCP) isso passa a ser 85–90% do tempo de
+cada redesenho. Um redesenho de 5–9 ms aparece como 40–80 ms. Medida honesta: Chrome sem o domínio
+Debugger (CDP cru só com `Runtime.evaluate`, `Tracing` e `Profiler`), uma aba só visível. Uma
+segunda janela com o jogo aberto quadruplica as travadas do mesmo teste (2.077 ms contra ~530 ms).
+**Causas confirmadas e correções:**
+
+- O `setTick` de 1 Hz do `Game.tsx` redesenhava o jogo inteiro a cada segundo. O relógio agora é
+  lido por quem conta tempo (`useNow(serverNow)` em `ui.tsx`, com um timer só para todos os leitores,
+  senão duas contagens do mesmo ovo viram em segundos diferentes); menu, palco, telas e painéis
+  ficaram `memo` com props estáveis.
+- `--door-*` era gravado no `.float` depois da medida e, por ser propriedade herdada, recalculava
+  o estilo da janela inteira uma segunda vez a cada abertura. Registradas com `@property … inherits:
+  false` e herdadas à mão só pelas quatro camadas que as leem (`layout.css`): passes de estilo
+  grandes caíram de 17 para 7 em 12 aberturas.
+- A tela de Equipe se redesenhava duas vezes ao abrir (um `setHost` na chegada); agora só quando
+  uma caixa abre. O ticker do Hub lia `element.clientWidth` a cada quadro (layout forçado); lê
+  `app.screen.width`.
+  **Resultado (dev, sem depurador, mesma condição, 2 rodadas cada):** travadas somadas no roteiro de
+  abrir e fechar telas, 546/516 ms antes e 392/349 ms depois; primeira abertura de Equipe 52→40 ms,
+  Ovos 50→32, Itens 23→15. Build de produção reabre tela em 7–21 ms.
+  **Medido e descartado:** `contain: layout size` na janela e no centro (sem ganho); carregar todas as
+  faces de fonte na chegada (dentro do ruído); `startTransition` (o `Game.tsx` grava refs durante o
+  render).
+  **Em aberto:** o que resta ao abrir uma tela é estilo, layout e pintura do navegador (73% do tempo
+  ocupado), com toda raiz de layout no documento. Candidatos, nenhum feito: animar a abertura só com
+  `transform`/`opacity` (muda o motion aprovado), pausar as animações de ambiente (cápsula,
+  `strip-idle`) com a aba coberta, `backdrop-filter` das sete portas do menu, dividir o pacote de
+  1,4 MB.
+
 ### 2026-12-21 — Alfa grátis: Render + Supabase + Cloudflare
 
 **Pedido do responsável:** hospedar o alfa sem pagar nada além do domínio, como no RPG Forge

@@ -3,6 +3,7 @@ import { BOSS_CYCLE_MS } from '@dmi/game'
 import type { MapEarnings } from '@dmi/protocol'
 import {
   type CSSProperties,
+  memo,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
@@ -121,7 +122,7 @@ function Peek(props: {
  * The pointer resting on it reads what it is and a click goes there. A tap or a key, which cannot
  * rest on it, opens the words first, with the way there beside them.
  */
-export function NextNotice(props: { action: NextAction; onOpen: Open }) {
+export const NextNotice = memo(function NextNotice(props: { action: NextAction; onOpen: Open }) {
   const { action, onOpen } = props
   const { open, pinned, setPinned, byMouse, box } = usePeek()
   const id = useId()
@@ -176,7 +177,7 @@ export function NextNotice(props: { action: NextAction; onOpen: Open }) {
       ) : null}
     </div>
   )
-}
+})
 
 function Tally(props: { icon: IconArt; value: number; label: string }) {
   return (
@@ -189,7 +190,7 @@ function Tally(props: { icon: IconArt; value: number; label: string }) {
 }
 
 /** What the farm paid on this map: bits and DNA over the field, the whole tally on a look. */
-export function MapEarningsPeek(props: {
+export const MapEarningsPeek = memo(function MapEarningsPeek(props: {
   map: string
   earnings: MapEarnings
   /** What has reached the counters over the field: the rest is still flying to them. */
@@ -257,7 +258,7 @@ export function MapEarningsPeek(props: {
       )}
     </Peek>
   )
-}
+})
 
 /**
  * A map's boss clock: what it reads at `since` on the server clock, or for good when stopped.
@@ -303,57 +304,86 @@ function useBossClock(clock: BossClock, serverNow: () => number): number {
   return since === null ? ms : Math.max(0, ms + serverNow() - since)
 }
 
-/** When the map's boss may come: a line over the field, the boss itself on a look. */
-export function BossComing(props: { map: string; clock: BossClock; serverNow: () => number }) {
+/**
+ * The map's boss bar: a line over the field, the boss itself on a look. Full, it holds still with
+ * the button that calls the boss, which never comes on its own (HUNT5).
+ */
+export const BossComing = memo(function BossComing(props: {
+  map: string
+  clock: BossClock
+  serverNow: () => number
+  onCall: () => Promise<unknown>
+}) {
+  const [calling, setCalling] = useState(false)
   const words = texts.ui.boss
   const boss = world.maps.find(({ id }) => id === props.map)?.boss ?? []
   const clockMs = useBossClock(props.clock, props.serverNow)
   const left = BOSS_CYCLE_MS - clockMs
   const paused = props.clock.resetsAt !== null
-  const ready = left <= 0 && !paused
+  const full = left <= 0
+  const ready = full && !paused
   const filled = Math.min(1, Math.max(0, clockMs / BOSS_CYCLE_MS))
-  const long = ready
-    ? words.clockReady
+  const long = full
+    ? paused
+      ? words.pausedReady
+      : words.ready
     : fill(paused ? words.paused : words.clock, { time: formatDuration(left) })
+  const call = async () => {
+    setCalling(true)
+    await props.onCall()
+    setCalling(false)
+  }
   return (
-    <Peek
-      label={words.about}
-      className={`boss-coming ${ready ? 'boss-coming-ready' : ''}`}
-      trigger={
-        <span
-          className="stage-figure boss-figure"
-          data-paused={paused}
-          style={{ '--filled': filled } as CSSProperties}
+    <div className="boss-bar">
+      <Peek
+        label={words.about}
+        className={`boss-coming ${ready ? 'boss-coming-ready' : ''}`}
+        trigger={
+          <span
+            className="stage-figure boss-figure"
+            data-paused={paused}
+            style={{ '--filled': filled } as CSSProperties}
+          >
+            <ArtIcon name="boss" size={24} />
+            {paused ? <span className="boss-pause" aria-hidden="true" /> : null}
+            <span className="clock-long">
+              <Steady text={long} />
+            </span>
+            <span className="clock-short">
+              {
+                // A phone's head is one line: the clock alone tells it there.
+              }
+              <Steady text={full ? words.readyShort : formatClock(left)} />
+            </span>
+          </span>
+        }
+      >
+        <ul className="peek-boss">
+          {Object.entries(boss).map(([slot, member]) => (
+            <li key={slot}>
+              <Portrait species={member.species} height={64} animate />
+              <span>{texts.species[member.species] ?? member.species}</span>
+            </li>
+          ))}
+        </ul>
+        {paused ? (
+          <p className="peek-note boss-paused-note">
+            {fill(words.pausedNote, { map: texts.maps[props.map] ?? props.map })}
+          </p>
+        ) : null}
+        <p className="peek-note">{words.howItWorks}</p>
+        <p className="peek-note muted">{words.defeat}</p>
+      </Peek>
+      {ready ? (
+        <button
+          className="button button-primary button-small"
+          type="button"
+          disabled={calling}
+          onClick={() => void call()}
         >
-          <ArtIcon name="boss" size={24} />
-          {paused ? <span className="boss-pause" aria-hidden="true" /> : null}
-          <span className="clock-long">
-            <Steady text={long} />
-          </span>
-          <span className="clock-short">
-            {
-              // A phone's head is one line: the clock alone tells it there.
-            }
-            <Steady text={ready ? words.clockReadyShort : formatClock(left)} />
-          </span>
-        </span>
-      }
-    >
-      <ul className="peek-boss">
-        {Object.entries(boss).map(([slot, member]) => (
-          <li key={slot}>
-            <Portrait species={member.species} height={64} animate />
-            <span>{texts.species[member.species] ?? member.species}</span>
-          </li>
-        ))}
-      </ul>
-      {paused ? (
-        <p className="peek-note boss-paused-note">
-          {fill(words.pausedNote, { map: texts.maps[props.map] ?? props.map })}
-        </p>
+          {words.call}
+        </button>
       ) : null}
-      <p className="peek-note">{words.howItWorks}</p>
-      <p className="peek-note muted">{words.defeat}</p>
-    </Peek>
+    </div>
   )
-}
+})

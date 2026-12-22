@@ -17,7 +17,8 @@ import {
 } from '@dmi/content'
 import { type Affinity, affinity } from '@dmi/game'
 import { Application, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
-import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import { type CSSProperties, memo, useEffect, useRef, useState } from 'react'
+import { usePlace } from '../motion'
 import { textures as cache } from '../textures'
 import { BossShow } from './BossShow'
 import {
@@ -41,6 +42,7 @@ import {
   type StageEffects,
   type StageLevelUp,
   type StageTamer,
+  stayingAllies,
 } from './scene'
 import { outroAt, showAt, walkWindow } from './show'
 import {
@@ -79,6 +81,8 @@ const FLASH_MS = 160
 // A projectile flies this long before it lands (staging shows strikes 360 ms ahead).
 const FLIGHT_MS = 320
 const SPARK_MS = 220
+// A passive's extra impact plays the basic's own effect at this size.
+const EXTRA_BLOW = 0.7
 // The numbers start this far below the highest line of names, clear of the stage's head.
 const PLATE_TO_FLOATS_PX = 30
 // The VS cut takes the fighters away and gives them back over this long.
@@ -96,6 +100,8 @@ const SHAKE_ART_PX = { dealt: 3.2, taken: 1.4, most: 4 }
 // The next stretch's art comes in this long before the battle ends: early enough to be there for
 // the walk into it, late enough that a whole battle does not hold two stretches.
 const AHEAD_MS = 2500
+// A place whose art never lands is shown anyway after this long, with what it has.
+const PLACE_WAIT_MS = 10_000
 // The enemies notice the team as it arrives: a mark over each, one just after the other.
 const ALERT_MS = 620
 const ALERT_STAGGER_MS = 90
@@ -323,16 +329,25 @@ async function loadEffect(effect: EffectStrip): Promise<LoadedEffect> {
   return { file: effect.file, frames, height: effect.frameHeight }
 }
 
+// What was already let go of. Two battles that load at once share what was on the stage before them
+// and both let go of it: counted twice, its textures would be destroyed while still drawn.
+const freed = new WeakSet<Actor | LoadedEffect>()
+
 function freeEffect(loaded: LoadedEffect) {
+  if (freed.has(loaded)) return
+  freed.add(loaded)
   for (const frame of loaded.frames) frame.destroy(false)
   cache.release(loaded.file)
 }
 
 function freeActor(actor: Actor) {
+  if (freed.has(actor)) return
+  freed.add(actor)
   for (const loaded of Object.values(actor.strips)) freeStrip(loaded)
 }
 
 function dispose(actor: Actor) {
+  if (freed.has(actor)) return
   actor.root.destroy({ children: true })
   actor.plate.view.destroy({ children: true })
   freeActor(actor)
@@ -358,6 +373,18 @@ interface Layers {
   levels: LevelMark[]
 }
 
+// The map the field last showed whole, and the wait for the next one.
+interface PlaceGate {
+  map: string | null
+  // When the wait for a new map started; 0 with none on.
+  since: number
+  // Whether the Tamer's art is in, or gave up.
+  tamer: boolean
+  wait(): void
+  arrive(): void
+  clear(): void
+}
+
 interface FrameRefs {
   layers: Layers | null
   scene: BattleScene | null
@@ -372,6 +399,9 @@ interface FrameRefs {
   covered: number
   // The levels that went up, and when the field was told.
   risen: { ups: StageLevelUp[]; at: number } | null
+  // The scene the built fighters belong to.
+  cast: BattleScene | null
+  place: PlaceGate
   callbacks: {
     serverNow: () => number
     onEnd: (key: string) => void
@@ -596,7 +626,11 @@ function drawFrame(app: Application, refs: FrameRefs) {
     mark.beam.visible = false
     mark.tag.visible = false
   }
+  const { place } = refs
   if (!current) {
+    place.map = null
+    place.since = 0
+    place.clear()
     // With no battle on, nothing of the map stays in memory (docs/SPEC.md, Arte e leveza).
     ready.map.clear()
     ready.life.hide()
@@ -626,6 +660,25 @@ function drawFrame(app: Application, refs: FrameRefs) {
       field,
     })
   } else ready.map.clear()
+  // A new map shows only once its ground, its fighters and the Tamer are all in. A wait under way
+  // goes on even back on the map last shown, or nothing would end it.
+  if (place.map !== current.map || place.since !== 0) {
+    const at = performance.now()
+    if (place.since === 0) {
+      place.since = at
+      place.wait()
+    }
+    const drawn = !route || ready.map.settled()
+    if (
+      (drawn && refs.cast?.key === current.key && place.tamer) ||
+      at - place.since > PLACE_WAIT_MS
+    ) {
+      place.map = current.map
+      place.since = 0
+      place.arrive()
+    }
+  }
+  app.stage.visible = place.since === 0
   // For checking the walk and the plates from the console.
   if (import.meta.env.DEV) {
     Object.assign(window, {
@@ -796,7 +849,8 @@ function drawFrame(app: Application, refs: FrameRefs) {
     const look = attackLook(strike)
     const effect = look ? refs.effects.get(look.effect) : undefined
     // Effects are sized against the stage, not the target, so a blow reads the same on anyone.
-    const size = zoom * 78 * (look?.scale ?? 1) * (strike.cause === 'skill' ? 1.15 : 1)
+    const weight = strike.cause === 'skill' ? 1.15 : strike.extra ? EXTRA_BLOW : 1
+    const size = zoom * 78 * (look?.scale ?? 1) * weight
     if (effect && look) {
       const flying = look.mode === 'projectile' && source && strike.age < 0
       if (flying && strike.age >= -FLIGHT_MS) {
@@ -964,7 +1018,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
 }
 
 /** The battle display, drawn with PixiJS from the scene's log on the server clock. */
-export const PixiBattle: BattleView = ({
+export const PixiBattle: BattleView = memo(function PixiBattle({
   scene,
   serverNow,
   onEnd,
@@ -972,7 +1026,7 @@ export const PixiBattle: BattleView = ({
   tamer,
   effects = ALL_EFFECTS,
   risen,
-}) => {
+}) {
   const host = useRef<HTMLDivElement>(null)
   const appRef = useRef<Application | null>(null)
   const layers = useRef<Layers | null>(null)
@@ -991,6 +1045,15 @@ export const PixiBattle: BattleView = ({
   useEffect(() => {
     if (risen) risenRef.current = { ups: risen, at: performance.now() }
   }, [risen])
+  const place = usePlace()
+  const placeRef = useRef<PlaceGate>({
+    map: null,
+    since: 0,
+    tamer: true,
+    wait: place.wait,
+    arrive: place.arrive,
+    clear: place.clear,
+  })
   // Flips once PixiJS is up, so a scene that arrived during init gets its fighters.
   const [ready, setReady] = useState(false)
   const callbacks = useRef({ serverNow, onEnd, effects, tamer })
@@ -1184,6 +1247,8 @@ export const PixiBattle: BattleView = ({
           veil,
           covered: covered.current,
           risen: risenRef.current,
+          cast: castRef.current,
+          place: placeRef.current,
           callbacks: callbacks.current,
         }),
       )
@@ -1234,7 +1299,9 @@ export const PixiBattle: BattleView = ({
     const previous = actorsRef.current.filter((actor) => !staying.includes(actor))
     for (const actor of leaving.current?.actors ?? []) dispose(actor)
     leaving.current = before && staying.length > 0 ? { scene: before, actors: staying } : null
-    actorsRef.current = []
+    // The team walks on while the next battle's art comes in; `build` then swaps it whole.
+    const team = stayingAllies(previous, next)
+    actorsRef.current = previous.filter(({ key }) => team.has(key))
     castRef.current = null
     ended.current = null
 
@@ -1266,10 +1333,13 @@ export const PixiBattle: BattleView = ({
           const species = world.species[fighter.species]
           if (!set || !species) return null
           const strips: Actor['strips'] = {}
-          try {
-            for (const animation of animations) strips[animation] = await loadStrip(set[animation])
-            if (fighter.side === 'ally' && set.walk) strips.walk = await loadStrip(set.walk)
-          } catch {
+          const load = async (name: keyof Actor['strips'], strip: SpriteStrip) => {
+            strips[name] = await loadStrip(strip)
+          }
+          const loads = animations.map((animation) => load(animation, set[animation]))
+          if (fighter.side === 'ally' && set.walk) loads.push(load('walk', set.walk))
+          const landed = await Promise.allSettled(loads)
+          if (landed.some(({ status }) => status === 'rejected')) {
             // One strip failed: free the ones this fighter holds and stage the battle without it.
             for (const loaded of Object.values(strips)) freeStrip(loaded)
             return null
@@ -1350,7 +1420,8 @@ export const PixiBattle: BattleView = ({
     }
 
     void build().then(() => {
-      for (const actor of previous) dispose(actor)
+      // A battle that took over meanwhile may still have some of them on the stage.
+      for (const actor of previous) if (!actorsRef.current.includes(actor)) dispose(actor)
       if (effectsRef.current !== previousEffects) {
         for (const effect of previousEffects.values()) freeEffect(effect)
       }
@@ -1367,7 +1438,9 @@ export const PixiBattle: BattleView = ({
     const stage = layers.current
     const art = tamerId ? hubArt.tamers[tamerId] : undefined
     const strip = art?.facings[TAMER_FACING]
+    placeRef.current.tamer = true
     if (!ready || !stage || !art || !strip) return
+    placeRef.current.tamer = false
     let cancelled = false
     let built: { figure: TamerFigure; strip: LoadedStrip } | null = null
     void loadStrip(strip)
@@ -1389,6 +1462,9 @@ export const PixiBattle: BattleView = ({
       })
       // Without its art the battle plays on with no Tamer.
       .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) placeRef.current.tamer = true
+      })
     return () => {
       cancelled = true
       // Leaving with the whole stage, the application has already taken the figure.
@@ -1410,9 +1486,11 @@ export const PixiBattle: BattleView = ({
       <div
         className={`battle-canvas${background ? ' battle-ground' : ''}`}
         style={style}
+        data-place={place.state}
         ref={host}
       />
+      {place.curtain}
       {scene?.staging && bill ? <BossShow scene={scene} serverNow={serverNow} bill={bill} /> : null}
     </>
   )
-}
+})

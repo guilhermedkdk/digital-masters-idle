@@ -117,14 +117,17 @@ test('spawns eggs up to the limit and hatches the incubator now', async () => {
   expect(hatched.account.firstHatchAt).toBe(server.now())
 })
 
-test('summons the boss of the map for the battle that starts now', async () => {
+test('summons the boss of the map for the next battle', async () => {
   await admin({ kind: 'tamerLevel', tamer: 'tai', level: 10 })
   for (const { id } of (await me()).digimon) {
     await admin({ kind: 'editDigimon', digimon: id, level: 50 })
   }
   const summoned = await state({ kind: 'bossNow' })
-  expect(summoned.farm).toMatchObject({ status: 'farming', nextBattleAt: server.now() })
-  expect(summoned.farm.bossClocks.forest).toBe(10 * 60_000)
+  expect(summoned.farm).toMatchObject({
+    status: 'farming',
+    nextBattleAt: server.now() + 2000,
+    bossCalled: true,
+  })
 
   server.advance(60_000)
   const after = await me()
@@ -132,8 +135,7 @@ test('summons the boss of the map for the battle that starts now', async () => {
   expect(after.bosses).toEqual({ forest: server.now() })
 })
 
-test('brings the boss after a short lead of farming, as the clock would', async () => {
-  await admin({ kind: 'tamerLevel', tamer: 'tai', level: 10 })
+test('fills the boss bar after a short lead of farming, for the player to call it', async () => {
   for (const { id } of (await me()).digimon) {
     await admin({ kind: 'editDigimon', digimon: id, level: 50 })
   }
@@ -141,15 +143,11 @@ test('brings the boss after a short lead of farming, as the clock would', async 
   expect(soon.farm).toMatchObject({ status: 'farming', nextBattleAt: server.now() })
   expect(soon.farm.bossClocks.forest).toBe(10 * 60_000 - 30_000)
 
-  // The player keeps watching; the boss comes once, after the lead.
-  let bosses = 0
-  for (let step = 0; step < 9; step++) {
-    server.advance(20_000)
-    const { sinceLastVisit } = await me()
-    bosses += sinceLastVisit.bossVictories + sinceLastVisit.bossDefeats
-    if (step < 1) expect(bosses).toBe(0)
-  }
-  expect(bosses).toBe(1)
+  server.advance(29_000)
+  expect((await browser.request('POST', '/api/boss')).statusCode).toBe(409)
+  server.advance(1000)
+  const called = await browser.request('POST', '/api/boss')
+  expect(called.json<GameState>().farm.bossCalled).toBe(true)
 })
 
 test('the boss needs a team in combat', async () => {

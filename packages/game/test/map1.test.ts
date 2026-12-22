@@ -69,7 +69,6 @@ const linearDebuff = (property: 'atk' | 'basicRate' | 'energyGain', intensity: n
     target: 'firstEnemy',
     property,
     magnitude: {
-      scales: 'linear',
       intensity: { base: intensity, perSki: 0, cap: intensity },
       durationMs: 60_000,
     },
@@ -324,7 +323,6 @@ test('TK1 raises the healing Lillymon diverts, once, by the T.K. of her side (D6
     target: 'firstEnemy',
     property: 'healReceived',
     magnitude: {
-      scales: 'linear',
       intensity: { base: 0.5, perSki: 0, cap: 0.5 },
       durationMs: 60_000,
     },

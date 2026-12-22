@@ -20,6 +20,7 @@ import {
   Texture,
 } from 'pixi.js'
 import { useEffect, useRef } from 'react'
+import { usePlace } from '../motion'
 import { textures as cache } from '../textures'
 import type { HubView } from './view'
 import { createGrid, facingOf, groundDistance, route, type Spot, step, type Walker } from './walk'
@@ -75,6 +76,7 @@ export const PixiHub: HubView = ({ tamer, onPoint }) => {
   const host = useRef<HTMLDivElement>(null)
   const callbacks = useRef({ onPoint })
   callbacks.current = { onPoint }
+  const { state, arrive, curtain } = usePlace('wait')
 
   useEffect(() => {
     const element = host.current
@@ -126,6 +128,7 @@ export const PixiHub: HubView = ({ tamer, onPoint }) => {
       observer.observe(element)
       const textures = new Map(urls.map((url, index) => [url, loaded[index] ?? Texture.EMPTY]))
       detach = play(app, element, art, textures, (id) => callbacks.current.onPoint(id))
+      arrive()
     })
 
     return () => {
@@ -140,9 +143,14 @@ export const PixiHub: HubView = ({ tamer, onPoint }) => {
           for (const url of urls) cache.release(url)
         })
     }
-  }, [tamer])
+  }, [tamer, arrive])
 
-  return <div className="hub-canvas" ref={host} aria-hidden="true" />
+  return (
+    <>
+      <div className="hub-canvas" data-place={state} ref={host} aria-hidden="true" />
+      {curtain}
+    </>
+  )
 }
 
 // Builds the city on `app` and runs it; returns what undoes the listeners it added.
@@ -379,7 +387,9 @@ function play(
     }
     drawHealing(sparks, me, (now - arrivedAt) / HEAL_MS, calm)
 
-    const phone = element.clientWidth < PHONE_BELOW_PX
+    // The renderer's own width, which follows the element's: reading the element here would force
+    // a layout on every frame the page had changed in.
+    const phone = app.screen.width < PHONE_BELOW_PX
     const zoom = phone ? PHONE_ZOOM : 1
     const viewWidth = app.screen.width / zoom
     const viewHeight = app.screen.height / zoom

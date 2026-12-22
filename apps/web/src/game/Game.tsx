@@ -1,7 +1,16 @@
 import { type HubPointId, type IconArt, sprites, texts, world } from '@dmi/content'
 import { type BattleLog, HUNT_LINK_MS, OUT_OF_COMBAT_MS } from '@dmi/game'
 import type { AdminAccess, GameState } from '@dmi/protocol'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  memo,
+  type Ref,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { type Api, ApiError } from '../api'
 import { OutcomeWord } from '../battle/OutcomeWord'
 import {
@@ -17,8 +26,9 @@ import {
 import { heldUntil, stageScene } from '../battle/show'
 import { walkMsTo } from '../battle/walk'
 import type { HubView } from '../hub/view'
-import { moves, Projected } from '../motion'
-import { ArtIcon } from '../ui'
+import { moves, Projected, whenDrawn } from '../motion'
+import { enemyFiles, preload, speciesFiles, windowFiles } from '../preload'
+import { Alert, ArtIcon } from '../ui'
 import { HoloBackdrop } from './backdrop'
 import { HuntStatus } from './hunts'
 import { type LevelUp, levelUps, newborn } from './moments'
@@ -106,6 +116,13 @@ export function Game(props: {
     }
   }, [api])
   const admin = access.tools || access.allowlist
+  useEffect(() => preload(enemyFiles(state.farm.map)), [state.farm.map])
+  useEffect(() => {
+    preload([
+      ...windowFiles,
+      ...props.initial.digimon.flatMap((each) => speciesFiles(each.species)),
+    ])
+  }, [props.initial])
   const [toast, setToast] = useState<{ text: string; key: number } | null>(null)
   const [arriving, setArriving] = useState(moves)
   useEffect(() => {
@@ -373,6 +390,15 @@ export function Game(props: {
       if (gap === undefined) float.style.removeProperty(`--door-${side}`)
       else float.style.setProperty(`--door-${side}`, `${Math.max(0, gap)}px`)
     }
+    if (!moves()) return
+    // The light waits for the window to be drawn whole, unseen: begun with the window still being
+    // drawn, it would reach the eye half done.
+    float.dataset.held = float.querySelector('.float-stack > [data-over]') ? 'swap' : 'open'
+    const giveUp = whenDrawn(float, () => delete float.dataset.held)
+    return () => {
+      giveUp()
+      delete float.dataset.held
+    }
   }, [openScreen])
   useEffect(() => {
     if (!open) return
@@ -399,6 +425,8 @@ export function Game(props: {
     })
     if (done) onSignedOut()
   }, [run, api, onSignedOut])
+
+  const onLogout = useCallback(() => void logout(), [logout])
 
   // Kept between renders so the plate skips the clock's every second.
   const options = useMemo<PlateOption[]>(
@@ -430,10 +458,10 @@ export function Game(props: {
         hint: texts.ui.nav.logoutHint,
         icon: 'logout',
         tone: 'out',
-        onClick: () => void logout(),
+        onClick: onLogout,
       },
     ],
-    [toggle, logout, admin],
+    [toggle, onLogout, admin],
   )
   const onPortrait = useCallback(() => onOpen('account', 'portrait'), [onOpen])
   const bornId = born?.id
@@ -447,13 +475,16 @@ export function Game(props: {
   )
   const farmMap = state.farm.map
   const onResume = useCallback(() => void act(() => api.farm(farmMap)), [act, api, farmMap])
+  const onCallBoss = useCallback(() => act(() => api.callBoss()), [act, api])
 
   const now = serverNow()
-  const next = nextAction(state)
-  const badge: Partial<Record<ScreenId, boolean>> = {
-    eggs: next.kind === 'convert' || next.kind === 'incubate' || state.bossEggs.length > 0,
-    maps: next.kind === 'resume',
-  }
+  // What follows is kept between renders, so each part is redrawn by what it shows and not by the
+  // clock's every second.
+  const next = useMemo(() => nextAction(state), [state])
+  const badgeEggs = next.kind === 'convert' || next.kind === 'incubate' || state.bossEggs.length > 0
+  const badgeMaps = next.kind === 'resume'
+  const badge = useMemo(() => ({ eggs: badgeEggs, maps: badgeMaps }), [badgeEggs, badgeMaps])
+  const bossClock = useMemo(() => bossClockOf(state, live), [state, live])
   // A Hunt's last battle may still be on the stage after the Hunt ended.
   const huntName =
     state.hunt && (hunting || scene?.kind === 'hunt') ? (texts.hunts[state.hunt.hunt] ?? '') : null
@@ -473,6 +504,17 @@ export function Game(props: {
   const mapDef = hunting
     ? undefined
     : world.maps.find(({ id }) => id === (scene?.map ?? state.farm.map))
+  const { nickname, activeTamer } = state.account
+  const stageTamer = useMemo(() => ({ id: activeTamer, name: nickname }), [activeTamer, nickname])
+  const stageSpoils = spoils?.key === scene?.key ? spoils : null
+  const bill = useMemo(
+    () => ({
+      title: stageTitle,
+      team: { name: nickname, tamer: activeTamer, tamerName: texts.tamers[activeTamer] ?? '' },
+      spoils: stageSpoils,
+    }),
+    [stageTitle, nickname, activeTamer, stageSpoils],
+  )
 
   return (
     <div className={`game${open ? ' game-open' : ''}${arriving ? ' game-arriving' : ''}`}>
@@ -481,22 +523,14 @@ export function Game(props: {
       <TamerPanel state={state} options={options} onPortrait={onPortrait} rose={rose} />
 
       <aside className="game-left">
-        <nav className="game-menu" aria-label={texts.ui.nav.menu} ref={menuRef}>
-          {MENU.map(({ id, icon, label }) => (
-            <button
-              key={id}
-              type="button"
-              className="menu-button"
-              aria-pressed={shownScreen === id}
-              onClick={() => toggle(id)}
-            >
-              <ArtIcon name={icon} size={56} />
-              <span>{label}</span>
-              {badge[id] ? <span className="menu-badge" aria-hidden="true" /> : null}
-            </button>
-          ))}
-        </nav>
-        <IncubatorPanel state={state} now={now} onOpen={onOpen} born={born} onMeet={onMeet} />
+        <GameMenu shown={shownScreen} badge={badge} onToggle={toggle} ref={menuRef} />
+        <IncubatorPanel
+          state={state}
+          serverNow={serverNow}
+          onOpen={onOpen}
+          born={born}
+          onMeet={onMeet}
+        />
       </aside>
 
       <main className="game-center">
@@ -513,8 +547,9 @@ export function Game(props: {
               mapDef?.boss?.length && !bossShown ? (
                 <BossComing
                   map={mapDef.id}
-                  clock={bossClockOf(state, live)}
+                  clock={bossClock}
                   serverNow={serverNow}
+                  onCall={onCallBoss}
                 />
               ) : null
             }
@@ -528,16 +563,8 @@ export function Game(props: {
               onEnd={onEnd}
               effects={effects}
               risen={fieldRisen}
-              tamer={{ id: state.account.activeTamer, name: state.account.nickname }}
-              bill={{
-                title: stageTitle,
-                team: {
-                  name: state.account.nickname,
-                  tamer: state.account.activeTamer,
-                  tamerName: texts.tamers[state.account.activeTamer] ?? '',
-                },
-                spoils: spoils?.key === scene?.key ? spoils : null,
-              }}
+              tamer={stageTamer}
+              bill={bill}
             />
             {!scene && state.farm.status === 'stopped' && !hunting ? (
               <StageHub
@@ -569,11 +596,7 @@ export function Game(props: {
 
         <TeamDock state={state} onOpen={onOpen} risen={risen} />
 
-        {error ? (
-          <p className="game-error" role="alert">
-            {error}
-          </p>
-        ) : null}
+        {error ? <Alert className="game-error">{error}</Alert> : null}
       </main>
 
       {open ? (
@@ -596,12 +619,12 @@ export function Game(props: {
                   api={api}
                   act={act}
                   run={run}
-                  now={now}
+                  serverNow={serverNow}
                   onOpen={onOpen}
                   onClose={close}
                   access={access}
                   onNotify={notify}
-                  onLogout={() => void logout()}
+                  onLogout={onLogout}
                   onSignedOut={onSignedOut}
                 />
               )}
@@ -618,10 +641,37 @@ export function Game(props: {
   )
 }
 
+// The menu's doors, redrawn only when the window they open or a badge changes.
+const GameMenu = memo(function GameMenu(props: {
+  shown: ScreenId | undefined
+  badge: Partial<Record<ScreenId, boolean>>
+  onToggle: (screen: ScreenId) => void
+  ref: Ref<HTMLElement>
+}) {
+  const { shown, badge, onToggle } = props
+  return (
+    <nav className="game-menu" aria-label={texts.ui.nav.menu} ref={props.ref}>
+      {MENU.map(({ id, icon, label }) => (
+        <button
+          key={id}
+          type="button"
+          className="menu-button"
+          aria-pressed={shown === id}
+          onClick={() => onToggle(id)}
+        >
+          <ArtIcon name={icon} size={56} />
+          <span>{label}</span>
+          {badge[id] ? <span className="menu-badge" aria-hidden="true" /> : null}
+        </button>
+      ))}
+    </nav>
+  )
+})
+
 // The server adds a farm battle and its rest to the boss clock only once the battle is settled
 // (HUNT5): what the state tells already counts the rest up to the next battle's start. So the
 // clock runs on from that start, and during the rest before it reads that much less. Out of the
-// map it is paused, until ten minutes out of combat reset every clock (HUNT6).
+// map it is paused, a full one too, until ten minutes out of combat reset every clock (HUNT6).
 function bossClockOf(state: GameState, live: BattleScene | null): BossClock {
   const { farm } = state
   const ms = farm.bossClocks[farm.map] ?? 0

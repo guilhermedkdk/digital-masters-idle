@@ -32374,15 +32374,15 @@
       "idle": {
         "file": "/sprites/tamers/takato.webp",
         "frameWidth": 47,
-        "frameHeight": 108,
+        "frameHeight": 109,
         "frames": 8,
         "fps": 8,
         "anchor": {
           "x": 27,
-          "y": 106
+          "y": 107
         },
         "scale": 1,
-        "bytes": 162432
+        "bytes": 163936
       },
       "turn": {
         "file": "/sprites/tamers/takato-turn.webp",
@@ -32401,62 +32401,6 @@
     "henry": {
       "idle": {
         "file": "/sprites/tamers/henry.webp",
-        "frameWidth": 42,
-        "frameHeight": 106,
-        "frames": 8,
-        "fps": 8,
-        "anchor": {
-          "x": 22,
-          "y": 104
-        },
-        "scale": 1,
-        "bytes": 142464
-      },
-      "turn": {
-        "file": "/sprites/tamers/henry-turn.webp",
-        "frameWidth": 46,
-        "frameHeight": 109,
-        "frames": 8,
-        "fps": 12,
-        "anchor": {
-          "x": 23,
-          "y": 107
-        },
-        "scale": 1,
-        "bytes": 160448
-      }
-    },
-    "davis": {
-      "idle": {
-        "file": "/sprites/tamers/davis.webp",
-        "frameWidth": 47,
-        "frameHeight": 109,
-        "frames": 8,
-        "fps": 8,
-        "anchor": {
-          "x": 27,
-          "y": 107
-        },
-        "scale": 1,
-        "bytes": 163936
-      },
-      "turn": {
-        "file": "/sprites/tamers/davis-turn.webp",
-        "frameWidth": 54,
-        "frameHeight": 113,
-        "frames": 8,
-        "fps": 12,
-        "anchor": {
-          "x": 27,
-          "y": 111
-        },
-        "scale": 1,
-        "bytes": 195264
-      }
-    },
-    "ken": {
-      "idle": {
-        "file": "/sprites/tamers/ken.webp",
         "frameWidth": 41,
         "frameHeight": 102,
         "frames": 8,
@@ -32469,7 +32413,7 @@
         "bytes": 133824
       },
       "turn": {
-        "file": "/sprites/tamers/ken-turn.webp",
+        "file": "/sprites/tamers/henry-turn.webp",
         "frameWidth": 46,
         "frameHeight": 104,
         "frames": 8,
@@ -32480,6 +32424,62 @@
         },
         "scale": 1,
         "bytes": 153088
+      }
+    },
+    "davis": {
+      "idle": {
+        "file": "/sprites/tamers/davis.webp",
+        "frameWidth": 42,
+        "frameHeight": 116,
+        "frames": 8,
+        "fps": 8,
+        "anchor": {
+          "x": 26,
+          "y": 114
+        },
+        "scale": 1,
+        "bytes": 155904
+      },
+      "turn": {
+        "file": "/sprites/tamers/davis-turn.webp",
+        "frameWidth": 50,
+        "frameHeight": 120,
+        "frames": 8,
+        "fps": 12,
+        "anchor": {
+          "x": 25,
+          "y": 118
+        },
+        "scale": 1,
+        "bytes": 192000
+      }
+    },
+    "ken": {
+      "idle": {
+        "file": "/sprites/tamers/ken.webp",
+        "frameWidth": 42,
+        "frameHeight": 116,
+        "frames": 8,
+        "fps": 8,
+        "anchor": {
+          "x": 26,
+          "y": 114
+        },
+        "scale": 1,
+        "bytes": 155904
+      },
+      "turn": {
+        "file": "/sprites/tamers/ken-turn.webp",
+        "frameWidth": 50,
+        "frameHeight": 120,
+        "frames": 8,
+        "fps": 12,
+        "anchor": {
+          "x": 25,
+          "y": 118
+        },
+        "scale": 1,
+        "bytes": 192000
       }
     }
   },

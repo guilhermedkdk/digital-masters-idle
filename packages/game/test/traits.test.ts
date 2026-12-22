@@ -60,7 +60,6 @@ const anticurer: Sheet = {
         target: 'allEnemies',
         property: 'healReceived',
         magnitude: {
-          scales: 'linear',
           intensity: { base: 0.5, perSki: 0, cap: 0.5 },
           durationMs: 60_000,
         },
@@ -113,9 +112,9 @@ test('First Impact: V-mon direct damage is 10% higher on a target at 70% of its 
         {
           kind: 'dot',
           target: 'firstEnemy',
-          fractionOfMaxHp: 0.02,
+          intensity: { base: 0.02, perSki: 0, cap: 0.02 },
           tickMs: 1000,
-          durationMs: { reference: 4000, k0: 50 },
+          durationMs: 4000,
         },
       ],
     },
@@ -309,7 +308,6 @@ test('Stingmon guard: an attacker its side slowed or weakened deals 8% less with
     target: 'firstEnemy',
     property: 'atk',
     magnitude: {
-      scales: 'linear',
       intensity: { base: 0.5, perSki: 0, cap: 0.5 },
       durationMs: 60_000,
     },

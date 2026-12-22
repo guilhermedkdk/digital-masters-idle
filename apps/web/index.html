@@ -6,9 +6,19 @@
     <meta name="theme-color" content="#071121" />
     <link rel="icon" type="image/webp" href="/icons/eggs.webp" />
     <title>Digital Masters Idle</title>
+    <!-- The status screen's own sheet, linked and not inline: the site's CSP refuses inline styles. -->
+    <link rel="stylesheet" href="/src/status.css" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The same status screen App draws while loading (StatusScreen), shown before the script runs. -->
+    <div id="root">
+      <main class="status" aria-busy="true">
+        <h1 class="status-title">
+          <img src="/brand/logo.webp" width="640" height="287" alt="Digital Masters Idle" />
+        </h1>
+        <div class="status-foot"><span class="status-scan" data-on="true"></span></div>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

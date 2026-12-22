@@ -1,4 +1,13 @@
-import { classification, fill, hubArt, type IconArt, sprites, texts, world } from '@dmi/content'
+import {
+  classification,
+  fill,
+  hub,
+  hubArt,
+  type IconArt,
+  sprites,
+  texts,
+  world,
+} from '@dmi/content'
 import {
   BITS_PER_EGG,
   breakChance,
@@ -16,7 +25,15 @@ import {
   upgradeCost,
 } from '@dmi/game'
 import type { AdminAccess, DigimonView, GameState } from '@dmi/protocol'
-import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  memo,
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import type { Api } from '../api'
 import { isHunting } from '../battle/scene'
 import { expandFrom, Projected } from '../motion'
@@ -41,6 +58,7 @@ import {
   TamerFigure,
   TamerPortrait,
   useDismiss,
+  useNow,
 } from '../ui'
 import { AccountScreen } from './account'
 import { AdminScreen } from './admin'
@@ -50,7 +68,7 @@ import { IncubatorPod, IncubatorStatus } from './incubator'
 import { lineageOf } from './lineage'
 import { DigimonFace, POTION_ICONS, PotionsControl } from './panels'
 import { DigimonSheet, FavoriteStar, Quality, StatDiamond, StepForm } from './sheet'
-import { TeamScreen, teamOf } from './team'
+import { TeamScreen } from './team'
 import { DigimonTile } from './tile'
 
 export type ScreenId =
@@ -77,7 +95,8 @@ export interface ScreenProps {
   api: Api
   act: Act
   run: Run
-  now: number
+  /** The server clock, for the part that counts time to read each second (`useNow`). */
+  serverNow: () => number
   onOpen: Open
   onClose: () => void
 }
@@ -95,8 +114,11 @@ const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
   admin: { title: texts.ui.admin.title, icon: 'admin' },
 }
 
-/** The screen the player opened, risen over the lower half of the table while the battle runs. */
-export function Screens(
+/**
+ * The screen the player opened, risen over the lower half of the table while the battle runs.
+ * Kept between renders: a window is redrawn by what it shows, never by the game around it.
+ */
+export const Screens = memo(function Screens(
   props: ScreenProps & {
     screen: ScreenId
     focus?: string | undefined
@@ -136,7 +158,7 @@ export function Screens(
       </div>
     </section>
   )
-}
+})
 
 const SIZE_MIN = Math.min(...Object.values(SIZE_RANGES).map(({ min }) => min))
 const SIZE_MAX = Math.max(...Object.values(SIZE_RANGES).map(({ max }) => max))
@@ -672,7 +694,7 @@ function sortEggs(eggs: Egg[], sort: EggSort) {
   )
 }
 
-function EggsScreen({ state, api, act, run, now }: ScreenProps) {
+function EggsScreen({ state, api, act, run, serverNow }: ScreenProps) {
   const [protect, setProtect] = useState(false)
   // BAL4: an attempt that can break the egg unprotected waits for the player's word.
   const [asking, setAsking] = useState<{
@@ -705,7 +727,7 @@ function EggsScreen({ state, api, act, run, now }: ScreenProps) {
       <section className="screen-block egg-bay" aria-label={texts.ui.eggs.hatchery}>
         <IncubatorStage
           state={state}
-          now={now}
+          serverNow={serverNow}
           eggs={sortEggs(state.eggs, 'grade')}
           onIncubate={(id) => act(() => api.incubate(id))}
         />
@@ -905,11 +927,12 @@ function EggFace({ egg }: { egg: Egg }) {
 // picking one drops it in.
 function IncubatorStage(props: {
   state: GameState
-  now: number
+  serverNow: () => number
   eggs: Egg[]
   onIncubate: (id: string) => void
 }) {
-  const { state, now, eggs } = props
+  const { state, eggs } = props
+  const now = useNow(props.serverNow)
   const incubator = state.incubator
   const [open, setOpen] = useState(false)
   const area = useRef<HTMLDivElement>(null)
@@ -1784,6 +1807,51 @@ const HUB_DWELLERS: [npc: string, height: number][] = [
   ['leomon', 92],
 ]
 
+// The Hub's card looks at one building of the city on its ground, as the Hub draws them.
+function HubTown() {
+  const art = hubArt.art[hub.card.art]
+  const slices = hubArt.objects.filter((object) => object.art === hub.card.art)
+  const left = Math.min(...slices.map(({ x }) => x))
+  const top = Math.min(...slices.map(({ y }) => y))
+  const { width, height } = hubArt.ground
+  // In city pixels: the stylesheet turns them into the card's, so the view grows with the card.
+  const city = {
+    backgroundImage: `url("${hubArt.ground.file}")`,
+    '--w': width,
+    '--h': height,
+    '--x': hub.card.x,
+    '--y': hub.card.y,
+  } as CSSProperties
+  return (
+    <span className="map-ground map-hub-town">
+      <span className="map-hub-city" style={city}>
+        {art && slices.length > 0 ? (
+          <img
+            src={art.file}
+            width={art.width}
+            height={art.height}
+            alt=""
+            style={{
+              left: `${(left / width) * 100}%`,
+              top: `${(top / height) * 100}%`,
+              width: `${(art.width / width) * 100}%`,
+            }}
+          />
+        ) : null}
+      </span>
+    </span>
+  )
+}
+
+// The Hub's sign: a city gate, drawn in the card's ivory.
+function HubGate() {
+  return (
+    <svg className="map-hub-gate" viewBox="0 0 30 30" aria-hidden="true">
+      <path d="M3 9.5c4 1 20 1 24 0M6 5.5h18M8.5 9.8V26M21.5 9.8V26M8.5 15.5h13" />
+    </svg>
+  )
+}
+
 function MapsScreen({ state, api, act, onClose }: ScreenProps) {
   const hunting = isHunting(state)
   // A trip ends on the field, so the window gets out of the way once the team is there: on a
@@ -1793,30 +1861,19 @@ function MapsScreen({ state, api, act, onClose }: ScreenProps) {
   }
   const travel = (map: string) => arrive(() => api.farm(map))
   const inHub = state.farm.status === 'stopped' && !hunting
-  const team = teamOf(state)
   return (
     <div className="screen-body screen-fit maps">
       {hunting ? <p className="hunt-lock-note">{texts.ui.huntsScreen.lockedNote}</p> : null}
       <ul className="map-list">
-        {/* The Hub is a place like the maps: its own ground, with the Tamer and the team on it. */}
-        <li className="map-card" data-map="hub" data-state={inHub ? 'here' : 'open'}>
-          <span
-            className="map-ground"
-            style={{ backgroundImage: `url("${hubArt.ground.file}")` }}
-          />
-          <div className="map-head">
+        {/* The Hub is no map: a gate under a roof, a building of the city and its residents. */}
+        <li className="map-card map-hub" data-map="hub" data-state={inHub ? 'here' : 'open'}>
+          <HubTown />
+          <div className="map-head map-hub-head">
             <h3>{texts.hub}</h3>
-            <span className="map-levels">{texts.ui.mapsScreen.hubSafe}</span>
-          </div>
-          <div className="map-enemies">
-            <span className="map-standee">
-              <TamerPortrait tamer={state.account.activeTamer} height={72} animate />
+            <span className="map-hub-kind">
+              <HubGate />
+              {texts.ui.mapsScreen.hubSafe}
             </span>
-            {team.map((digimon) => (
-              <span key={digimon.id} className="map-standee">
-                <Portrait species={digimon.species} height={64} animate />
-              </span>
-            ))}
           </div>
           <div className="map-dwellers">
             {HUB_DWELLERS.map(([npc, height]) => (
@@ -1832,10 +1889,7 @@ function MapsScreen({ state, api, act, onClose }: ScreenProps) {
                 <span>{texts.ui.mapsScreen.inHub}</span>
               </>
             ) : hunting ? null : (
-              <>
-                <span>{texts.ui.mapsScreen.hubHint}</span>
-                <span className="map-go">{texts.ui.mapsScreen.goHub}</span>
-              </>
+              <span className="map-go">{texts.ui.mapsScreen.goHub}</span>
             )}
           </p>
           {inHub ? null : (

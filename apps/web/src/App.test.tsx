@@ -45,6 +45,7 @@ function fakeApi(overrides: Partial<Api>): Api {
     fuse: unexpected,
     claimMilestone: unexpected,
     claimBossEggs: unexpected,
+    callBoss: unexpected,
     // The game asks once what of the admin panel is open; a player gets none of it.
     adminAccess: () => Promise.resolve({ tools: false, allowlist: false }),
     allowlist: unexpected,
@@ -249,6 +250,23 @@ test('deleting the account asks for the nickname, then returns to the sign-in', 
   expect(deleteAccount).toHaveBeenCalledWith(nickname)
 })
 
+test('the Tamer on stage plays the idle on an element of its own after the turn', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const me = () => Promise.reject(new ApiError(403, 'signup-pending'))
+    const { container } = render(<App api={fakeApi({ me })} Battle={Battle} />)
+    await screen.findByRole('textbox', { name: texts.ui.createAccount.nickname })
+    const strip = () => container.querySelector('.tamer-figure .sprite')
+    const turn = strip()
+    expect(turn?.classList).toContain('sprite-once')
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(strip()?.classList).toContain('sprite-idle')
+    expect(strip()).not.toBe(turn)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('a new player picks a starter and a nickname, then lands in the game', async () => {
   const createAccount = vi.fn(() => Promise.resolve(sampleState()))
   render(
@@ -328,8 +346,8 @@ test('over the field the map shows only its name, its earnings and the boss, eac
   render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
   const stage = await screen.findByRole('region', { name: texts.maps.forest ?? '' })
   // No level or status badges.
-  expect(within(stage).queryByText('Nv. 1–5')).toBeNull()
-  expect(within(stage).queryByText(texts.ui.battle.farming)).toBeNull()
+  expect(within(stage).queryByText('Lv. 1–5')).toBeNull()
+  expect(within(stage).queryByText('No Digimundo')).toBeNull()
 
   const earnings = within(stage).getByRole('button', { name: texts.ui.mapEarnings.open })
   expect(earnings.textContent).toContain('340')
@@ -382,6 +400,36 @@ test('out of the map the boss clock holds what it saved, paused, until ten minut
   expect(within(reset).getByRole('button', { name: texts.ui.boss.about }).textContent).toContain(
     fill(texts.ui.boss.paused, { time: '10 min 00 s' }),
   )
+})
+
+test('a full boss bar waits with its button, and the click calls the boss onto the field (HUNT5)', async () => {
+  const state = sampleState()
+  state.farm.bossClocks = { forest: 10 * 60_000 }
+  const called = sampleState()
+  called.farm = { ...called.farm, bossCalled: true, nextBattleAt: NOW + 2000 }
+  const callBoss = vi.fn(() => Promise.resolve(called))
+  render(<App api={fakeApi({ me: () => Promise.resolve(state), callBoss })} Battle={Battle} />)
+  const stage = await screen.findByRole('region', { name: texts.maps.forest ?? '' })
+  expect(within(stage).getByRole('button', { name: texts.ui.boss.about }).textContent).toContain(
+    texts.ui.boss.ready,
+  )
+
+  fireEvent.click(within(stage).getByRole('button', { name: texts.ui.boss.call }))
+  expect(callBoss).toHaveBeenCalledTimes(1)
+  // The boss takes the stage, and with it on the field there is no bar nor button.
+  await waitFor(() => expect(screen.queryByRole('button', { name: texts.ui.boss.call })).toBeNull())
+  expect(screen.getByTestId('battle').textContent).toContain(`@${NOW + 2000}`)
+})
+
+test('a full boss bar out of the map is paused, with no button to call the boss', async () => {
+  const state = backInHub(2 * 60_000)
+  state.farm.bossClocks = { forest: 10 * 60_000 }
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+  const stage = await screen.findByRole('region', { name: texts.maps.forest ?? '' })
+  expect(within(stage).getByRole('button', { name: texts.ui.boss.about }).textContent).toContain(
+    texts.ui.boss.pausedReady,
+  )
+  expect(within(stage).queryByRole('button', { name: texts.ui.boss.call })).toBeNull()
 })
 
 test('a look over the field is read by resting on it: a mouse click does not pin it', async () => {
@@ -441,7 +489,7 @@ test('a farm boss holds the stage through its outcome, then the farm that moved 
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
     const boss = sampleState()
-    boss.farm.bossClocks = { [boss.farm.map]: 10 * 60_000 }
+    boss.farm.bossCalled = true
     // The fight ended on the server half a second ago: the next answer already moved on.
     const endMs = farmScene(boss, world)?.log.endMs ?? 0
     boss.farm.nextBattleAt = NOW - endMs - 500
@@ -813,7 +861,7 @@ test("the Digimon sheet reads its basic and its skill, by name, with the skill's
   render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
   await openSheet()
   const skill = screen.getByRole('region', { name: texts.ui.sheet.skill })
-  expect(within(skill).getByRole('heading').textContent).toContain('Pepper Breath')
+  expect(within(skill).getByRole('heading').textContent).toContain('Sopro de Fogo')
   expect(within(skill).getByRole('listitem').textContent).toMatch(/^Dano de \d+% do SKI/)
   expect(screen.getByRole('region', { name: texts.ui.sheet.basic }).textContent).toContain(
     'A cada 2 s',
@@ -836,7 +884,7 @@ test('the sheet leads each move with its number and leaves the boss marks out', 
   expect(within(sheet).getByText('100% ATK')).toBeDefined()
   expect(within(sheet).getByText('250% SKI')).toBeDefined()
   const trait = within(sheet).getByRole('region', { name: texts.ui.sheet.trait })
-  expect(within(trait).getByRole('heading').textContent).toContain('Fighting Spirit')
+  expect(within(trait).getByRole('heading').textContent).toContain('Espírito de Luta')
   expect(within(trait).getByText('+10%')).toBeDefined()
   expect(within(sheet).queryByText('Só contra chefe')).toBeNull()
   expect(within(sheet).queryByText('Barra cheia')).toBeNull()
@@ -884,7 +932,7 @@ test('the maps screen lists the mountain and the glacier with their bosses', asy
   expect(boss('mountain')).toBe(fill(texts.ui.mapsScreen.boss, { species: '2× Dracomon' }))
   expect(boss('glacier')).toBe(fill(texts.ui.mapsScreen.boss, { species: 'Icemon + Garurumon' }))
   // PVE20: the glacier's enemies come at levels 20 to 25.
-  expect(document.querySelector('[data-map="glacier"]')?.textContent).toContain('Nv. 20–25')
+  expect(document.querySelector('[data-map="glacier"]')?.textContent).toContain('Lv. 20–25')
 })
 
 test('an open map card takes the team there, and a locked one says when it opens', async () => {
@@ -1229,6 +1277,38 @@ test('an unreachable server shows the reason and a retry instead of the sign-in'
 
   fireEvent.click(screen.getByRole('button', { name: texts.ui.signIn.retry }))
   expect(await screen.findByText('Taichi')).toBeDefined()
+})
+
+test('a lost connection tries the server again on its own, as its message says', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const me = vi
+      .fn<Api['me']>()
+      .mockRejectedValueOnce(new ApiError(0, 'network'))
+      .mockResolvedValueOnce(sampleState())
+    render(<App api={fakeApi({ me })} Battle={Battle} />)
+
+    expect(await screen.findByText(texts.errors.network ?? '')).toBeDefined()
+    await act(() => vi.advanceTimersByTimeAsync(5000))
+    expect(await screen.findByText('Taichi')).toBeDefined()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('a refusal other than the network waits for the player to retry', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const me = vi.fn<Api['me']>().mockRejectedValue(new ApiError(500, 'unknown'))
+    render(<App api={fakeApi({ me })} Battle={Battle} />)
+
+    expect(await screen.findByText(texts.errors.unknown ?? '')).toBeDefined()
+    const calls = me.mock.calls.length
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(me).toHaveBeenCalledTimes(calls)
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 test('a signup whose session expired goes back to the sign-in', async () => {

@@ -539,3 +539,140 @@ test('a counter-attack winds up its source like a basic', () => {
   expect(at.fighters[0]).toMatchObject({ pose: 'hit' })
   expect(at.floats[0]).toMatchObject({ hit: { source: ally, cause: 'basic' } })
 })
+
+test("a passive's extra impact rides on the basic that set it off, smaller but with its own number", () => {
+  const log = logOf([
+    { kind: 'hit', atMs: 1500, source: ally, target: enemy, cause: 'basic', damage: 20, hp: 80 },
+    {
+      kind: 'hit',
+      atMs: 1500,
+      source: ally,
+      target: enemy,
+      cause: 'basic',
+      damage: 5,
+      hp: 75,
+      origin: 'extra',
+    },
+  ])
+  const at = frameAt({ log, atMs: 1500 })
+
+  expect(at.fighters[0]).toMatchObject({ pose: 'hit', poseStartedAt: 1120 })
+  expect(at.strikes).toEqual([
+    { source: ally, target: enemy, cause: 'basic', age: 0 },
+    { source: ally, target: enemy, cause: 'basic', age: 0, extra: true },
+  ])
+  expect(at.floats.map(({ amount }) => amount)).toEqual([20, 5])
+  // Alone, it draws no wind-up of its own.
+  const alone = logOf(log.events.slice(1))
+  expect(frameAt({ log: alone, atMs: 1500 }).fighters[0]).toMatchObject({ pose: 'idle' })
+})
+
+test('a recoil winds up its source like a counter-attack', () => {
+  const log = logOf([
+    {
+      kind: 'hit',
+      atMs: 1500,
+      source: enemy,
+      target: ally,
+      cause: 'counter',
+      damage: 6,
+      hp: 94,
+      origin: 'recoil',
+    },
+  ])
+  const at = frameAt({ log, atMs: 1500 })
+
+  expect(at.fighters[1]).toMatchObject({ pose: 'hit' })
+  expect(at.strikes).toEqual([{ source: enemy, target: ally, cause: 'basic', age: 0 }])
+})
+
+test('a layer marks its holder with no clock until it is spent, and arms with a shield flourish', () => {
+  const log = logOf([
+    { kind: 'layer', atMs: 1000, source: ally, target: ally, factor: 0.7 },
+    { kind: 'layer', atMs: 1000, source: ally, target: enemy, factor: 0.85 },
+    { kind: 'layerSpent', atMs: 2000, source: ally, target: ally },
+  ])
+  const at = (atMs: number) => frameAt({ log, atMs })
+
+  expect(at(1500).fighters.map(({ marks }) => marks)).toEqual([
+    [{ kind: 'layer', left: null }],
+    [{ kind: 'layer', left: null }],
+  ])
+  expect(at(1100).pulses).toEqual([
+    { target: ally, kind: 'shield', age: 100 },
+    { target: enemy, kind: 'shield', age: 100 },
+  ])
+  expect(at(2500).fighters.map(kindsOf)).toEqual([[], ['layer']])
+  expect(markedIn(log)).toEqual([ally, enemy])
+})
+
+test('an ATK streak marks its attacker as an ATK Up that flourishes as it grows', () => {
+  const stack = (atMs: number, intensity: number) =>
+    ({ kind: 'stack', atMs, source: ally, target: enemy, intensity }) as const
+  const log = logOf([stack(1000, 0.05), stack(2000, 0.1), stack(3000, 0)])
+  const at = (atMs: number) => frameAt({ log, atMs })
+
+  expect(at(1500).fighters.map(({ marks }) => marks)).toEqual([
+    [{ kind: 'buff', property: 'atk', left: null }],
+    [],
+  ])
+  expect(at(2100).pulses).toEqual([{ target: ally, kind: 'buff', age: 100 }])
+  expect(at(3100).fighters.map(kindsOf)).toEqual([[], []])
+  expect(at(3100).pulses).toEqual([])
+  expect(markedIn(log)).toEqual([ally])
+})
+
+test('a Black aura marks each ally it covers as a DEF Up while it is on', () => {
+  const aura = (atMs: number, intensity: number) =>
+    ({ kind: 'aura', atMs, source: ally, target: ally, intensity }) as const
+  const log = logOf([aura(0, 0.25), aura(2000, 0), aura(3000, 0.25)])
+  const at = (atMs: number) => frameAt({ log, atMs })
+
+  expect(at(500).fighters[0]?.marks).toEqual([{ kind: 'buff', property: 'def', left: null }])
+  expect(at(2500).fighters[0]?.marks).toEqual([])
+  expect(at(3100).fighters[0]?.marks).toEqual([{ kind: 'buff', property: 'def', left: null }])
+  expect(at(3100).pulses).toEqual([{ target: ally, kind: 'buff', age: 100 }])
+})
+
+test('a timed buff and a held one of the same property show as one chip', () => {
+  const log = logOf([
+    { kind: 'stack', atMs: 1000, source: ally, target: enemy, intensity: 0.05 },
+    {
+      kind: 'modifier',
+      atMs: 1000,
+      source: ally,
+      target: ally,
+      property: 'atk',
+      direction: 'buff',
+      intensity: 0.2,
+      untilMs: 3000,
+    },
+  ])
+
+  expect(frameAt({ log, atMs: 2000 }).fighters[0]?.marks).toEqual([
+    { kind: 'buff', property: 'atk', left: null },
+  ])
+})
+
+test("the engine's layers, streaks and auras of Maps 2 and 3 all reach a plate", () => {
+  const log = simulateBattle({
+    mode: 'farm',
+    allies: [fighter('gogmamon'), fighter('strikedramon'), fighter('weregarurumonblack')],
+    enemies: [fighter('agumon'), fighter('gabumon'), fighter('patamon')],
+  })
+  const held = new Set<string>()
+  for (let atMs = 0; atMs <= log.endMs; atMs += 100) {
+    for (const { ref, marks } of frameAt({ log, atMs }).fighters) {
+      for (const mark of marks) {
+        if (mark.left !== null) continue
+        held.add(
+          `${ref.side}${ref.slot} ${mark.kind}${'property' in mark ? ` ${mark.property}` : ''}`,
+        )
+      }
+    }
+  }
+
+  expect(held).toContain('ally1 layer')
+  expect(held).toContain('ally2 buff atk')
+  expect(held).toContain('ally1 buff def')
+})

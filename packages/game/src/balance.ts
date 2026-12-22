@@ -9,10 +9,6 @@ export const HP_PER_VIT = 2 // approved (VIT1): max HP is twice the VIT
 export const GROWTH_K = 50 // approved (P2)
 export const GROWTH_EXPONENT = 1.5 // approved (P2)
 
-export const ELN_LINEAR_LIMIT = 1.8 // approved (H13): F(r) = r up to here
-export const ELN_SOFT_WIDTH = 0.2 // approved (H13): how fast F bends toward its asymptote of 2
-export const ELN_LEVEL_GAIN = 0.1 // approved (H13): the most level adds on top of SKI
-
 export const MITIGATION_K0 = 40 // approved (M2)
 export const MITIGATION_DEFENSE_EXPONENT = 0.9 // approved (M2, gamma)
 export const MITIGATION_LEVEL_GAP_EXPONENT = 1 // approved (M2, delta)
@@ -183,9 +179,8 @@ export function bitsPerEnemy(level: number, random: Random): number {
   return random.integer(8 + Math.ceil((942 * above) / 199), 11 + Math.floor((1039 * above) / 199))
 }
 
-// HUNT5: every 10 full minutes of online farm, the boss of a farm map shows up on a 66% roll.
+// HUNT5: 10 full minutes of online farm fill the boss bar of a farm map, and the player calls it.
 export const BOSS_CYCLE_MS = 10 * 60_000
-export const BOSS_CHANCE = 66_000 // out of DROP_SCALE
 // HUNT6: more than a minute offline, or ten minutes out of any combat even online, reset the boss
 // clocks.
 export const BOSS_ABSENCE_MS = 60_000

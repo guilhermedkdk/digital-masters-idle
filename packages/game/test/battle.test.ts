@@ -127,7 +127,7 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
       target: { side: 'enemy', slot: 1 },
       property: 'def',
       direction: 'debuff',
-      intensity: expect.closeTo(0.2248282, 9),
+      intensity: expect.closeTo(0.22225, 9),
       untilMs: 12_800,
     },
     {
@@ -148,38 +148,6 @@ test('a full bar fires the skills in slot order, pausing allied basics until the
   )
   expect(basicTimes.filter((atMs) => atMs > 7500 && atMs < 10_200)).toEqual([])
   expect(basicTimes.filter((atMs) => atMs >= 10_200).slice(0, 2)).toEqual([10_700, 11_700])
-})
-
-test('level stretches a fixed-intensity debuff by at most 10% through the ELN', () => {
-  // The inherited Blue Blaster (D42), as the forms not migrated to the ALN keep it (DEV-44): at
-  // level 100 SKI grew with G(100) = 2.98^1.5 = 5.1443, so r = 1 + 0.1 × (1 − 1/5.1443) and it
-  // lasts 4000 × 1.08056 = 4322.2 → 4322 ms.
-  const inherited: Sheet = {
-    ...quietGabumon,
-    skill: {
-      ...quietGabumon.skill,
-      effects: [
-        {
-          kind: 'debuff',
-          target: 'firstEnemy',
-          property: 'def',
-          magnitude: {
-            scales: 'duration',
-            intensity: 0.3,
-            durationMs: { reference: 4000, k0: 65 },
-          },
-        },
-      ],
-    },
-  }
-  const log = simulateBattle({
-    mode: 'boss',
-    allies: [fighter(inherited, { level: 100 }), fighter(quietAgumon)],
-    enemies: [fighter(virusTarget)],
-  })
-
-  const debuff = log.events.find((event) => event.kind === 'modifier')
-  expect(debuff).toMatchObject({ atMs: 8300, intensity: 0.3, untilMs: 8300 + 4322 })
 })
 
 test('an executor that falls mid-skill loses its effect, and its window stays reserved', () => {
@@ -258,7 +226,7 @@ test('a Digimon stunned when its slot starts loses its skill, and its whole wind
     skill: {
       executionMs: 1000,
       applicationMs: 500,
-      effects: [{ kind: 'control', target: 'lastEnemy', durationMs: { reference: 3000, k0: 35 } }],
+      effects: [{ kind: 'control', target: 'lastEnemy', durationMs: 3000 }],
     },
   }
   const log = simulateBattle({

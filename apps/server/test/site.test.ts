@@ -14,6 +14,7 @@ beforeEach(async () => {
   await writeFile(join(root, 'index.html'), '<!doctype html><title>DMI</title>')
   await writeFile(join(root, 'assets', 'index-abc123.js'), 'console.log(1)')
   await writeFile(join(root, 'maps', 'forest.webp'), 'webp')
+  await writeFile(join(root, 'art-version.txt'), 'abc123')
   server = await startServer({ site: root })
 })
 
@@ -38,6 +39,26 @@ test('hashed bundles are cached for good and the rest is revalidated', async () 
     'public, max-age=31536000, immutable',
   )
   expect((await get('/maps/forest.webp')).headers['cache-control']).toBe('no-cache')
+})
+
+test('art asked for by its version is cached for good', async () => {
+  const response = await get('/art/abc123/maps/forest.webp')
+
+  expect(response.statusCode).toBe(200)
+  expect(response.body).toBe('webp')
+  expect(response.headers['content-type']).toBe('image/webp')
+  expect(response.headers['cache-control']).toBe('public, max-age=31536000, immutable')
+})
+
+test('a tab from before an update still gets its art, only not cached for good', async () => {
+  const response = await get('/art/older/maps/forest.webp')
+
+  expect(response.body).toBe('webp')
+  expect(response.headers['cache-control']).toBe('no-cache')
+})
+
+test('missing art is never cached for good', async () => {
+  expect((await get('/art/abc123/maps/nowhere.webp')).headers['cache-control']).toBe('no-cache')
 })
 
 test('an unknown page gets the site and an unknown API path stays a JSON 404', async () => {

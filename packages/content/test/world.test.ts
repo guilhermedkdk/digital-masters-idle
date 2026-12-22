@@ -10,6 +10,23 @@ import {
 import { expect, test } from 'vitest'
 import { texts, world, worldSchema } from '../src'
 
+// An ALN8 intensity as Fórmulas 8.1 prints it, in percentage points: base, k per SKI point,
+// cap, and the c term of H21.
+const pp = (base: number, perSki: number, cap: number, perApplication?: number) => ({
+  base: expect.closeTo(base / 100, 12),
+  perSki: expect.closeTo(perSki / 100, 12),
+  ...(perApplication === undefined
+    ? {}
+    : { perApplication: expect.closeTo(perApplication / 100, 12) }),
+  cap: expect.closeTo(cap / 100, 12),
+})
+
+// A fixed intensity for a fixed time, whatever the SKI.
+const steady = (intensity: number, durationMs: number): Magnitude => ({
+  intensity: { base: intensity, perSki: 0, cap: intensity },
+  durationMs,
+})
+
 test('the Ilha File matches the schema and every reference resolves', () => {
   expect(worldSchema.safeParse(world).error?.issues ?? []).toEqual([])
 })
@@ -21,6 +38,34 @@ test('the schema rejects a map that points at a missing species', () => {
   }
   const issues = worldSchema.safeParse(broken).error?.issues ?? []
   expect(issues.map((issue) => issue.message)).toContain('unknown enemy nobody')
+})
+
+test('the schema rejects damage over time past 100% of a hit, a percentage left undivided', () => {
+  const [name, sheet] = Object.entries(world.species)[0] ?? []
+  if (!name || !sheet) throw new Error('no species')
+  const dot = (base: number, cap: number): World => ({
+    ...world,
+    species: {
+      ...world.species,
+      [name]: {
+        ...sheet,
+        skill: {
+          ...sheet.skill,
+          effects: [
+            {
+              kind: 'dot',
+              target: 'firstEnemy',
+              tickMs: 1000,
+              intensity: { base, perSki: 0.0088, cap },
+              durationMs: 3000,
+            },
+          ],
+        },
+      },
+    },
+  })
+  expect(worldSchema.safeParse(dot(0.07, 0.13)).success).toBe(true)
+  expect(worldSchema.safeParse(dot(7, 13)).success).toBe(false)
 })
 
 test('the schema rejects a boss setup or encounter weights the farm cannot play', () => {
@@ -115,9 +160,9 @@ test('the schema checks a passive: shares, chances and factors in range', () => 
   expect(worldSchema.safeParse(broken).success).toBe(false)
 })
 
-test('the 38 migrated forms have the Alpha passives and skills of GDD 1.9', () => {
-  // GDD 5.1.2, 5.2.1, 5.3.1, 5.4.1, 5.5.2 and 5.6.1: PAS3, one passive per form; formulas 4.1 to
-  // 4.6 for the numbers. The other 26 forms wait for their migration (PAS4).
+test('the 59 forms with a passive field have the Alpha passives and skills of GDD 1.18', () => {
+  // GDD §5: PAS3, one passive per form; formulas 4.1 to 4.6 and 8.2 for the numbers. Dracomon's
+  // passive is its team limit and Baby Breath's bonus, and the four Draconic Bonds are `bond`.
   const traits = Object.fromEntries(
     Object.entries(world.species).flatMap(([id, each]) => (each.trait ? [[id, each.trait]] : [])),
   )
@@ -195,6 +240,50 @@ test('the 38 migrated forms have the Alpha passives and skills of GDD 1.9', () =
     megaseadramon: { kind: 'focusedSkill', basics: 2, factor: 1.15 },
     mephistomon: { kind: 'basicDamageVsWounded', share: 0.5, factor: 1.3 },
     etemon: { kind: 'counter', every: 3, share: 0.4, cooldownMs: 3000 },
+    gotsumon: { kind: 'layer', every: 3, factor: 0.7 },
+    hawkmon: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [{ coefficient: 0.5, energy: 60, target: 'front' }],
+    },
+    monodramon: { kind: 'atkStreak', perBasic: 0.05, cap: 0.15 },
+    golemon: { kind: 'layer', every: 3, factor: 0.7 },
+    aquilamon: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [
+        { coefficient: 0.25, energy: 30, target: 'front' },
+        { coefficient: 0.25, energy: 30, target: 'random' },
+      ],
+    },
+    strikedramon: { kind: 'atkStreak', perBasic: 0.05, cap: 0.2 },
+    gogmamon: { kind: 'layer', every: 3, factor: 0.7, allies: 0.85 },
+    garudamon: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [
+        { coefficient: 0.25, energy: 30, target: 'random' },
+        { coefficient: 0.25, energy: 30, target: 'random' },
+      ],
+    },
+    cyberdramon: { kind: 'atkStreak', perBasic: 0.05, cap: 0.25 },
+    silphymon: {
+      kind: 'extraImpacts',
+      every: 4,
+      impacts: [{ coefficient: 0.25, energy: 0, target: 'random' }],
+      shield: { coefficient: 0.1, durationMs: 5000 },
+    },
+    gomamon: { kind: 'recoil', share: 0.2, cap: 0.25, cooldownMs: 1800 },
+    gaomon: { kind: 'basicDamageVsBleeding', factor: 1.15 },
+    gabumonblack: { kind: 'defAura', intensity: 0.15 },
+    ikkakumon: { kind: 'recoil', share: 0.25, cap: 0.3, cooldownMs: 1800 },
+    gaogamon: { kind: 'basicDamageVsBleeding', factor: 1.2 },
+    garurumonblack: { kind: 'defAura', intensity: 0.2 },
+    icemon: { kind: 'slowLayer', every: 3, intensity: 0.25, durationMs: 4000 },
+    zudomon: { kind: 'recoil', share: 0.3, cap: 0.35, cooldownMs: 1800 },
+    machgaogamon: { kind: 'basicDamageVsBleeding', factor: 1.25 },
+    weregarurumonblack: { kind: 'defAura', intensity: 0.25 },
+    meteormon: { kind: 'slowFastest', every: 3, intensity: 0.25, durationMs: 4000 },
   })
 
   // UT05: the HoT replaces Golden Triangle's damage, never adds to it.
@@ -212,7 +301,7 @@ test('the 38 migrated forms have the Alpha passives and skills of GDD 1.9', () =
     {
       kind: 'dot',
       target: 'firstEnemy',
-      intensity: { base: 0.03302340620941, perSki: 0.00009563006417, cap: 0.1 },
+      intensity: pp(3, 0.0095, 10),
       tickMs: 1000,
       durationMs: 5000,
       poison: true,
@@ -220,14 +309,16 @@ test('the 38 migrated forms have the Alpha passives and skills of GDD 1.9', () =
   ])
 
   // CH01 to CH08 (GDD 5.3.1): Greymon, ExVeemon, Angemon and Gatomon keep their skills.
-  const linear = (base: number, perSki: number, cap: number, durationMs: number) =>
-    ({ scales: 'linear', intensity: { base, perSki, cap }, durationMs }) as const
+  const linear = (base: number, perSki: number, cap: number, durationMs: number) => ({
+    intensity: pp(base, perSki, cap),
+    durationMs,
+  })
   expect(world.species.garurumon?.skill.effects).toEqual([
     {
       kind: 'debuff',
       target: 'allEnemies',
       property: 'def',
-      magnitude: linear(0.21, 0.00045, 0.6, 5000),
+      magnitude: linear(21, 0.045, 60, 5000),
     },
   ])
   expect(world.species.stingmon?.skill.effects).toEqual([
@@ -235,11 +326,11 @@ test('the 38 migrated forms have the Alpha passives and skills of GDD 1.9', () =
       kind: 'debuff',
       target: 'firstEnemy',
       property: 'atk',
-      magnitude: linear(0.18, 0.0004, 0.6, 5000),
+      magnitude: linear(18, 0.04, 60, 5000),
     },
   ])
   expect(world.species.growlmon?.skill.effects).toEqual([
-    { kind: 'buff', target: 'self', property: 'atk', magnitude: linear(0.15, 0.00065, 0.4, 6000) },
+    { kind: 'buff', target: 'self', property: 'atk', magnitude: linear(15, 0.065, 40, 6000) },
   ])
   expect(world.species.gargomon?.skill.effects).toEqual([
     { kind: 'control', target: 'firstEnemy', durationMs: 1500 },
@@ -259,11 +350,7 @@ test('the 38 migrated forms have the Alpha passives and skills of GDD 1.9', () =
       kind: 'debuff',
       target: 'firstEnemy',
       property: 'def',
-      magnitude: {
-        scales: 'linear',
-        intensity: { base: 0.18256, perSki: 0.00065028, cap: 0.6 },
-        durationMs: 4500,
-      },
+      magnitude: { intensity: pp(18, 0.065, 60), durationMs: 4500 },
     },
   ])
   expect(world.species.wormmon?.skill.effects).toEqual([
@@ -271,20 +358,177 @@ test('the 38 migrated forms have the Alpha passives and skills of GDD 1.9', () =
       kind: 'debuff',
       target: 'allEnemies',
       property: 'basicRate',
-      magnitude: {
-        scales: 'linear',
-        intensity: { base: 0.18698, perSki: 0.00062988, cap: 0.6 },
-        durationMs: 4000,
-      },
+      magnitude: { intensity: pp(19, 0.0629, 60), durationMs: 4000 },
     },
   ])
   expect(world.species.guilmon?.skill.effects).toEqual([
     {
       kind: 'conversion',
-      fraction: { base: 0.29419, perSki: 0.00165759, cap: 0.85 },
+      fraction: pp(29, 0.1657, 85),
       durationMs: 6000,
     },
   ])
+})
+
+test('every percentage of a skill takes the ALN8 coefficients of Fórmulas 8.1', () => {
+  // The rows of 8.1 in order; WereGarurumon's priority target adds its 10 points (UT02),
+  // Gogmamon's allies take half (M2U01) and Meteormon's own +200% is fixed (M3U04).
+  const linears = (id: string) =>
+    (world.species[id]?.skill.effects ?? []).flatMap((effect) => {
+      const fallbacks = effect.kind === 'cleanse' ? effect.otherwise : [effect]
+      return fallbacks.flatMap((each) =>
+        each.kind === 'buff' || each.kind === 'debuff'
+          ? [each.magnitude.intensity]
+          : each.kind === 'dot'
+            ? [each.intensity]
+            : each.kind === 'conversion'
+              ? [each.fraction]
+              : each.kind === 'damage' && each.fragmentation
+                ? [each.fragmentation.intensity]
+                : [],
+      )
+    })
+  const table: Record<string, ReturnType<typeof pp>[]> = {
+    gabumon: [pp(18, 0.065, 60)],
+    wormmon: [pp(19, 0.0629, 60)],
+    guilmon: [pp(29, 0.1657, 85)],
+    garurumon: [pp(21, 0.045, 60)],
+    stingmon: [pp(18, 0.04, 60)],
+    growlmon: [pp(15, 0.065, 40)],
+    weregarurumon: [pp(19, 0.032, 60), pp(29, 0.032, 60)],
+    wargrowlmon: [pp(18, 0.05, 50), pp(5, 0.012, 15)],
+    palmon: [pp(3, 0.0095, 10)],
+    impmon: [pp(7, 0.0088, 13)],
+    goblimon: [pp(31, 0.1243, 70)],
+    kabuterimon: [pp(31, 0.0567, 60)],
+    togemon: [pp(7, 0.0081, 14), pp(50, 0, 50)],
+    devimon: [pp(7, 0.0064, 13)],
+    ogremon: [pp(23, 0.0851, 60)],
+    megakabuterimon: [pp(35, 0.0519, 70)],
+    lillymon: [pp(7, 0.0057, 16), pp(50, 0, 50)],
+    mephistomon: [pp(8, 0.0043, 15)],
+    etemon: [pp(10, 0.1062, 60)],
+    gotsumon: [pp(26, 0.1491, 60)],
+    monodramon: [pp(9, 0.031, 20)],
+    golemon: [pp(26, 0.1065, 70, 10)],
+    strikedramon: [pp(22, 0.0452, 50)],
+    coredramonblue: [pp(21, 0.0355, 50)],
+    gogmamon: [pp(36, 0.0745, 80, 10), pp(18, 0.03725, 40, 5)],
+    cyberdramon: [pp(17, 0.0292, 40)],
+    wingdramon: [pp(31, 0.0226, 60)],
+    gomamon: [pp(37, 0.0828, 55)],
+    ikkakumon: [pp(37, 0.0497, 60)],
+    icemon: [pp(31, 0.0678, 60)],
+    zudomon: [pp(36, 0.0465, 65)],
+    meteormon: [pp(200, 0, 200), pp(16, 0.045, 40)],
+  }
+  for (const [id, expected] of Object.entries(table)) {
+    expect(linears(id), id).toEqual(expected)
+  }
+  // No other skill has a percentage left to scale.
+  const others = Object.keys(world.species).filter((id) => !(id in table) && linears(id).length)
+  expect(others).toEqual([])
+})
+
+test('the forms that were on the ELN carry the fixed durations and fallbacks of GDD 1.18', () => {
+  const effects = (id: string) => world.species[id]?.skill.effects
+  const buff = (target: string, property: string, intensity: object, durationMs: number) => ({
+    kind: 'buff',
+    target,
+    property,
+    magnitude: { intensity, durationMs },
+  })
+  expect(effects('gotsumon')).toEqual([buff('self', 'def', pp(26, 0.1491, 60), 5000)])
+  expect(effects('golemon')).toEqual([buff('self', 'def', pp(26, 0.1065, 70, 10), 5000)])
+  expect(effects('gogmamon')).toEqual([
+    buff('self', 'def', pp(36, 0.0745, 80, 10), 6000),
+    buff('otherAllies', 'def', pp(18, 0.03725, 40, 5), 6000),
+  ])
+  expect(effects('monodramon')).toEqual([
+    {
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 1.2,
+      fragmentation: { intensity: pp(9, 0.031, 20) },
+    },
+  ])
+  expect(effects('strikedramon')).toEqual([
+    {
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 1.6,
+      fragmentation: { intensity: pp(22, 0.0452, 50) },
+    },
+  ])
+  expect(effects('cyberdramon')).toEqual([
+    {
+      kind: 'damage',
+      target: 'firstEnemy',
+      coefficient: 2,
+      fragmentation: { intensity: pp(17, 0.0292, 40), cumulativeCap: 0.75 },
+    },
+  ])
+  expect(effects('coredramonblue')?.[1]).toEqual(
+    buff('self', 'basicRate', pp(21, 0.0355, 50), 5000),
+  )
+  expect(effects('wingdramon')?.[1]).toEqual(buff('self', 'basicRate', pp(31, 0.0226, 60), 6000))
+  expect(effects('gomamon')).toEqual([buff('self', 'directResistance', pp(37, 0.0828, 55), 5000)])
+  expect(effects('ikkakumon')?.[1]).toEqual(
+    buff('self', 'directResistance', pp(37, 0.0497, 60), 5000),
+  )
+  expect(effects('zudomon')?.[1]).toEqual(
+    buff('self', 'directResistance', pp(36, 0.0465, 65), 6000),
+  )
+  expect(effects('icemon')?.[1]).toEqual({
+    kind: 'debuff',
+    target: 'fastestEnemy',
+    property: 'basicRate',
+    magnitude: { intensity: pp(31, 0.0678, 60), durationMs: 5000 },
+  })
+  expect(effects('meteormon')).toEqual([
+    { ...buff('self', 'basicRate', pp(200, 0, 200), 8000), energyPerBasic: 60 },
+    buff('otherAllies', 'basicRate', pp(16, 0.045, 40), 8000),
+  ])
+  // Dark Purge, Black Hole and Shadow Purification: a shield of SKI where nobody needs a cleanse
+  // (M3R03, M3C03, M3U03).
+  expect(effects('gabumonblack')).toEqual([
+    {
+      kind: 'cleanse',
+      property: 'def',
+      count: 1,
+      otherwise: [
+        { kind: 'shield', target: 'lowestAbsoluteHpAlly', coefficient: 0.5, durationMs: 5000 },
+      ],
+    },
+  ])
+  expect(effects('garurumonblack')).toEqual([
+    {
+      kind: 'cleanse',
+      property: 'def',
+      count: 2,
+      otherwise: [{ kind: 'shield', target: 'firstAlly', coefficient: 0.75, durationMs: 5000 }],
+    },
+  ])
+  expect(effects('weregarurumonblack')).toEqual([
+    {
+      kind: 'cleanse',
+      property: 'def',
+      count: 'all',
+      otherwise: [
+        { kind: 'immunity', target: 'allAllies', property: 'def', durationMs: 5000 },
+        { kind: 'shield', target: 'allAllies', coefficient: 0.3, durationMs: 5000 },
+      ],
+    },
+  ])
+})
+
+test("Gogmamon's ATK and SKI follow the 165/50/65/170 of GDD 1.18", () => {
+  expect(world.species.gogmamon?.distribution).toEqual({
+    vit: 165 / 450,
+    atk: 50 / 450,
+    ski: 65 / 450,
+    def: 170 / 450,
+  })
 })
 
 test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team limit', () => {
@@ -305,7 +549,7 @@ test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team 
               kind: 'damage',
               target: 'firstEnemy',
               coefficient: 1.2,
-              fragmentation: { intensity: { reference: 0.1, k0: 40 } },
+              fragmentation: { intensity: { base: 0.1, perSki: 0, cap: 0.1 } },
             },
           ],
         },
@@ -320,11 +564,7 @@ test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team 
               kind: 'buff',
               target: 'self',
               property: 'basicRate',
-              magnitude: {
-                scales: 'duration',
-                intensity: 2,
-                durationMs: { reference: 8000, k0: 70 },
-              },
+              magnitude: steady(2, 8000),
             },
           ],
         },
@@ -350,20 +590,16 @@ test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team 
             {
               kind: 'dot',
               target: 'firstEnemy',
-              fractionOfMaxHp: 0.08,
+              intensity: { base: 0.08, perSki: 0, cap: 0.08 },
               tickMs: 1000,
-              durationMs: { reference: 5000, k0: 170, minimum: 1000 },
+              durationMs: 5000,
               shieldBonus: 1.5,
             },
             {
               kind: 'debuff',
               target: 'firstEnemy',
               property: 'healReceived',
-              magnitude: {
-                scales: 'duration',
-                intensity: 0.5,
-                durationMs: { reference: 5000, k0: 170 },
-              },
+              magnitude: steady(0.5, 5000),
               appropriation: 0.5,
             },
             {
@@ -371,10 +607,8 @@ test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team 
               target: 'otherAllies',
               property: 'def',
               magnitude: {
-                scales: 'duration',
-                intensity: 0.2,
-                durationMs: { reference: 6000, k0: 50 },
-                perApplication: { step: 0.05, cap: 0.4 },
+                intensity: { base: 0.18, perSki: 0.0003725, perApplication: 0.05, cap: 0.4 },
+                durationMs: 6000,
               },
             },
           ],
@@ -398,11 +632,7 @@ test('the schema takes the effects of GDD 0.48 to 0.51 and the per-species team 
               kind: 'debuff',
               target: 'firstEnemy',
               property: 'basicRate',
-              magnitude: {
-                scales: 'duration',
-                intensity: 1.5,
-                durationMs: { reference: 5000, k0: 55 },
-              },
+              magnitude: steady(1.5, 5000),
             },
           ],
         },
@@ -422,7 +652,7 @@ test('the schema takes the effects of H29 to H36 and the new selectors', () => {
     kind: 'buff',
     target: 'lowestAbsoluteHpAlly',
     property: 'def',
-    magnitude: { scales: 'duration', intensity: 0.3, durationMs: { reference: 5000, k0: 40 } },
+    magnitude: steady(0.3, 5000),
   } as const
   const valid: World = {
     ...world,
@@ -433,7 +663,7 @@ test('the schema takes the effects of H29 to H36 and the new selectors', () => {
         ...gabumon,
         skill: {
           ...gabumon.skill,
-          effects: [{ kind: 'cleanse', property: 'def', count: 1, otherwise: defUp }],
+          effects: [{ kind: 'cleanse', property: 'def', count: 1, otherwise: [defUp] }],
         },
       },
       greymon: {
@@ -460,12 +690,10 @@ test('the schema takes the effects of H29 to H36 and the new selectors', () => {
               kind: 'cleanse',
               property: 'def',
               count: 'all',
-              otherwise: {
-                kind: 'immunity',
-                target: 'allAllies',
-                property: 'def',
-                durationMs: { reference: 5000, k0: 75 },
-              },
+              otherwise: [
+                { kind: 'immunity', target: 'allAllies', property: 'def', durationMs: 5000 },
+                { kind: 'shield', target: 'allAllies', coefficient: 0.3, durationMs: 5000 },
+              ],
             },
             {
               kind: 'damage',
@@ -477,21 +705,13 @@ test('the schema takes the effects of H29 to H36 and the new selectors', () => {
               kind: 'buff',
               target: 'self',
               property: 'directResistance',
-              magnitude: {
-                scales: 'duration',
-                intensity: 0.4,
-                durationMs: { reference: 6000, k0: 80 },
-              },
+              magnitude: steady(0.4, 6000),
             },
             {
               kind: 'buff',
               target: 'self',
               property: 'basicRate',
-              magnitude: {
-                scales: 'duration',
-                intensity: 2,
-                durationMs: { reference: 8000, k0: 70 },
-              },
+              magnitude: steady(2, 8000),
               energyPerBasic: 60,
             },
           ],
@@ -521,21 +741,13 @@ test('the schema takes the effects of H29 to H36 and the new selectors', () => {
               kind: 'debuff',
               target: 'firstEnemy',
               property: 'directResistance',
-              magnitude: {
-                scales: 'duration',
-                intensity: 0.4,
-                durationMs: { reference: 6000, k0: 80 },
-              },
+              magnitude: steady(0.4, 6000),
             },
             {
               kind: 'buff',
               target: 'otherAllies',
               property: 'basicRate',
-              magnitude: {
-                scales: 'duration',
-                intensity: 0.2,
-                durationMs: { reference: 8000, k0: 70 },
-              },
+              magnitude: steady(0.2, 8000),
               energyPerBasic: 60,
             },
           ],
@@ -553,7 +765,7 @@ test('the schema takes the effects of H29 to H36 and the new selectors', () => {
   )
 })
 
-test('the schema checks cleanse fallbacks, growing and scaled ceilings, and what a chain or a retaliation can carry', () => {
+test('the schema checks cleanse fallbacks, intensity caps, and what a chain or a retaliation can carry', () => {
   const { greymon } = world.species
   if (!greymon) throw new Error('no greymon')
   const withEffects = (effects: Effect[]): World => ({
@@ -570,23 +782,18 @@ test('the schema checks cleanse fallbacks, growing and scaled ceilings, and what
       .map((issue) => issue.message)
       .sort()
 
-  // ELN at most doubles a scaled reference, so 50% stays under 100%.
+  // A buff of the executor's own basics may pass 100% (D93).
   expect(
     messages([
-      resistance({ scales: 'intensity', intensity: { reference: 0.5, k0: 80 }, durationMs: 5000 }),
+      resistance(steady(0.5, 5000)),
       {
         kind: 'cleanse',
         property: 'def',
         count: 1,
-        otherwise: {
-          ...resistance({
-            scales: 'duration',
-            intensity: 2,
-            durationMs: { reference: 8000, k0: 70 },
-          }),
-          property: 'basicRate',
-          energyPerBasic: 60,
-        },
+        otherwise: [
+          { ...resistance(steady(2, 8000)), property: 'basicRate', energyPerBasic: 60 },
+          { kind: 'shield', target: 'allAllies', coefficient: 0.3, durationMs: 5000 },
+        ],
       },
       {
         kind: 'damage',
@@ -611,39 +818,44 @@ test('the schema checks cleanse fallbacks, growing and scaled ceilings, and what
         target: 'lowestEhp',
         coefficient: 1,
         chain: 0.8,
-        fragmentation: { intensity: { reference: 0.1, k0: 40 } },
+        fragmentation: { intensity: { base: 0.1, perSki: 0, cap: 0.1 } },
+      },
+      {
+        kind: 'damage',
+        target: 'firstEnemy',
+        coefficient: 1,
+        fragmentation: { intensity: { base: 0.3, perSki: 0.01, cap: 0.6 } },
       },
       {
         kind: 'debuff',
         target: 'firstEnemy',
         property: 'atk',
         magnitude: {
-          scales: 'duration',
-          intensity: 0.4,
-          durationMs: { reference: 5000, k0: 55 },
-          perApplication: { step: 0.2, cap: 1.2 },
+          intensity: { base: 0.4, perSki: 0, perApplication: 0.2, cap: 1.2 },
+          durationMs: 5000,
         },
       },
-      resistance({ scales: 'intensity', intensity: { reference: 0.6, k0: 80 }, durationMs: 5000 }),
+      resistance({ intensity: { base: 0.5, perSki: 0.01, cap: 1.1 }, durationMs: 5000 }),
       {
         kind: 'cleanse',
         property: 'def',
         count: 1,
-        otherwise: {
-          ...resistance(
-            {
-              scales: 'duration',
-              intensity: 0.4,
-              durationMs: { reference: 5000, k0: 80 },
-              perApplication: { step: 0.1, cap: 1.5 },
-            },
-            'otherAllies',
-          ),
-          energyPerBasic: 60,
-        },
+        otherwise: [
+          {
+            ...resistance(
+              {
+                intensity: { base: 0.4, perSki: 0, perApplication: 0.1, cap: 1.5 },
+                durationMs: 5000,
+              },
+              'otherAllies',
+            ),
+            energyPerBasic: 60,
+          },
+        ],
       },
     ]),
   ).toEqual([
+    'a Fragmentation takes at most 50%',
     'a chain carries no growth or Fragmentation',
     'a chain carries no growth or Fragmentation',
     'a debuff takes at most 100%',
@@ -856,21 +1068,21 @@ function firstSkillHit(allies: Combatant[], enemies: Combatant[], slot: 1 | 2 | 
   return hit.damage
 }
 
-test('the affinities and skill names of GDD 0.53', () => {
+test('the affinities of GDD 0.53 and the skill names of the Localização 1.18', () => {
   // D30–D32 and PVE22: Patamon is Vaccine, Garurumon and WereGarurumon are Data.
   expect(world.species.patamon?.affinity).toBe('vaccine')
   expect(world.species.garurumon?.affinity).toBe('data')
   expect(world.species.weregarurumon?.affinity).toBe('data')
   expect(texts.skills).toMatchObject({
-    goblimon: 'Goblin Strike',
-    groundramon: 'Blaze Terra Breath',
-    gomamon: 'Marching Fishes',
-    gabumonblack: 'Dark Purge',
-    gaogamon: 'Dash Double Claw',
-    garurumonblack: 'Black Hole',
-    icemon: 'Iceball Bomb',
-    weregarurumonblack: 'Shadow Purification',
-    meteormon: 'Galactic Flare',
+    goblimon: 'Golpe Goblin',
+    groundramon: 'Sopro Telúrico Flamejante',
+    gomamon: 'Marcha dos Peixes',
+    gabumonblack: 'Purificação Sombria',
+    gaogamon: 'Investida de Garras Duplas',
+    garurumonblack: 'Buraco Negro',
+    icemon: 'Bomba de Gelo',
+    weregarurumonblack: 'Purificação das Sombras',
+    meteormon: 'Clarão Galáctico',
   })
 })
 

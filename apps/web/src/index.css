@@ -443,6 +443,37 @@ input[type="range"] {
   color: var(--danger);
 }
 
+/* A failure the player has to read (`Alert`): an opaque wine plate with a danger rim and "!", the
+   same on the title screen, the field, the signup and the status screen. */
+.alert {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 4px;
+  background: #3b2830;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 107 107 / 0.55),
+    0 12px 30px rgb(0 0 0 / 0.35);
+  color: #ffd9d9;
+  text-align: left;
+  text-wrap: balance;
+}
+
+.alert::before {
+  content: "!";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: var(--felt-deep);
+  font-weight: 700;
+  line-height: 1;
+}
+
 .sprite {
   flex: none;
   background-repeat: no-repeat;
@@ -487,14 +518,6 @@ input[type="range"] {
   text-transform: uppercase;
   rotate: -6deg;
   animation: stamp-in 220ms var(--ease-out);
-}
-
-.stamp-defeat {
-  color: var(--hp-low);
-}
-
-.stamp-quiet {
-  color: var(--ink-dim);
 }
 
 @keyframes stamp-in {

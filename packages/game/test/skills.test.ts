@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { type BattleEvent, type Effect, type Sheet, simulateBattle } from '../src'
-import { agumon, fighter, quiet, virusTarget } from './fixtures'
+import { agumon, fighter, quiet, steady, virusTarget } from './fixtures'
 
 // A quiet Agumon (SKI 35) whose first basic fills the bar: its skill starts at 2 s, lands at
 // 3 s and the sequence ends at 3.5 s. One raw point of skill damage on the Virus target deals
@@ -128,11 +128,7 @@ test('the lowest EHP counts the direct resistance a skill hit meets (H32)', () =
           kind: 'buff',
           target: 'self',
           property: 'directResistance',
-          magnitude: {
-            scales: 'duration',
-            intensity: 0.5,
-            durationMs: { reference: 20_000, k0: 35, minimum: 20_000 },
-          },
+          magnitude: steady(0.5, 20_000),
         },
       ],
     },
@@ -180,7 +176,7 @@ test('a stun aimed at the casting enemy interrupts it, or falls on the first liv
   const stunner = caster({
     kind: 'control',
     target: 'castingEnemy',
-    durationMs: { reference: 1000, k0: 35 },
+    durationMs: 1000,
   })
   const run = (intervalMs: number) =>
     simulateBattle({

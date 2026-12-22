@@ -43,6 +43,7 @@ function toneOf(kind: Mark['kind']): number {
   switch (kind) {
     case 'buff':
     case 'shield':
+    case 'layer':
     case 'hot':
       return TONE.help
     case 'debuff':
@@ -60,8 +61,10 @@ function toneOf(kind: Mark['kind']): number {
   }
 }
 
-// A buff and a debuff show the property they change; the lock stands for any immunity.
+// A buff and a debuff show the property they change; the lock stands for any immunity. A layer
+// has no glyph of its own yet and borrows the guard's.
 function glyphOf(mark: Mark): StatusGlyph {
+  if (mark.kind === 'layer') return 'directResistance'
   return mark.kind === 'buff' || mark.kind === 'debuff' ? mark.property : mark.kind
 }
 
@@ -189,9 +192,11 @@ export function createPlate(input: {
           icon.position.set(x + CHIP.rim + 1, top + CHIP.rim + 0.5)
           icon.visible = true
         }
-        over
-          .rect(x + CHIP.rim, top + CHIP.size - CHIP.rim - 2, inner * share(mark.left), 2)
-          .fill({ color })
+        if (mark.left !== null) {
+          over
+            .rect(x + CHIP.rim, top + CHIP.size - CHIP.rim - 2, inner * share(mark.left), 2)
+            .fill({ color })
+        }
         if (mark.kind !== 'buff' && mark.kind !== 'debuff') return
         // A stat going up or down, in the chip's corner.
         const right = x + CHIP.size - CHIP.rim - 1

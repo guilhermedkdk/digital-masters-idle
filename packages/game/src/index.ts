@@ -45,19 +45,17 @@ export {
   totalExperience,
 } from './evolution'
 export {
-  bossBattleIndex,
   bossClocksAfterAbsence,
   bossClocksOnLeave,
-  bossSoon,
+  callBoss,
   hasBossClock,
-  isBossBattle,
   nextFarmBattle,
   serverDay,
   settleFarm,
 } from './farm'
 export { nextHuntBattle, openHunts, prepareHunt, settleHunt } from './hunt'
 export { openMaps, openMilestones } from './progression'
-export { eln, growth, linearIntensity, maxHp, naturalStats } from './stats'
+export { growth, linearIntensity, maxHp, naturalStats } from './stats'
 export { formConflicts, hasRepeatedForm } from './team'
 export type {
   Affinity,
@@ -67,6 +65,7 @@ export type {
   BattleLog,
   BattleMode,
   BossMember,
+  CleanseFallback,
   Combatant,
   DesignState,
   Digimon,
@@ -74,6 +73,7 @@ export type {
   Egg,
   EnemyTarget,
   Evolution,
+  ExtraImpact,
   Farm,
   FarmMember,
   FighterRef,
@@ -91,9 +91,9 @@ export type {
   Modifiable,
   Passive,
   PotionKind,
-  Scaled,
   Settlement,
   Sheet,
+  ShieldEffect,
   Side,
   SideHp,
   Skill,

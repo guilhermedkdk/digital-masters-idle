@@ -190,6 +190,13 @@
       "when": 1797699812242,
       "tag": "0026_allowlist_handles",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797895740298,
+      "tag": "0027_boss_called",
+      "breakpoints": true
     }
   ]
 }

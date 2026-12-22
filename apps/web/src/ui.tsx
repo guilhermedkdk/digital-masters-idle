@@ -64,6 +64,18 @@ export function DiscordMark({ size }: { size: number }) {
 }
 
 /**
+ * A failure the player has to read: the wine plate with the danger rim and "!". Every error the
+ * server or the network gives is this plate, wherever it stands.
+ */
+export function Alert({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <p className={className ? `alert ${className}` : 'alert'} role="alert">
+      {children}
+    </p>
+  )
+}
+
+/**
  * The way back to the view a screen opened from: a cut key with a cyan arrow plate and the painted
  * icon of where it leads. Every "Voltar a…" inside a window is this key.
  */
@@ -174,7 +186,7 @@ export function LineArt(props: { kind: 'eggs' | 'dna'; line: string; size?: numb
   return (
     <img
       className="art-icon"
-      src={`/${props.kind}/${props.line}.webp`}
+      src={props.kind === 'eggs' ? `/eggs/${props.line}.webp` : `/dna/${props.line}.webp`}
       alt=""
       width={size}
       height={size}
@@ -484,9 +496,11 @@ export function TamerFigure(props: { tamer: string }) {
     left: -Math.round(strip.anchor.x * scale),
     top: -Math.round(strip.anchor.y * scale),
   }
+  // Keyed, so the idle starts an animation of its own: Firefox and Safari revive a finished one with
+  // the steps it had, and the turn's wider frames would slide the idle's strip.
   return (
     <span className="tamer-figure" style={style}>
-      <Strip strip={strip} scale={scale} motion={turning ? 'once' : 'loop'} />
+      <Strip key={strip.file} strip={strip} scale={scale} motion={turning ? 'once' : 'loop'} />
     </span>
   )
 }
@@ -646,6 +660,34 @@ export function useCountUp(target: number, ms = COUNT_MS): number {
     return () => cancelAnimationFrame(frame)
   }, [target, ms])
   return shown
+}
+
+/**
+ * The server clock, read again every second by the one part that counts time: the game around it
+ * is not redrawn for a second going by.
+ */
+export function useNow(serverNow: () => number): number {
+  const [, setTick] = useState(0)
+  useEffect(() => onSecond(() => setTick((tick) => tick + 1)), [])
+  return serverNow()
+}
+
+// One timer for every reader: two countdowns of the same egg, side by side, turn in the same
+// frame instead of each on its own second.
+const secondReaders = new Set<() => void>()
+let secondTimer: number | undefined
+
+function onSecond(reader: () => void): () => void {
+  secondReaders.add(reader)
+  secondTimer ??= window.setInterval(() => {
+    for (const each of secondReaders) each()
+  }, 1000)
+  return () => {
+    secondReaders.delete(reader)
+    if (secondReaders.size > 0) return
+    window.clearInterval(secondTimer)
+    secondTimer = undefined
+  }
 }
 
 /**
