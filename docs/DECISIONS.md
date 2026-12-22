@@ -1,5 +1,43 @@
 # Decisões e aprendizados
 
+### 2026-12-22 — Uma sombra só: o próprio quadro deitado no chão
+
+**Pedido do responsável:** sombra igual para Digimon, Tamer, NPC e ovo, na batalha e no Hub, sem
+ajuste por espécie, a 80% da força do estudo. Ele escolheu a silhueta entre os modelos do estudo
+(`apps/web/.impeccable/mocks/shadows/`, fora do git).
+**Armadilha:** a sombra do pacote é recorte, não silhueta. Cada célula de
+`img/digimon-sombra/<espécie>.png` traz só os pedaços que sobram em volta do corpo daquele quadro,
+com o corpo já recortado. Quando o desenho sai de cima (o salto do básico do Agumon, a investida, a
+queda), ela aparece como riscos soltos no chão. E o pacote não traz sombra para ação, Tamer, NPC
+nem ovo: havia quatro técnicas diferentes na tela.
+**Escolha:** toda figura lança o próprio quadro, em preto a 32%, achatado a 0,62 e inclinado para
+cima e à direita (`skew.x` de -1,15), que é a luz sob a qual os mapas foram pintados
+(`castShadow`, em `battle/figure.ts`). No parado e no andar ela sai do ponto de chão. Nas ações o
+quadro é recortado e o primeiro é a pose de pé (`footings`): o que o centro do peso do desenho andou
+na horizontal, pela diagonal da batalha, diz onde está o chão sob a pose; o que o pixel mais baixo
+sobe além disso é salto, e a sombra fica no chão, clareando até a metade.
+**Armadilha:** o centro tem de ser o do peso do desenho (`trim.centre`, medido no preparo), não o
+da caixa. Asa, cauda e fita puxam a caixa: no Aquilamon a caixa anda 45 px num golpe em que o corpo
+anda 6.
+**Armadilha:** a sombra não pode ser filha da figura. Dentro do `root` de cada lutador ela caía por
+cima do corpo de quem estava atrás. Agora todas ficam numa camada só delas, entre o chão e as
+figuras.
+**Custo:** nenhum de memória ou de rede: a sombra usa a textura do corpo. As 192 tiras de sombra
+saíram do repositório (0,87 MB a menos de download) e dos tetos de memória, e quem estava no teto
+voltou a subir de escala: 17 reduzidas em vez de 18 (o Garudamon voltou a 1,00) e MegaSeadramon de
+0,59 para 0,61. Saíram também a mancha sob os pés e o disco dela.
+**Fica como estava:** a sombra do pacote segue sendo a única medida do ponto de chão
+(`measureGround`); só deixou de ir ao navegador.
+**No preparo:** `pnpm assets -- --species` refaz só as espécies, e `DMI_ASSETS` aponta a pasta da
+arte quando ela não está em `assets/`. Refazer trouxe junto o que o conteúdo já tinha mudado desde o
+último preparo: a skill do Rapidmon deixou de atingir todos na 1.18 e passou a usar a folha do golpe
+de alvo único, com o efeito dele.
+**Substitui:** as partes de sombra de "Digimon no chão" (2026-12-16) e de "a sombra é o próprio
+quadro" (2026-12-05).
+**Onde:** `apps/web/src/battle/figure.ts`, `PixiBattle.tsx`, `tamer.ts`, `hub/PixiHub.tsx`,
+`tools/assets/src/sheet.ts` (`massCentre`), `tools/assets/src/main.ts`,
+`packages/content/src/sprites.ts`.
+
 ### 2026-12-22 — A conta do convidado e o Histórico, sem pesar na partida
 
 **Pedido do responsável:** abrir, no painel do site, tudo de uma conta convidada e uma lista do que ela

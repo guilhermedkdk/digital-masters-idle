@@ -1,7 +1,7 @@
 import type { HubWalkerArt, SpriteStrip } from '@dmi/content'
 import { Container, Graphics, Sprite, Text, type TextStyleOptions, Texture } from 'pixi.js'
 import { type Field, tamerStand } from './field'
-import { ground, hopAt, show } from './figure'
+import { castShadow, createShadow, hopAt, show } from './figure'
 import { FONT } from './plates'
 import { ORDER_MS } from './staging'
 
@@ -63,6 +63,8 @@ export interface TamerFrame {
  * cheering a win. It is staging only: no HP, never a target, nothing of the battle depends on it.
  */
 export interface TamerFigure {
+  /** Goes on the ground, under every fighter. */
+  shadow: Sprite
   /** Goes among the fighters, where its feet sort it. */
   root: Container
   /** Goes over the fighters: its name and the balloon of a call. */
@@ -74,18 +76,12 @@ export function createTamer(input: {
   art: HubWalkerArt
   strip: SpriteStrip
   frames: readonly Texture[]
-  /** The soft disc every figure's contact patch is cut from. */
-  glow: Texture
 }): TamerFigure {
   const { art, strip, frames } = input
   const root = new Container()
-  const contact = new Sprite(input.glow)
-  contact.anchor.set(0.5)
-  contact.tint = 0x000000
   const body = new Sprite(frames[0] ?? Texture.EMPTY)
-  const shadow = new Sprite(body.texture)
-  shadow.tint = 0x000000
-  root.addChild(contact, shadow, body)
+  const shadow = createShadow()
+  root.addChild(body)
 
   const name = new Text({ text: '', style: NAME_STYLE })
   name.anchor.set(0.5, 1)
@@ -101,6 +97,7 @@ export function createTamer(input: {
   let drawnAt = 0
 
   return {
+    shadow,
     root,
     over,
     draw({ field, now, trail, running, cheering, order, unveiled, ...frame }) {
@@ -116,11 +113,8 @@ export function createTamer(input: {
 
       const run = running ? art.run : art.idle
       const texture = frames[run.first + (Math.floor((now / 1000) * run.fps) % run.count)]
-      if (texture) {
-        const shown = { strip, texture }
-        show(body, shown, stand.artScale)
-        ground({ body, shadow, contact }, shown, stand.artScale, stand.tall, 1)
-      }
+      if (texture) show(body, { strip, texture }, stand.artScale)
+      castShadow(shadow, body, x, y, unveiled)
       // A hop the walk cuts short comes down instead of snapping to the ground.
       lift = Math.max(running ? 0 : hopAt(cheering), lift - (now - drawnAt) * HOP_FALL)
       drawnAt = now

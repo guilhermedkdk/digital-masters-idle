@@ -46,8 +46,8 @@ export function enemyFiles(map: string): string[] {
     const strips = sprites.species[id]?.se
     const looks = sprites.attacks[id]
     return [
-      ...(strips ? [strips.idle, strips.hit, strips.fall, strips.skill] : []).flatMap((strip) =>
-        strip.shadow ? [strip.file, strip.shadow.file] : [strip.file],
+      ...(strips ? [strips.idle, strips.hit, strips.fall, strips.skill] : []).map(
+        (strip) => strip.file,
       ),
       ...(looks ? [looks.basic.effect, looks.skill.effect] : []).flatMap(
         (effect) => sprites.effects[effect]?.file ?? [],
