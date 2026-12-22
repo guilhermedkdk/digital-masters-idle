@@ -18,6 +18,7 @@ import {
 import { type Affinity, affinity } from '@dmi/game'
 import { Application, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import { type CSSProperties, memo, useEffect, useRef, useState } from 'react'
+import { usePlace } from '../motion'
 import { textures as cache } from '../textures'
 import { BossShow } from './BossShow'
 import {
@@ -98,6 +99,8 @@ const SHAKE_ART_PX = { dealt: 3.2, taken: 1.4, most: 4 }
 // The next stretch's art comes in this long before the battle ends: early enough to be there for
 // the walk into it, late enough that a whole battle does not hold two stretches.
 const AHEAD_MS = 2500
+// A place whose art never lands is shown anyway after this long, with what it has.
+const PLACE_WAIT_MS = 10_000
 // The enemies notice the team as it arrives: a mark over each, one just after the other.
 const ALERT_MS = 620
 const ALERT_STAGGER_MS = 90
@@ -360,6 +363,18 @@ interface Layers {
   levels: LevelMark[]
 }
 
+// The map the field last showed whole, and the wait for the next one.
+interface PlaceGate {
+  map: string | null
+  // When the wait for a new map started; 0 with none on.
+  since: number
+  // Whether the Tamer's art is in, or gave up.
+  tamer: boolean
+  wait(): void
+  arrive(): void
+  clear(): void
+}
+
 interface FrameRefs {
   layers: Layers | null
   scene: BattleScene | null
@@ -374,6 +389,9 @@ interface FrameRefs {
   covered: number
   // The levels that went up, and when the field was told.
   risen: { ups: StageLevelUp[]; at: number } | null
+  // The scene the built fighters belong to.
+  cast: BattleScene | null
+  place: PlaceGate
   callbacks: {
     serverNow: () => number
     onEnd: (key: string) => void
@@ -598,7 +616,11 @@ function drawFrame(app: Application, refs: FrameRefs) {
     mark.beam.visible = false
     mark.tag.visible = false
   }
+  const { place } = refs
   if (!current) {
+    place.map = null
+    place.since = 0
+    place.clear()
     // With no battle on, nothing of the map stays in memory (docs/SPEC.md, Arte e leveza).
     ready.map.clear()
     ready.life.hide()
@@ -628,6 +650,24 @@ function drawFrame(app: Application, refs: FrameRefs) {
       field,
     })
   } else ready.map.clear()
+  // A new map shows only once its ground, its fighters and the Tamer are all in.
+  if (place.map !== current.map) {
+    const at = performance.now()
+    if (place.since === 0) {
+      place.since = at
+      place.wait()
+    }
+    const drawn = !route || ready.map.settled()
+    if (
+      (drawn && refs.cast?.key === current.key && place.tamer) ||
+      at - place.since > PLACE_WAIT_MS
+    ) {
+      place.map = current.map
+      place.since = 0
+      place.arrive()
+    }
+  }
+  app.stage.visible = place.map === current.map
   // For checking the walk and the plates from the console.
   if (import.meta.env.DEV) {
     Object.assign(window, {
@@ -994,6 +1034,15 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
   useEffect(() => {
     if (risen) risenRef.current = { ups: risen, at: performance.now() }
   }, [risen])
+  const place = usePlace()
+  const placeRef = useRef<PlaceGate>({
+    map: null,
+    since: 0,
+    tamer: true,
+    wait: place.wait,
+    arrive: place.arrive,
+    clear: place.clear,
+  })
   // Flips once PixiJS is up, so a scene that arrived during init gets its fighters.
   const [ready, setReady] = useState(false)
   const callbacks = useRef({ serverNow, onEnd, effects, tamer })
@@ -1187,6 +1236,8 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
           veil,
           covered: covered.current,
           risen: risenRef.current,
+          cast: castRef.current,
+          place: placeRef.current,
           callbacks: callbacks.current,
         }),
       )
@@ -1370,7 +1421,9 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
     const stage = layers.current
     const art = tamerId ? hubArt.tamers[tamerId] : undefined
     const strip = art?.facings[TAMER_FACING]
+    placeRef.current.tamer = true
     if (!ready || !stage || !art || !strip) return
+    placeRef.current.tamer = false
     let cancelled = false
     let built: { figure: TamerFigure; strip: LoadedStrip } | null = null
     void loadStrip(strip)
@@ -1392,6 +1445,9 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
       })
       // Without its art the battle plays on with no Tamer.
       .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) placeRef.current.tamer = true
+      })
     return () => {
       cancelled = true
       // Leaving with the whole stage, the application has already taken the figure.
@@ -1413,8 +1469,10 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
       <div
         className={`battle-canvas${background ? ' battle-ground' : ''}`}
         style={style}
+        data-place={place.state}
         ref={host}
       />
+      {place.curtain}
       {scene?.staging && bill ? <BossShow scene={scene} serverNow={serverNow} bill={bill} /> : null}
     </>
   )

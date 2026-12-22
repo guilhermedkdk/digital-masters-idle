@@ -22,9 +22,17 @@ export interface HubPoint {
  * The Hub of Ilha File: the city of `assets/mapas/<map>` with its own walk grid, where the Tamer
  * arrives and what stands in it. Places are provisional, chosen with the user on the mock.
  */
-export const hub: { map: string; spawn: { x: number; y: number }; points: HubPoint[] } = {
+export const hub: {
+  map: string
+  spawn: { x: number; y: number }
+  points: HubPoint[]
+  /** What the Hub's card in the maps shows: one building (an index of `hubArt.art`) on the city's
+   * ground, with `x` and `y` at the card's middle. */
+  card: { art: number; x: number; y: number }
+} = {
   map: 'mainCity',
   spawn: { x: 864, y: 592 },
+  card: { art: 2, x: 1300, y: 170 },
   points: [
     { id: 'shop', x: 668, y: 338, stand: { x: 44, y: 52 }, npc: 'jijimon' },
     {

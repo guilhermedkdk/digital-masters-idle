@@ -1,5 +1,17 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — Lugar novo no campo só aparece inteiro
+
+**Feito:** trocar de mapa, entrar num Altar ou voltar ao Hub deixava ver o chão chegando em blocos
+pretos e os Digimon surgindo um a um. Agora o campo esconde o canvas (`data-place="wait"`) até o
+`MapStage.settled()` dizer que os ladrilhos e objetos dos trechos mostrados chegaram (ou falharam),
+os lutadores da cena estarem montados (`castRef` com a chave da cena) e o Tamer carregado; então
+abre do meio com o quadro de luz. O Hub já esperava a arte toda e agora mostra a mesma espera.
+**Armadilha:** o relógio da batalha é do servidor e não para durante a espera: numa rede lenta a
+primeira batalha do mapa já aparece andando. O trecho seguinte continua pré-carregado pelo `ahead`,
+e passos dentro do mesmo trecho ainda carregam ladrilhos sob demanda, sem espera.
+**Por quê do teto de 10s:** um arquivo que nunca responde não pode prender o campo escuro.
+
 ### 2026-12-21 — Fase 15: Digimundo e Altar só na tela, e a ELN fora do motor
 
 **Feito:** a tela segue a Localização 1.18 (Digimundo, Altar, Habilidade, Lv.), e o código, o

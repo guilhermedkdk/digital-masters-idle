@@ -718,7 +718,6 @@ const ui = {
     locked: 'Abre com a conta no nível {level}',
     rewardDna: 'Rende DNA',
     hubSafe: 'Área segura',
-    hubHint: 'Cura a equipe toda e para as batalhas',
     goHub: 'Ir ao Hub',
     inHub: 'A equipe está no Hub',
   },

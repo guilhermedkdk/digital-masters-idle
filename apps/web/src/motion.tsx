@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 
 // Long enough for any projection to finish, should its end never be reported.
 const PROJECTION_MS = 600
@@ -149,4 +149,37 @@ export function Projected<T>(props: {
       {under ? <span className="projected-light" key={`light-${id}`} aria-hidden="true" /> : null}
     </div>
   )
+}
+
+/** How far a place on the stage (a map, a Hunt's cave, the Hub) has come in. */
+export type PlaceState = 'wait' | 'in' | 'shown'
+
+/**
+ * A place on the stage shows only once all of it is in: until then the field keeps the status
+ * scan, then the place opens from its middle behind the frame of light. The host of the canvas
+ * carries `data-place={state}`, and `curtain` goes right after it. `clear` drops both with no
+ * place left to show. All three may be called every frame: only a change renders.
+ */
+export function usePlace(initial: PlaceState = 'shown') {
+  const [state, setState] = useState<PlaceState>(initial)
+  const current = useRef(initial)
+  const set = useCallback((next: PlaceState) => {
+    if (current.current === next) return
+    current.current = next
+    setState(next)
+  }, [])
+  const wait = useCallback(() => set('wait'), [set])
+  const clear = useCallback(() => set('shown'), [set])
+  const arrive = useCallback(() => {
+    if (current.current === 'wait') set(moves() ? 'in' : 'shown')
+  }, [set])
+  const curtain =
+    state === 'wait' ? (
+      <span className="place-wait" aria-hidden="true">
+        <span className="status-scan" data-on="true" />
+      </span>
+    ) : state === 'in' ? (
+      <span className="place-light" aria-hidden="true" onAnimationEnd={() => set('shown')} />
+    ) : null
+  return { state, wait, arrive, clear, curtain }
 }
