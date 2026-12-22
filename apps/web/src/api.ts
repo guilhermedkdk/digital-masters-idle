@@ -1,6 +1,7 @@
 import type { PotionKind } from '@dmi/game'
 import type {
   AccountPortrait,
+  ActivityPage,
   AdminAccess,
   AdminCommand,
   EvolveResponse,
@@ -8,6 +9,7 @@ import type {
   HatchResponse,
   InvitedView,
   PendingSignup,
+  PlayerView,
   SignInOptions,
   UpgradeResponse,
 } from '@dmi/protocol'
@@ -75,6 +77,10 @@ export interface Api {
   invite(who: string, note: string): Promise<InvitedView[]>
   /** Takes an entry off the list, which signs that player out. */
   uninvite(id: string): Promise<InvitedView[]>
+  /** A guest's account, only read: asking never settles their game. */
+  player(id: string): Promise<PlayerView>
+  /** A page of that account's history, newest first; `before` is the `older` of the last one. */
+  playerActivity(id: string, before?: number): Promise<ActivityPage>
   /** The admin panel, in development only: a change to the signed-in account. */
   admin(command: AdminCommand): Promise<GameState>
   /** The admin panel: a throwaway account, signed in in place of the current one. */
@@ -145,6 +151,12 @@ export const httpApi: Api = {
   allowlist: () => call('GET', '/api/admin/allowlist'),
   invite: (who, note) => call('POST', '/api/admin/allowlist', { who, note }),
   uninvite: (id) => call('DELETE', `/api/admin/allowlist/${id}`),
+  player: (id) => call('GET', `/api/admin/players/${id}`),
+  playerActivity: (id, before) =>
+    call(
+      'GET',
+      `/api/admin/players/${id}/activity${before === undefined ? '' : `?before=${before}`}`,
+    ),
   admin: (command) => call('POST', '/api/admin/commands', command),
   createTestAccount: (input) => call('POST', '/api/admin/accounts', input),
 }

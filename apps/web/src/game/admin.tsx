@@ -1,5 +1,5 @@
 import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
-import { type Grade, MAX_DIGIMON_LEVEL, POTIONS, SIZE_RANGES, sizeRange } from '@dmi/game'
+import { type Grade, MAX_DIGIMON_LEVEL, SIZE_RANGES, sizeRange } from '@dmi/game'
 import type { AdminAccess, AdminCommand, DigimonView, GameState } from '@dmi/protocol'
 import {
   type CSSProperties,
@@ -27,9 +27,9 @@ import {
   TamerPortrait,
   useNow,
 } from '../ui'
+import { byName, dnaFields, type Field, itemFields, LINES, nameOf } from './admin-fields'
 import { AllowlistTab } from './allowlist'
 import type { Act, Run } from './Game'
-import { POTION_ICONS } from './panels'
 
 const words = texts.ui.admin
 const GRADES = Object.keys(SIZE_RANGES) as Grade[]
@@ -44,13 +44,9 @@ const BITS_STEPS = [10_000, 100_000, 1_000_000]
 const LEVEL_PRESETS = [1, 15, 60, MAX_LEVEL]
 const NOTICE_MS = 4000
 
-const nameOf = (id: string) => texts.species[id] ?? id
-const byName = (a: string, b: string) => nameOf(a).localeCompare(nameOf(b))
-
 // Everything below is read from the world, so new species, lines, maps and chips show up here
 // without touching this screen.
 const SPECIES = Object.keys(world.species).sort(byName)
-const LINES = [...new Set(Object.values(world.species).map(({ line }) => line))].sort(byName)
 
 type Tab = 'clock' | 'account' | 'digimon' | 'eggs' | 'resources' | 'allowlist'
 // The shortcuts that rewrite the account, in development only.
@@ -77,8 +73,8 @@ interface TabProps {
 }
 
 /**
- * The admin panel. On the hosted site it holds the alpha's guest list alone, for its owners; in
- * development it also has the shortcuts that rewrite the signed-in account, so a scenario can be
+ * The admin panel. On the hosted site it holds the alpha's guest list alone, with the account of
+ * each player behind it, for its owners; in development it also has the shortcuts that rewrite the signed-in account, so a scenario can be
  * checked by hand without waiting for the farm, the incubator or the boss bar. The server says
  * which of the two this account may open.
  */
@@ -182,7 +178,9 @@ export function AdminScreen(props: {
         {tab === 'digimon' ? <DigimonTab {...tabProps} /> : null}
         {tab === 'eggs' ? <EggsTab {...tabProps} /> : null}
         {tab === 'resources' ? <ResourcesTab {...tabProps} /> : null}
-        {tab === 'allowlist' ? <AllowlistTab api={api} run={props.run} say={say} /> : null}
+        {tab === 'allowlist' ? (
+          <AllowlistTab api={api} run={props.run} say={say} serverNow={props.serverNow} />
+        ) : null}
       </div>
       <div className="admin-foot" ref={setFoot}>
         {notice ? (
@@ -884,16 +882,6 @@ function EggsTab({ state, send }: TabProps) {
   )
 }
 
-// A number the account holds, edited as a draft until the player saves the lot.
-interface Field {
-  key: string
-  name: string
-  art: ReactNode
-  current: number
-  max?: number
-  command: (value: number) => AdminCommand
-}
-
 function useDrafts(fields: Field[], { send, say, foot }: Pick<TabProps, 'send' | 'say' | 'foot'>) {
   const [drafts, setDrafts] = useState<Record<string, number>>({})
   const [saving, setSaving] = useState(false)
@@ -971,44 +959,6 @@ function FieldTile(props: {
       />
     </li>
   )
-}
-
-const POTION_KINDS = Object.keys(POTIONS) as (keyof typeof POTIONS)[]
-
-function itemFields(state: GameState): Field[] {
-  const item = (id: string, name: string, art: IconArt, current: number): Field => ({
-    key: `item:${id}`,
-    name,
-    art: <ArtIcon name={art} size={44} />,
-    current,
-    command: (quantity) => ({ kind: 'item', item: id, quantity }),
-  })
-  return [
-    ...POTION_KINDS.map((kind) =>
-      item(
-        `potion:${kind}`,
-        texts.ui.potions.names[kind],
-        POTION_ICONS[kind],
-        state.inventory.potions[kind] ?? 0,
-      ),
-    ),
-    item('protection', texts.ui.resources.protections, 'protection', state.inventory.protections),
-    item('energy', texts.ui.resources.energy, 'data', state.inventory.energy),
-    item('ticket', texts.ui.resources.tickets, 'ticket', state.inventory.tickets),
-    ...world.chips.map((chip) =>
-      item(`chip:${chip}`, texts.chips[chip] ?? chip, 'items', state.inventory.chips[chip] ?? 0),
-    ),
-  ]
-}
-
-function dnaFields(state: GameState): Field[] {
-  return LINES.map((line) => ({
-    key: `dna:${line}`,
-    name: nameOf(line),
-    art: <LineArt kind="dna" line={line} size={40} />,
-    current: state.dna[line] ?? 0,
-    command: (amount) => ({ kind: 'dna', line, amount }),
-  }))
 }
 
 // Bits, the inventory and each line's DNA with their counts; changes wait for Save.
