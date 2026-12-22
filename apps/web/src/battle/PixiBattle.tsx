@@ -9,7 +9,6 @@ import {
   hubArt,
   type MapWalk,
   mapArt,
-  type ShadowStrip,
   type SpriteStrip,
   sprites,
   texts,
@@ -31,7 +30,7 @@ import {
   speciesLook,
   standAt,
 } from './field'
-import { hopAt, layShadow, type Shade, type Shown, show } from './figure'
+import { castShadow, createShadow, type Footing, footings, hopAt, type Shown, show } from './figure'
 import { createLife, type Life } from './life'
 import { createMapStage, type MapStage } from './mapStage'
 import { createPlate, FONT, loadStatusGlyphs, type Plate } from './plates'
@@ -123,8 +122,8 @@ if (import.meta.env.DEV) {
 interface LoadedStrip {
   strip: SpriteStrip
   frames: Texture[]
-  // The artist's shadows, frame for frame, when the strip brings them.
-  shades?: { strip: ShadowStrip; frames: Texture[] }
+  // Where each frame stands, for its shadow.
+  footings: Footing[]
 }
 
 interface LoadedEffect {
@@ -144,7 +143,7 @@ interface Actor {
   affinity: Affinity
   strips: Partial<Record<Animation | 'walk', LoadedStrip>>
   root: Container
-  contact: Sprite
+  // On the ground, under every fighter: no shadow falls over another's body.
   shadow: Sprite
   body: Sprite
   // An additive copy of the body: the white flash of a hit.
@@ -282,38 +281,12 @@ async function loadStrip(strip: SpriteStrip): Promise<LoadedStrip> {
       frame: new Rectangle(index * strip.frameWidth, 0, strip.frameWidth, strip.frameHeight),
     })
   })
-  const { shadow } = strip
-  if (!shadow) return { strip, frames }
-  try {
-    const dark = await cache.acquire({ url: shadow.file, bytes: shadow.bytes })
-    const shades = Array.from(
-      { length: strip.frames },
-      (_, index) =>
-        new Texture({
-          source: dark.source,
-          frame: new Rectangle(index * shadow.frameWidth, 0, shadow.frameWidth, shadow.frameHeight),
-        }),
-    )
-    return { strip, frames, shades: { strip: shadow, frames: shades } }
-  } catch (error) {
-    // The strip never reaches its fighter: let go of the half that did load.
-    freeStrip({ strip, frames })
-    throw error
-  }
+  return { strip, frames, footings: footings(strip) }
 }
 
 function freeStrip(loaded: LoadedStrip) {
   for (const frame of loaded.frames) frame.destroy(false)
   cache.release(loaded.strip.file)
-  if (!loaded.shades) return
-  for (const frame of loaded.shades.frames) frame.destroy(false)
-  cache.release(loaded.shades.strip.file)
-}
-
-// The shadow of frame `index` of a strip that brings its own.
-function shadeOf(loaded: LoadedStrip | undefined, index: number): Shade | undefined {
-  const texture = loaded?.shades?.frames[index]
-  return loaded?.shades && texture ? { strip: loaded.shades.strip, texture } : undefined
 }
 
 async function loadEffect(effect: EffectStrip): Promise<LoadedEffect> {
@@ -348,6 +321,7 @@ function freeActor(actor: Actor) {
 
 function dispose(actor: Actor) {
   if (freed.has(actor)) return
+  actor.shadow.destroy()
   actor.root.destroy({ children: true })
   actor.plate.view.destroy({ children: true })
   freeActor(actor)
@@ -364,6 +338,8 @@ interface Layers {
   map: MapStage
   life: Life
   alerts: Text[]
+  // The figures' shadows, on the ground under all of them.
+  shadows: Container
   actors: Container
   effects: Sprite[]
   glows: Sprite[]
@@ -456,9 +432,8 @@ function frameOf(
         : Math.floor((elapsed / 1000) * strip.fps)
   const index = Math.max(0, Math.min(strip.frames - 1, step))
   const texture = loaded.frames[index]
-  if (!texture) return null
-  const shade = shadeOf(loaded, index)
-  return shade ? { strip, texture, shade } : { strip, texture }
+  const footing = loaded.footings[index]
+  return texture && footing ? { strip, texture, footing } : null
 }
 
 // Where the enemies of battle `index` stand from the team on the walk, and how solid their stretch.
@@ -505,6 +480,7 @@ function drawActor(actor: Actor, staged: StagedFighter | undefined, cast: Cast) 
   const { y, artScale, tall: idleTall, wide: idleWide } = stand
   if (!staged) {
     actor.root.visible = false
+    actor.shadow.visible = false
     actor.plate.view.visible = false
     return null
   }
@@ -539,14 +515,7 @@ function drawActor(actor: Actor, staged: StagedFighter | undefined, cast: Cast) 
       : 0
 
   if (shown) {
-    layShadow(
-      actor,
-      shown,
-      shadeOf(actor.strips.idle, 0),
-      artScale,
-      { tall: idleTall, wide: idleWide },
-      presence,
-    )
+    castShadow(actor.shadow, actor.body, x, drawnY, presence * cast.unveiled, shown.footing)
   }
   const hop =
     actor.side === 'ally' && staged.pose === 'idle' && !walking
@@ -1037,7 +1006,6 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
   // The scene the fighters in `actorsRef` belong to.
   const castRef = useRef<BattleScene | null>(null)
   const leaving = useRef<Leaving | null>(null)
-  const glowRef = useRef<Texture | null>(null)
   const glyphsRef = useRef<ReadonlyMap<string, Texture> | null>(null)
   const ended = useRef<string | null>(null)
   const veil = useRef(0)
@@ -1103,6 +1071,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
       element.appendChild(app.canvas)
       app.ticker.maxFPS = MAX_FPS
       const groundLayer = new Container()
+      const shadowLayer = new Container()
       const dustLayer = new Container()
       const actors = new Container()
       actors.sortableChildren = true
@@ -1110,7 +1079,6 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
       const airLayer = new Container()
       const glowLayer = new Container()
       const glow = glowTexture()
-      glowRef.current = glow
       glyphsRef.current = glyphs
       const map = createMapStage({ ground: groundLayer, standing: actors, cache })
       const life = createLife({ dust: dustLayer, shade: shadeLayer, air: airLayer, glow })
@@ -1211,6 +1179,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
       })
       app.stage.addChild(
         groundLayer,
+        shadowLayer,
         dustLayer,
         actors,
         shadeLayer,
@@ -1225,6 +1194,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
         map,
         life,
         alerts,
+        shadows: shadowLayer,
         actors,
         effects,
         glows,
@@ -1345,15 +1315,11 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
             return null
           }
           const root = new Container()
-          const contact = new Sprite(glowRef.current ?? Texture.EMPTY)
-          contact.anchor.set(0.5)
-          contact.tint = 0x000000
           const body = new Sprite(strips.idle?.frames[0] ?? Texture.EMPTY)
-          const shadow = new Sprite(Texture.EMPTY)
           const flash = new Sprite(body.texture)
           flash.blendMode = 'add'
           flash.alpha = 0
-          root.addChild(contact, shadow, body, flash)
+          root.addChild(body, flash)
 
           const plate = createPlate({
             name: texts.species[fighter.species] ?? fighter.species,
@@ -1374,8 +1340,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
             affinity: species.affinity,
             strips,
             root,
-            contact,
-            shadow,
+            shadow: createShadow(),
             body,
             flash,
             plate,
@@ -1411,6 +1376,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
         return
       }
       for (const actor of actors) {
+        layers.current.shadows.addChild(actor.shadow)
         layers.current.actors.addChild(actor.root)
         layers.current.overlay.addChild(actor.plate.view)
       }
@@ -1449,12 +1415,8 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
           freeStrip(loaded)
           return
         }
-        const figure = createTamer({
-          art,
-          strip,
-          frames: loaded.frames,
-          glow: glowRef.current ?? Texture.EMPTY,
-        })
+        const figure = createTamer({ art, strip, frames: loaded.frames })
+        stage.shadows.addChild(figure.shadow)
         stage.actors.addChild(figure.root)
         stage.overlay.addChild(figure.over)
         built = { figure, strip: loaded }
@@ -1470,6 +1432,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
       // Leaving with the whole stage, the application has already taken the figure.
       if (!built || tamerRef.current !== built) return
       tamerRef.current = null
+      built.figure.shadow.destroy()
       built.figure.root.destroy({ children: true })
       built.figure.over.destroy({ children: true })
       freeStrip(built.strip)

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { measureGround, prepareShadow, prepareStrip } from '../src/sheet'
+import { measureGround, prepareStrip } from '../src/sheet'
 
 let folder: string
 
@@ -80,7 +80,7 @@ test('the sheet foot line sets the anchor when it is known', async () => {
   expect(strip.anchor).toEqual({ x: 3, y: 5 })
 })
 
-test('trimmed, each frame keeps only its drawing and says where it sits in the shared box', async () => {
+test('trimmed, each frame keeps only its drawing and says where it sits and where its weight is', async () => {
   const output = join(folder, 'trimmed.webp')
   const strip = await prepareStrip({
     source: await sheet(),
@@ -98,8 +98,8 @@ test('trimmed, each frame keeps only its drawing and says where it sits in the s
   // The shared box is 10 × 12 from (4, 6); each 8 × 10 block sits at its corner of it.
   expect(strip).toMatchObject({ frameWidth: 10, frameHeight: 12, anchor: { x: 6, y: 12 } })
   expect(strip.trim).toEqual([
-    { x: 0, left: 0, top: 0, width: 8, height: 10 },
-    { x: 8, left: 2, top: 2, width: 8, height: 10 },
+    { x: 0, left: 0, top: 0, width: 8, height: 10, centre: 4 },
+    { x: 8, left: 2, top: 2, width: 8, height: 10, centre: 6 },
   ])
   expect(strip.bytes).toBe(16 * 10 * 4)
   const written = await sharp(output).metadata()
@@ -163,35 +163,4 @@ test('the ground starts where the bulk of the shadow does, not at its thin end',
   // Row 6 of the shadow, the first of the tail, still shares the block's weight: the middle of
   // that row is 13 px down the body's cell, and the drawing ends 5 px below, at 18.
   expect(measured).toEqual({ ground: 13, reach: 5 })
-})
-
-test('the shadows keep their own resolution at most and stand on the ground point', async () => {
-  const body = { source: await sheet(), columns: 3, rows: 2, column: 1, frames: [0, 1] }
-  const output = join(folder, 'out', 'shadow.webp')
-  const shadow = await prepareShadow({
-    body,
-    shadow: { source: await shadowSheet(), rect: [0, 0, 1, 1] },
-    ground: 13,
-    scale: 1,
-    output,
-  })
-
-  // The box the two shadows share is 6 × 7 from (2, 3), in shadow pixels of 2 art pixels each:
-  // the cell's centre is 3 px right of it and the ground 3.5 px down.
-  expect(shadow).toEqual({
-    frameWidth: 6,
-    frameHeight: 7,
-    anchor: { x: 3, y: 4 },
-    bytes: 12 * 7 * 4,
-    scale: 0.5,
-  })
-  const { data, info } = await sharp(output).raw().toBuffer({ resolveWithObject: true })
-  expect([info.width, info.height]).toEqual([12, 7])
-  const at = (x: number, y: number) =>
-    data.subarray((y * info.width + x) * 4, (y * info.width + x) * 4 + 4)
-  // Black and solid inside the block, clear beside the tail.
-  const [r, g, b, a] = at(3, 1)
-  expect(Math.max(r ?? 0, g ?? 0, b ?? 0)).toBeLessThan(20)
-  expect(a).toBeGreaterThan(200)
-  expect(at(0, 6)[3]).toBeLessThan(40)
 })

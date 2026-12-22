@@ -48,7 +48,6 @@ export {
   type MapObject,
   type MapStretch,
   type MapWalk,
-  type ShadowStrip,
   type SpriteBody,
   type SpriteManifest,
   type SpriteStrip,
