@@ -1,5 +1,27 @@
 # Decisões e aprendizados
 
+### 2026-12-22 — Equipe nova recomeça o palco, e o HP da mesa vem do palco
+
+**Relato:** o HP da mesa e da Equipe não acompanhava a luta, e trocar a equipe mal parecia um recomeço.
+**Causa:** `digimon.hp` só muda no acerto do servidor. As telas agora leem o HP da batalha encenada
+(`useStageHp`, em `stage-hp.tsx`), que cai no do servidor para quem não luta. A entrada do Altar segue
+com o do servidor, que é o que vale lá.
+**Regra:** toda mudança de quem luta passa por `restartFarm`: descanso inteiro e `battleIndex + 1`.
+Sem o índice novo, a mesma semente trazia de volta os mesmos inimigos.
+**Regra:** o HP volta ao de antes da batalha largada. Curar na troca faria dela uma poção grátis.
+**Armadilha:** evoluir ou fundir quem está em campo não recomeçava a batalha; agora recomeça.
+
+### 2026-12-21 — Arrastar na equipe muda a posição em campo
+
+**Pedido do responsável:** mudar a ordem da equipe tem de valer no Digimundo na hora, e a mesa também
+arrasta e tira Digimon. O trilho gravava só a ordem de habilidades (escolha provisória de 2026-12-16),
+então a formação nunca mudava. Agora o cliente envia só a equipe, e o servidor copia a ordem dela para
+a de habilidades (DEV-73).
+**Regra:** o trilho e a mesa usam o mesmo `useTeamOrder` (`team-order.tsx`); o eixo do arrasto sai da
+posição dos retângulos.
+**Armadilha:** com a janela Equipe aberta, a mesa continua atrás com os mesmos nomes acessíveis. Teste
+que busca um controle da equipe precisa se limitar à janela ou à mesa.
+
 ### 2026-12-21 — Achados do code-review da fase 15
 
 **Campo escondido para sempre:** ir a um mapa novo e voltar ao anterior antes de a arte chegar deixava

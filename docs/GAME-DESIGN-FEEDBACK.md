@@ -649,6 +649,18 @@ Cada item segue este formato:
   DNA, ovos, bits e XP de chefe sobem na mesma proporção (até 52%): é o que se quer, ou as chances
   mudam junto? (3) o clique interrompe a batalha comum, como hoje, ou espera ela acabar?
 
+### DEV-73 · A ordem de habilidades ficou sem tela própria
+
+- **Origem:** pedido do responsável pelo desenvolvimento, 2026-12-21.
+- **O que acontece:** arrastar um Digimon na equipe mudava só a ordem de habilidades, e o jogador
+  esperava mudar a posição em campo. O arrasto agora muda a posição.
+- **O que o GDD diz:** C16: formação e ordem de habilidades são permutações independentes; a ordem de
+  campo é o padrão se não houver outra configurada.
+- **O que o jogo faz hoje (provisório):** as habilidades saem na ordem de campo. O motor e o servidor
+  seguem aceitando uma ordem separada, sem tela que a edite.
+- **Pergunta:** o jogador precisa de um controle próprio para a ordem de habilidades, ou ela passa a
+  seguir a formação?
+
 ## Encerrados
 
 - **DEV-44 · Fichas ALN para o elenco inteiro:** respondido na 1.18 (64 fichas Alpha, ALN8, ELN fora do jogo), aplicado na fase 15.
