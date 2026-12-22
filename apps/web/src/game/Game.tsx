@@ -27,6 +27,7 @@ import { heldUntil, stageScene } from '../battle/show'
 import { walkMsTo } from '../battle/walk'
 import type { HubView } from '../hub/view'
 import { moves, Projected, whenDrawn } from '../motion'
+import { enemyFiles, preload, speciesFiles, windowFiles } from '../preload'
 import { Alert, ArtIcon } from '../ui'
 import { HoloBackdrop } from './backdrop'
 import { HuntStatus } from './hunts'
@@ -115,6 +116,13 @@ export function Game(props: {
     }
   }, [api])
   const admin = access.tools || access.allowlist
+  useEffect(() => preload(enemyFiles(state.farm.map)), [state.farm.map])
+  useEffect(() => {
+    preload([
+      ...windowFiles,
+      ...props.initial.digimon.flatMap((each) => speciesFiles(each.species)),
+    ])
+  }, [props.initial])
   const [toast, setToast] = useState<{ text: string; key: number } | null>(null)
   const [arriving, setArriving] = useState(moves)
   useEffect(() => {

@@ -58,7 +58,9 @@ Na conta que tem o domínio.
 
 1. No Render, _Settings › Custom Domains_: adicione o domínio. Na Cloudflare, _DNS_: um `CNAME` `@`
    para o endereço `onrender.com` do serviço, **DNS only** (nuvem cinza) até o Render mostrar
-   _Verified_ e o certificado; depois ligue o proxy (nuvem laranja).
+   _Verified_ e o certificado; depois ligue o proxy (nuvem laranja). Sem ele o jogo funciona, mas a
+   Cloudflare não guarda as imagens nem aplica as proteções abaixo. Confira pedindo duas vezes um
+   arquivo de `/assets/` (o nome está no HTML da página): na segunda, `cf-cache-status` diz `HIT`.
 2. _SSL/TLS_: modo _Full (strict)_; ligue _Always Use HTTPS_ e TLS mínimo 1.2.
 3. Os itens 3 a 5 da seção 3 valem igual: nada que injete script, _Bot Fight Mode_ desligado,
    _Hotlink Protection_ e a regra de teto do `/api/`.

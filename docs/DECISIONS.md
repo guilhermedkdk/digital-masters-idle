@@ -1,5 +1,21 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — O endereço da arte leva a versão dela, e o cache vale para sempre
+
+**Causa:** a arte saía com `no-cache`, então cada carga perguntava de novo ao Render por cada
+imagem. O domínio também estava em _DNS only_: a Cloudflare da conta não guardava nada
+(`cf-cache-status: DYNAMIC`, até nos arquivos com hash).
+**Feito:** no build, `versioned-art.ts` põe `/art/<hash de toda a arte>` na frente de cada caminho de
+`public/`; o servidor e o nginx tiram o prefixo e mandam guardar por um ano. Recarregar o jogo passou
+de 215 pedidos para 1. Nada de tela de download: são 28 MB, e o jogador usa uma parte. `preload.ts`
+adianta só o que vem a seguir.
+**Regra:** o caminho no código começa pela pasta (`/icons/${nome}.webp`). Com a pasta numa variável
+(`/${pasta}/…`) ele fica sem versão: funciona, mas é revalidado a cada carga.
+**Por quê aceitar versão antiga:** uma aba aberta durante uma atualização ainda pede pela versão
+dela. Recebe a arte atual, sem cache longo.
+**Armadilha:** a CSP recusa `<style>` no `index.html`. A tela de status, que morava ali, ficaria sem
+estilo em produção; o CSS dela agora é `src/status.css`, ligado pelo `index.html`.
+
 ### 2026-12-21 — O Tamer que deslizava depois do giro, só no Firefox e no Safari
 
 **Relato:** na criação de conta em produção, na máquina de um testador, o Tamer parado passava de lado

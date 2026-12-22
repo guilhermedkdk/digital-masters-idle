@@ -6,6 +6,7 @@ import { HoloBackdrop } from './game/backdrop'
 import { lineageOf } from './game/lineage'
 import { SpeciesTile } from './game/tile'
 import { moves } from './motion'
+import { preload, speciesFiles, tamerFiles } from './preload'
 import {
   AccountMedal,
   Alert,
@@ -171,6 +172,12 @@ function aheadOf(species: string): string[] {
   return later ? [path.step.species, later.species] : [path.step.species]
 }
 
+// Every pick's art, so choosing one never waits for it.
+const PICK_FILES = world.starterGroups.flatMap((group) => [
+  ...group.tamers.flatMap(tamerFiles),
+  ...group.digimon.flatMap((species) => [species, ...aheadOf(species)]).flatMap(speciesFiles),
+])
+
 // One starter on the ground and, projected over it, the forms ahead of it as the sheet draws the
 // ones still to come. Keyed by the species, so each pick plays the arrival again.
 function StarterWing(props: { species: string; side: 'left' | 'right' }) {
@@ -224,6 +231,8 @@ export function CreateAccount({
   const hintId = useId()
   const tamerId = useId()
   const tileArt = useMedia(PHONE_TILE) ? PHONE_TILE_ART : undefined
+
+  useEffect(() => preload(PICK_FILES), [])
 
   useEffect(() => {
     let live = true

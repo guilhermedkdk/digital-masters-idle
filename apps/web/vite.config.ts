@@ -1,8 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { versionedArt } from './versioned-art'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), versionedArt()],
   server: {
     // Same origin as in production, where nginx forwards /api to the server. The string shorthand
     // would rewrite Host, and the server refuses a change whose Origin and Host disagree.

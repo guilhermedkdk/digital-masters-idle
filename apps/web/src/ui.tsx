@@ -186,7 +186,7 @@ export function LineArt(props: { kind: 'eggs' | 'dna'; line: string; size?: numb
   return (
     <img
       className="art-icon"
-      src={`/${props.kind}/${props.line}.webp`}
+      src={props.kind === 'eggs' ? `/eggs/${props.line}.webp` : `/dna/${props.line}.webp`}
       alt=""
       width={size}
       height={size}

@@ -231,6 +231,9 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
 - Leveza:
   - o carregador de sprites é um só para o Hub e a batalha (`src/textures.ts`): conta referências,
     carrega a textura quando um Digimon aparece e a destrói quando ninguém mais usa;
+  - no build, `versioned-art.ts` põe a versão da arte no endereço dela (`/art/<versão>/…`), que o
+    navegador e a Cloudflare guardam por um ano; `src/preload.ts` baixa antes, sem decodificar, a arte
+    das escolhas da criação de conta, dos inimigos do mapa e das janelas;
   - o ticker do PixiJS tem teto de quadros por segundo e para no `visibilitychange`;
   - a memória de texturas por Digimon é medida no navegador contra a meta da SPEC.
 - Textos vêm de `texts` do `content`, nunca escritos direto no componente.
