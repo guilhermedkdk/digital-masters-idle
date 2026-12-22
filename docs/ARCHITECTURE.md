@@ -116,19 +116,20 @@ espécie declara o `teamLimit` (1 quando falta; o Dracomon tem 2) e o par do Ví
 ## Assets
 
 `assets/` tem 1,3 GB e fica fora do git; cada pessoa do time mantém a sua cópia. O `tools/assets`
-(`pnpm assets`) lê de lá e escreve a saída que entra no repositório:
+(`pnpm assets`) lê de lá, ou da pasta que `DMI_ASSETS` apontar, e escreve a saída que entra no
+repositório:
 
 - por espécie e por direção da batalha (`nw` e `se`), quatro animações: parado (as primeiras linhas
   da folha de andar), golpe, skill e queda, cada uma uma faixa WebP em
   `apps/web/public/sprites/`, com um contorno escuro de um pixel da arte em volta do desenho;
 - cada animação na resolução da arte, com a âncora no ponto de chão: o parado recortado pela área
-  comum dos quadros, as ações quadro a quadro (`trim`); a espécie acima do teto de memória sai numa
-  escala menor;
-- a sombra do artista do parado (nas duas direções) e do andar, quadro a quadro, numa faixa própria
-  (`…-idle-shadow.webp`, `…-walk-shadow.webp`) a 0,35 da resolução da arte, e o ponto de chão lido
-  dela (`measureGround`): o centro da célula na horizontal e, na vertical, a linha onde o grosso da
-  sombra do parado começa. As ações não têm sombra no pacote e ficam à mesma distância do pixel
-  mais baixo que o parado;
+  comum dos quadros, as ações quadro a quadro (`trim`, que também diz o centro do peso do desenho
+  de cada quadro, `centre`); a espécie acima do teto de memória sai numa escala menor.
+  `pnpm assets -- --species` refaz só as espécies;
+- o ponto de chão, lido da sombra do artista do parado (`measureGround`): o centro da célula na
+  horizontal e, na vertical, a linha onde o grosso dela começa. As ações ficam à mesma distância do
+  pixel mais baixo que o parado. A sombra do pacote serve só para essa medida: nenhuma imagem de
+  sombra vai ao navegador;
 - os efeitos do básico e da skill de cada espécie e a deleção, em `apps/web/public/fx/`, e o
   `attacks` do manifesto dizendo qual efeito, tamanho e duração cada um usa;
 - o fundo de cada mapa, um recorte de 1280 × 800 de um bioma de `assets/mapas/` pelo `mapArt`, em
@@ -224,10 +225,10 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
   depois deles, com o lugar de `tamerStand` (`field.ts`), o atraso de `trailAt` (`walk.ts`) e o
   chamado de `orderAt` (`staging.ts`), os três puros e testados. Ela usa a tira de costas do Hub, e
   o lugar dela (`tamerSpot`, no conteúdo) entra no recorte do caminho como o dos lutadores.
-  `battle/figure.ts` tem o que lutador e Tamer dividem: pôr o quadro no ponto de chão, a sombra e o
-  pulo. O Digimon usa a sombra do artista (`layShadow`): a do próprio quadro no parado e no andar, e a
-  do parado sob as ações, deslizando no chão com o desenho, mais a mancha escura sob os pés. O Tamer,
-  que não tem sombra no pacote, usa o próprio quadro achatado (`ground`).
+  `battle/figure.ts` tem o que toda figura divide: pôr o quadro no ponto de chão, o pulo e a sombra,
+  uma só para Digimon, Tamer, NPC e ovo, na batalha e no Hub (`castShadow`): o próprio quadro em
+  preto, deitado no chão para cima e à direita, com a textura do corpo. Nas ações, `footings` diz
+  onde cada quadro pisa. As sombras ficam numa camada só delas, embaixo de todas as figuras.
 - O retrato da conta vai no `GameState` (`account.portrait`, nulo quando segue o Tamer ativo) e
   muda por `PUT /api/portrait`; `PortraitArt` (`ui.tsx`) o desenha das tiras que o jogo já carrega.
 - Leveza:

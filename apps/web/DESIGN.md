@@ -303,7 +303,7 @@ Profundidade por luz, não por relevo. As placas são vidro plano, separadas do 
 - **Botão** (sem sombra externa nem brilho): só o filete interno de 1px na cor da borda (`--edge`); apertado escurece a face e desce 1px.
 - **Brilho ciano** (`box-shadow`/`drop-shadow` de 4 a 18px em `cy`): horizonte, barra acesa sob o título, disco da mão, anel de XP.
 - **Objeto na mão** (`0 14px 26px rgb(0 0 0 / 0.45)`) e **ícone pintado** (`drop-shadow(0 3px 2px rgb(0 0 0 / 0.3))`).
-- **Sombra no campo** (no canvas): a sombra do artista de cada Digimon, preta a 60%, e uma elipse a 50% sob os pés.
+- **Sombra no campo** (no canvas): a silhueta do próprio quadro de cada figura (Digimon, Tamer, NPC, ovo), preta a 32%, deitada no chão para cima e à direita, igual na batalha e no Hub; um salto a clareia até a metade.
 
 ### Named Rules
 **The Light Source Rule.** Brilho colorido só no que emite luz (projeção, fio, ponto de novidade); placa não brilha. Sombra preta, sempre difusa, só no que se ergue sobre a mesa. Nenhuma sombra dura ou deslocada sem desfoque.

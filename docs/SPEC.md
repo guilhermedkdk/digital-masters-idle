@@ -780,15 +780,14 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
 - O cliente carrega o sprite quando o Digimon aparece e solta quando ele sai.
 - A batalha desenha com poucos quadros por segundo e para quando a aba fica escondida.
 - Meta de memória: perto de 2 MB por Digimon na tela, contra uns 20 MB do sprite original. Com o
-  contorno e a sombra do artista, o preparo fica entre 0,6 e 1,1 MB nos rookies numa batalha do
-  Digimundo (Goblimon e Hawkmon passam disso: 1,45 e 1,72 MB), com média de 1,5 MB nas 64 formas e
-  teto de 2,4 MB por espécie: 18 saem reduzidas, a menor escala é a do MegaSeadramon (0,59); a
-  habilidade só carrega na batalha de chefe. A caminhada entre batalhas carrega só nos aliados, com
-  teto próprio de 0,8 MB (média de 0,58 MB): quem passa dele perde nitidez só ao caminhar, e a
-  batalha fica como estava. As tiras de sombra entram nesses tetos e saem a 0,35 da resolução da
-  arte: 0,04 MB em média no parado de cada direção e 0,06 MB no andar. Medida no navegador na fase
-  6: de 1,3 a 2,3 MB para os três Digimon de uma batalha do Digimundo (uns 0,7 MB cada) e 2,3 MB na
-  de chefe, com a habilidade; com a equipe no Hub, o cache fica vazio.
+  contorno, o preparo fica entre 0,6 e 1,1 MB nos rookies numa batalha do Digimundo (Goblimon e
+  Hawkmon passam disso: 1,42 e 1,70 MB), com média de 1,5 MB nas 64 formas e teto de 2,4 MB por
+  espécie: 17 saem reduzidas, a menor escala é a do MegaSeadramon (0,61); a habilidade só carrega
+  na batalha de chefe. A caminhada entre batalhas carrega só nos aliados, com teto próprio de
+  0,8 MB (média de 0,56 MB): quem passa dele perde nitidez só ao caminhar, e a batalha fica como
+  estava. A sombra não custa memória: é o próprio quadro, desenhado de novo no chão. Medida no
+  navegador na fase 6: de 1,3 a 2,3 MB para os três Digimon de uma batalha do Digimundo (uns 0,7 MB
+  cada) e 2,3 MB na de chefe, com a habilidade; com a equipe no Hub, o cache fica vazio.
 - O mapa e os Digimon aparecem na mesma escala: a arte no tamanho dela (1,00×) num palco de PC e a
   0,75× no celular; um palco maior que o recorte do caminho (1024 × 640 px de arte) amplia em vez de
   mostrar além dele. O caminho chega em blocos de chão de 256 px e em objetos recortados no próprio
