@@ -1,5 +1,18 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — A equipe que deslizava entre as batalhas e o campo que travava
+
+**Relato:** no alfa, a equipe às vezes ia até a batalha seguinte deslizando, parada numa pose.
+**Causa:** trocar de batalha esvaziava `actorsRef` até o elenco novo inteiro carregar. Com o inimigo
+de espécie nova a 0,2 s por arquivo, e as tiras pedidas uma depois da outra, a espera durava mais
+que a caminhada: o mapa andava e os corpos antigos ficavam no último quadro. Em `localhost` não
+aparece; para ver, atrase os `.webp` no servidor.
+**Feito:** quem fica no mesmo lugar (`stayingAllies`) segue no palco e andando até o elenco novo
+entrar; as tiras carregam juntas; os inimigos do mapa chegam antes (`enemyFiles`, `preload.ts`).
+**Armadilha:** dois elencos podem carregar ao mesmo tempo e soltar os mesmos efeitos. Se o cancelado
+acabava por último, a contagem do cache caía duas vezes, a textura era destruída em uso e o PixiJS
+parava de desenhar (`addressModeU` de `null`) até recarregar. Soltar agora vale uma vez só (`freed`).
+
 ### 2026-12-21 — O endereço da arte leva a versão dela, e o cache vale para sempre
 
 **Causa:** a arte saía com `no-cache`, então cada carga perguntava de novo ao Render por cada

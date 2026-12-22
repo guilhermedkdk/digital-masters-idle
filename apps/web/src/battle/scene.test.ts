@@ -1,7 +1,7 @@
 import { world } from '@dmi/content'
 import { expect, test } from 'vitest'
 import { NOW, sampleState } from '../test/state'
-import { defeatAfter, farmScene, huntScene, nextAction } from './scene'
+import { defeatAfter, farmScene, huntScene, nextAction, stayingAllies } from './scene'
 
 test("the farm stages the map's boss once its time has come", () => {
   const state = sampleState()
@@ -100,4 +100,20 @@ test('a Hunt under way is staged like a boss fight against its pair, on the cave
   expect(huntScene(state, world)?.huntEnds).toBe(true)
   // The farm stopped for the Hunt, not for the player to bring it back.
   expect(nextAction(state).kind).not.toBe('resume')
+})
+
+test('the team stays on the stage between battles, except whoever left, grew or changed slot', () => {
+  const guilmon = { species: 'guilmon', size: 100 }
+  const terriermon = { species: 'terriermon', size: 110 }
+  const before = [
+    { key: 'ally-1', ...guilmon },
+    { key: 'ally-2', ...terriermon },
+    { key: 'enemy-1', ...guilmon },
+  ]
+  const staying = (allies: (typeof guilmon)[]) => [...stayingAllies(before, { allies })]
+
+  expect(staying([guilmon, terriermon])).toEqual(['ally-1', 'ally-2'])
+  expect(staying([terriermon, guilmon])).toEqual([])
+  expect(staying([{ ...guilmon, size: 101 }, terriermon])).toEqual(['ally-2'])
+  expect(stayingAllies(before, null).size).toBe(0)
 })

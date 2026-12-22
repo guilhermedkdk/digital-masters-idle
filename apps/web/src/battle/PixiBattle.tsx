@@ -42,6 +42,7 @@ import {
   type StageEffects,
   type StageLevelUp,
   type StageTamer,
+  stayingAllies,
 } from './scene'
 import { outroAt, showAt, walkWindow } from './show'
 import {
@@ -328,16 +329,25 @@ async function loadEffect(effect: EffectStrip): Promise<LoadedEffect> {
   return { file: effect.file, frames, height: effect.frameHeight }
 }
 
+// What was already let go of. Two battles that load at once share what was on the stage before them
+// and both let go of it: counted twice, its textures would be destroyed while still drawn.
+const freed = new WeakSet<Actor | LoadedEffect>()
+
 function freeEffect(loaded: LoadedEffect) {
+  if (freed.has(loaded)) return
+  freed.add(loaded)
   for (const frame of loaded.frames) frame.destroy(false)
   cache.release(loaded.file)
 }
 
 function freeActor(actor: Actor) {
+  if (freed.has(actor)) return
+  freed.add(actor)
   for (const loaded of Object.values(actor.strips)) freeStrip(loaded)
 }
 
 function dispose(actor: Actor) {
+  if (freed.has(actor)) return
   actor.root.destroy({ children: true })
   actor.plate.view.destroy({ children: true })
   freeActor(actor)
@@ -1288,7 +1298,9 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
     const previous = actorsRef.current.filter((actor) => !staying.includes(actor))
     for (const actor of leaving.current?.actors ?? []) dispose(actor)
     leaving.current = before && staying.length > 0 ? { scene: before, actors: staying } : null
-    actorsRef.current = []
+    // The team walks on while the next battle's art comes in; `build` then swaps it whole.
+    const team = stayingAllies(previous, next)
+    actorsRef.current = previous.filter(({ key }) => team.has(key))
     castRef.current = null
     ended.current = null
 
@@ -1320,10 +1332,13 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
           const species = world.species[fighter.species]
           if (!set || !species) return null
           const strips: Actor['strips'] = {}
-          try {
-            for (const animation of animations) strips[animation] = await loadStrip(set[animation])
-            if (fighter.side === 'ally' && set.walk) strips.walk = await loadStrip(set.walk)
-          } catch {
+          const load = async (name: keyof Actor['strips'], strip: SpriteStrip) => {
+            strips[name] = await loadStrip(strip)
+          }
+          const loads = animations.map((animation) => load(animation, set[animation]))
+          if (fighter.side === 'ally' && set.walk) loads.push(load('walk', set.walk))
+          const landed = await Promise.allSettled(loads)
+          if (landed.some(({ status }) => status === 'rejected')) {
             // One strip failed: free the ones this fighter holds and stage the battle without it.
             for (const loaded of Object.values(strips)) freeStrip(loaded)
             return null
@@ -1404,7 +1419,8 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
     }
 
     void build().then(() => {
-      for (const actor of previous) dispose(actor)
+      // A battle that took over meanwhile may still have some of them on the stage.
+      for (const actor of previous) if (!actorsRef.current.includes(actor)) dispose(actor)
       if (effectsRef.current !== previousEffects) {
         for (const effect of previousEffects.values()) freeEffect(effect)
       }

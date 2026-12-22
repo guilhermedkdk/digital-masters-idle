@@ -108,6 +108,25 @@ export type BattleView = (props: {
 export const refKey = (ref: Pick<FighterRef, 'side'> & { slot: number }) =>
   `${ref.side}-${ref.slot}`
 
+/**
+ * The allies of one battle, by `refKey`, who stand in the same slot of the next: they stay on the
+ * stage and walk on while the art of whoever enters is still coming.
+ */
+export function stayingAllies(
+  before: readonly { key: string; species: string; size: number }[],
+  next: Pick<BattleScene, 'allies'> | null,
+): Set<string> {
+  const allies = new Map(
+    next?.allies.map((each, index) => [refKey({ side: 'ally', slot: index + 1 }), each]),
+  )
+  return new Set(
+    before.flatMap(({ key, species, size }) => {
+      const ally = allies.get(key)
+      return ally?.species === species && ally.size === size ? [key] : []
+    }),
+  )
+}
+
 const SLOTS = [1, 2, 3] as const
 
 function toFarmTeam(members: FarmMember[]): Farm['team'] | null {
