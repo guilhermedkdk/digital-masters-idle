@@ -1,5 +1,18 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — O Tamer que deslizava depois do giro, só no Firefox e no Safari
+
+**Relato:** na criação de conta em produção, na máquina de um testador, o Tamer parado passava de lado
+"como páginas de um livro" e sumia uma vez por segundo.
+**Causa:** o giro (`sprite-once`) e o parado (`sprite-idle`) usam os mesmos `@keyframes strip-idle`,
+então trocar a classe no mesmo elemento não cria animação nova. Se o giro já acabou quando o
+temporizador faz a troca, Firefox e WebKit reaproveitam a animação com o `--strip-end` antigo: o
+passo do giro (54 px no Davis) numa tira de quadros de 47. O Chromium recalcula, por isso não aparecia
+no Chrome nem no Brave. Não é sprite faltando: com as imagens já carregadas o defeito é o mesmo.
+**Feito:** `TamerFigure` dá `key={strip.file}` ao `Strip`, e o parado nasce em elemento próprio.
+**Regra:** duas animações seguidas com os mesmos keyframes e `var()` diferente pedem elemento novo.
+Encenação em CSS se confere também no Firefox.
+
 ### 2026-12-21 — Lugar novo no campo só aparece inteiro
 
 **Feito:** trocar de mapa, entrar num Altar ou voltar ao Hub deixava ver o chão chegando em blocos

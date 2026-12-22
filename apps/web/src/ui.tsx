@@ -496,9 +496,11 @@ export function TamerFigure(props: { tamer: string }) {
     left: -Math.round(strip.anchor.x * scale),
     top: -Math.round(strip.anchor.y * scale),
   }
+  // Keyed, so the idle starts an animation of its own: Firefox and Safari revive a finished one with
+  // the steps it had, and the turn's wider frames would slide the idle's strip.
   return (
     <span className="tamer-figure" style={style}>
-      <Strip strip={strip} scale={scale} motion={turning ? 'once' : 'loop'} />
+      <Strip key={strip.file} strip={strip} scale={scale} motion={turning ? 'once' : 'loop'} />
     </span>
   )
 }

@@ -249,6 +249,23 @@ test('deleting the account asks for the nickname, then returns to the sign-in', 
   expect(deleteAccount).toHaveBeenCalledWith(nickname)
 })
 
+test('the Tamer on stage plays the idle on an element of its own after the turn', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const me = () => Promise.reject(new ApiError(403, 'signup-pending'))
+    const { container } = render(<App api={fakeApi({ me })} Battle={Battle} />)
+    await screen.findByRole('textbox', { name: texts.ui.createAccount.nickname })
+    const strip = () => container.querySelector('.tamer-figure .sprite')
+    const turn = strip()
+    expect(turn?.classList).toContain('sprite-once')
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(strip()?.classList).toContain('sprite-idle')
+    expect(strip()).not.toBe(turn)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('a new player picks a starter and a nickname, then lands in the game', async () => {
   const createAccount = vi.fn(() => Promise.resolve(sampleState()))
   render(
