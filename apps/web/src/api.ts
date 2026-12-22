@@ -39,7 +39,8 @@ export interface Api {
   logout(): Promise<void>
   /** Deletes the signed-in account; its nickname, typed again, confirms it. */
   deleteAccount(nickname: string): Promise<void>
-  setTeam(digimon: string[], skillOrder: string[]): Promise<GameState>
+  /** Fields the team in this order; the skills run in the same one. */
+  setTeam(digimon: string[]): Promise<GameState>
   setTamer(tamer: string): Promise<GameState>
   /** Picks the account's portrait; null goes back to the active Tamer. */
   setPortrait(portrait: AccountPortrait | null): Promise<GameState>
@@ -119,7 +120,7 @@ export const httpApi: Api = {
   devLogin: (user) => call('POST', '/api/auth/dev', { user }),
   logout: () => call('POST', '/api/auth/logout'),
   deleteAccount: (nickname) => call('DELETE', '/api/account', { nickname }),
-  setTeam: (digimon, skillOrder) => call('PUT', '/api/team', { digimon, skillOrder }),
+  setTeam: (digimon) => call('PUT', '/api/team', { digimon }),
   setTamer: (tamer) => call('PUT', '/api/tamer', { tamer }),
   setPortrait: (portrait) => call('PUT', '/api/portrait', { portrait }),
   farm: (map) => call('PUT', '/api/farm', { map }),

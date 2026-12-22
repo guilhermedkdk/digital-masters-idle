@@ -28,9 +28,8 @@ test('a farm moved to another map stages another battle, though its count goes o
   expect(farmScene(moved, world)?.key).not.toBe(farmScene(here, world)?.key)
 })
 
-test('a battle the player starts again is another battle, though its count stays', () => {
-  // Another team, order or Tamer: the server drops the battle under way and starts it again at
-  // the request's instant, with the same count.
+test('a battle that starts again is another battle, even with the same count', () => {
+  // Sending the team out again from the Hub keeps the count.
   const fighting = sampleState()
   const restarted = sampleState()
   restarted.farm.nextBattleAt = fighting.farm.nextBattleAt + 700

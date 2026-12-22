@@ -39,7 +39,8 @@ export function heldUntil(scene: BattleScene): number {
  * though the state has moved on: a farm boss through its outcome too. The farm battle that follows
  * is then staged whole, from the walk to it, as late as that takes; the battles after it win the
  * lag back on their rests. A state that changes before the battle really ended is the player's
- * doing, and takes the stage at once; so does a move to another map, even from a boss outcome.
+ * doing, and takes the stage at once; so does a move to another map, even from a boss outcome, and
+ * so does the battle that starts at `restartAt`, which the stage opens afresh.
  */
 export function stageScene(input: {
   shown: BattleScene | null
@@ -47,9 +48,12 @@ export function stageScene(input: {
   now: number
   /** How long the team walks to a battle of a map (`walkMsTo`). */
   walkMs?: (map: string, index: number) => number
+  /** When the battle of a team that just changed starts, on the state's own clock. */
+  restartAt?: number | null
 }): BattleScene | null {
   const { shown, live, now, walkMs = () => WALK_MS } = input
   if (shown && live?.key === shown.key) return shown
+  if (live?.kind === 'farm' && live.startsAt === input.restartAt) return { ...live, fresh: true }
   const over = shown !== null && now >= endOf(shown) - lagOf(shown)
   const moved = shown?.kind === 'farm' && live?.kind === 'farm' && live.map !== shown.map
   if (shown && over && !moved && now < heldUntil(shown)) return shown

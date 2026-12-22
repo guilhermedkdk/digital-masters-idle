@@ -2,6 +2,7 @@ import { classification, texts, world } from '@dmi/content'
 import type { DigimonView } from '@dmi/protocol'
 import type { CSSProperties, ReactNode } from 'react'
 import { Closeup, Emblem, GradeCrest, LevelSeal } from '../ui'
+import { useStageHp } from './stage-hp'
 
 // The close-up is laid out for a tile of this size and centred in any other.
 const ART = { width: 132, height: 108 }
@@ -87,7 +88,7 @@ function TileFace(props: {
  * A Digimon the player owns as the one tile of the game: its close-up on the field of its affinity
  * with its element faint behind, the level seal, the marks of what it is and its name on the plate.
  * The collection lists them, the box beside the rail offers them and the rail holds the team in
- * them: there `turn`, the place in the skill order, stands hollow over the corner in the marks' stead.
+ * them: there `turn`, the place on the field, stands hollow over the corner in the marks' stead.
  */
 export function DigimonTile(props: {
   digimon: DigimonView
@@ -99,12 +100,13 @@ export function DigimonTile(props: {
   onClick: () => void
 }) {
   const { digimon, pressed } = props
+  const hp = useStageHp(digimon)
   return (
     <button
       type="button"
       className="digi-tile"
       data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
-      data-fallen={digimon.hp === 0}
+      data-fallen={hp === 0}
       aria-pressed={pressed}
       disabled={props.disabled}
       onClick={props.onClick}

@@ -347,6 +347,33 @@ export function bossClocksOnLeave(input: {
 }
 
 /**
+ * The farm once who fights changes at `now` (another team, order, form or Tamer): the battle under
+ * way is dropped unpaid and the team walks one rest to the next encounter, never back into the one
+ * it left. A stopped farm only gives up its called boss. Call it on a settled farm.
+ */
+export function restartFarm(input: {
+  farm: Pick<Farm, 'map' | 'status' | 'nextBattleAt' | 'battleIndex' | 'bossClocks' | 'bossCalled'>
+  world: World
+  now: number
+}): Pick<Farm, 'nextBattleAt' | 'battleIndex' | 'bossClocks' | 'bossCalled'> {
+  const { farm, world, now } = input
+  const bossClocks = bossClocksOnLeave(input)
+  if (farm.status !== 'farming') {
+    return { nextBattleAt: now, battleIndex: farm.battleIndex, bossClocks, bossCalled: false }
+  }
+  // The stored clock counts the rest ahead, as after a settled battle (`bossClockAt`).
+  const clocks = hasBossClock(mapOf(world, farm.map))
+    ? { ...bossClocks, [farm.map]: (bossClocks[farm.map] ?? 0) + REST_MS }
+    : bossClocks
+  return {
+    nextBattleAt: now + REST_MS,
+    battleIndex: farm.battleIndex + 1,
+    bossClocks: clocks,
+    bossCalled: false,
+  }
+}
+
+/**
  * The boss clocks left at `now`: more than a minute without a request, or ten minutes out of combat,
  * resets every map's clock, not only the one left (HUNT6).
  */

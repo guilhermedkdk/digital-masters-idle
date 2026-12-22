@@ -690,14 +690,17 @@ test('in the Hub the Tamer walks the city, and talking to a point opens its scre
   expect(await screen.findByRole('heading', { name: texts.ui.eggs.title })).toBeDefined()
 })
 
-test('the rail sets the skill order apart from the field order, in place', async () => {
+// The team's window: the hand on the table behind it has the same controls.
+const teamWindow = () => within(screen.getByRole('region', { name: texts.ui.teamScreen.title }))
+
+test('the rail sets the order on the field, in place', async () => {
   const setTeam = vi.fn(() => Promise.resolve(sampleState()))
   render(
     <App api={fakeApi({ me: () => Promise.resolve(sampleState()), setTeam })} Battle={Battle} />,
   )
 
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.dock.edit }))
-  const order = screen.getByRole('list', { name: texts.ui.teamScreen.skillOrder })
+  const order = teamWindow().getByRole('list', { name: texts.ui.teamScreen.places })
   expect(
     within(order)
       .getAllByRole('listitem')
@@ -721,13 +724,56 @@ test('the rail sets the skill order apart from the field order, in place', async
     { key: ' ' },
   )
 
-  expect(setTeam).toHaveBeenCalledWith(['d1', 'd2'], ['d2', 'd1'])
+  expect(setTeam).toHaveBeenCalledWith(['d2', 'd1'])
   // The window stays: the next change is made on the same screen.
-  expect(await screen.findByRole('status')).toHaveProperty(
+  expect(await teamWindow().findByRole('status')).toHaveProperty(
     'textContent',
     fill(texts.ui.teamScreen.dropped, { name: 'Gabumon', turn: 1 }),
   )
   expect(screen.getByRole('heading', { name: texts.ui.teamScreen.title })).toBeDefined()
+})
+
+test('the hand on the table reorders and takes out a Digimon without opening the team', async () => {
+  const setTeam = vi.fn(() => Promise.resolve(sampleState()))
+  render(
+    <App api={fakeApi({ me: () => Promise.resolve(sampleState()), setTeam })} Battle={Battle} />,
+  )
+
+  const hand = await screen.findByRole('list', { name: texts.ui.teamScreen.places })
+  const grip = within(hand).getByRole('button', {
+    name: fill(texts.ui.teamScreen.turnOf, { name: 'Gabumon', turn: 2, count: 2 }),
+  })
+  fireEvent.keyDown(grip, { key: ' ' })
+  fireEvent.keyDown(grip, { key: 'ArrowLeft' })
+  fireEvent.keyDown(
+    within(hand).getByRole('button', {
+      name: fill(texts.ui.teamScreen.turnOf, { name: 'Gabumon', turn: 1, count: 2 }),
+    }),
+    { key: ' ' },
+  )
+  expect(setTeam).toHaveBeenLastCalledWith(['d2', 'd1'])
+
+  const remove = within(hand).getByRole('button', {
+    name: fill(texts.ui.teamScreen.remove, { name: 'Agumon' }),
+  }) as HTMLButtonElement
+  await waitFor(() => expect(remove.disabled).toBe(false))
+  fireEvent.click(remove)
+  expect(setTeam).toHaveBeenLastCalledWith(['d2'])
+  await waitFor(() => expect(remove.disabled).toBe(false))
+  expect(screen.queryByRole('heading', { name: texts.ui.teamScreen.title })).toBeNull()
+})
+
+test('the last Digimon of the team has no key to take it out', async () => {
+  const state = sampleState()
+  state.farm = { ...state.farm, team: ['d1'], skillOrder: ['d1'] }
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+
+  const hand = await screen.findByRole('list', { name: texts.ui.teamScreen.places })
+  expect(
+    within(hand).queryByRole('button', {
+      name: fill(texts.ui.teamScreen.remove, { name: 'Agumon' }),
+    }),
+  ).toBeNull()
 })
 
 test('a Digimon picked up from the keyboard goes back where it was on Escape', async () => {
@@ -737,20 +783,20 @@ test('a Digimon picked up from the keyboard goes back where it was on Escape', a
   )
 
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.dock.edit }))
-  const grip = screen.getByRole('button', {
+  const grip = teamWindow().getByRole('button', {
     name: fill(texts.ui.teamScreen.turnOf, { name: 'Agumon', turn: 1, count: 2 }),
   })
   fireEvent.keyDown(grip, { key: 'Enter' })
   fireEvent.keyDown(grip, { key: 'ArrowDown' })
   fireEvent.keyDown(
-    screen.getByRole('button', {
+    teamWindow().getByRole('button', {
       name: fill(texts.ui.teamScreen.turnOf, { name: 'Agumon', turn: 2, count: 2 }),
     }),
     { key: 'Escape' },
   )
 
   expect(
-    screen.getByRole('button', {
+    teamWindow().getByRole('button', {
       name: fill(texts.ui.teamScreen.turnOf, { name: 'Agumon', turn: 1, count: 2 }),
     }),
   ).toBeDefined()
@@ -1105,7 +1151,7 @@ test('a Jogress with a favorite parent unlocks its confirmation after 5 s (J2, I
 
 // A Digimon's tile on the rail, the one that opens its sheet, not its grip.
 function railCard(name: string) {
-  const order = screen.getByRole('list', { name: texts.ui.teamScreen.skillOrder })
+  const order = teamWindow().getByRole('list', { name: texts.ui.teamScreen.places })
   const item = within(order)
     .getAllByRole('listitem')
     .find((each) => each.textContent?.includes(name))
@@ -1147,7 +1193,7 @@ test('the box beside the rail holds a form to its limit and swaps in place', asy
   fireEvent.click(railCard('Agumon'))
   fireEvent.click(second)
 
-  await waitFor(() => expect(setTeam).toHaveBeenCalledWith(['d3', 'd2'], ['d3', 'd2']))
+  await waitFor(() => expect(setTeam).toHaveBeenCalledWith(['d3', 'd2']))
   // Saved, the box closes and the window stays on the team.
   await waitFor(() => expect(screen.queryByRole('region', { name: /^Trocar/ })).toBeNull())
   expect(screen.getByRole('heading', { name: texts.ui.teamScreen.title })).toBeDefined()
@@ -1182,11 +1228,16 @@ test('the box takes a Digimon out of the team, never the last one', async () => 
   )
 
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.dock.swap }))
+  const box = screen.getByRole('region', {
+    name: fill(texts.ui.teamScreen.swapOf, { name: 'Agumon' }),
+  })
   fireEvent.click(
-    screen.getByRole('button', { name: fill(texts.ui.teamScreen.remove, { name: 'Agumon' }) }),
+    within(box).getByRole('button', {
+      name: fill(texts.ui.teamScreen.remove, { name: 'Agumon' }),
+    }),
   )
 
-  await waitFor(() => expect(setTeam).toHaveBeenCalledWith(['d2'], ['d2']))
+  await waitFor(() => expect(setTeam).toHaveBeenCalledWith(['d2']))
 })
 
 test('the box closes on Escape and leaves the window open', async () => {

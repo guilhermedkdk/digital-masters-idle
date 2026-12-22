@@ -164,6 +164,7 @@ test('the team takes distinct forms, and an evolution that repeats one pushes th
     .returning({ id: digimon.id })
   if (!agumon || !greymon) throw new Error('no team')
 
+  await state('PUT', '/api/farm', { map: me.farm.map })
   const team = await state('PUT', '/api/team', { digimon: [agumon.id, greymon.id] })
   expect(team.farm.team).toEqual([agumon.id, greymon.id])
   const [twin] = await server.db
@@ -181,6 +182,8 @@ test('the team takes distinct forms, and an evolution that repeats one pushes th
     await browser.request('POST', `/api/digimon/${agumon.id}/evolve`, { to: 'greymon' })
   ).json<EvolveResponse>()
   expect(evolved.result.removed).toEqual([agumon.id])
+  // Who fights changed, so the battle under way is dropped for another one.
+  expect(evolved.state.farm.battleIndex).toBe(team.farm.battleIndex + 1)
   expect(evolved.state.farm.team).toEqual([greymon.id])
   expect(evolved.state.farm.skillOrder).toEqual([greymon.id])
 })

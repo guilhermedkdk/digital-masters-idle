@@ -61,6 +61,7 @@ import {
 } from './staging'
 import { createTamer, TAMER_FACING, type TamerFigure } from './tamer'
 import {
+  FRESH_WALK_MS,
   placeOf,
   type Shot,
   shotAhead,
@@ -102,6 +103,8 @@ const SHAKE_ART_PX = { dealt: 3.2, taken: 1.4, most: 4 }
 const AHEAD_MS = 2500
 // A place whose art never lands is shown anyway after this long, with what it has.
 const PLACE_WAIT_MS = 10_000
+// A team that starts over closes the stage at least this long, or cached art would only blink it.
+const FRESH_HOLD_MS = 320
 // The enemies notice the team as it arrives: a mark over each, one just after the other.
 const ALERT_MS = 620
 const ALERT_STAGGER_MS = 90
@@ -378,6 +381,8 @@ interface PlaceGate {
   map: string | null
   // When the wait for a new map started; 0 with none on.
   since: number
+  // The battle that last closed the stage for a team starting over.
+  fresh: string | null
   // Whether the Tamer's art is in, or gave up.
   tamer: boolean
   wait(): void
@@ -644,7 +649,11 @@ function drawFrame(app: Application, refs: FrameRefs) {
   // Between battles the team walks along the map's path to the stop where the next enemies wait.
   const phase = current.staging ? showAt(current, now) : null
   const route = sprites.walks[current.map]
-  const pace = { in: walkMsTo(route, current.index), out: walkMsTo(route, current.index + 1) }
+  const walkIn = walkMsTo(route, current.index)
+  const pace = {
+    in: current.fresh ? Math.max(FRESH_WALK_MS, walkIn) : walkIn,
+    out: walkMsTo(route, current.index + 1),
+  }
   const walk = walkAt({ ...current, ...walkWindow(current, pace.out) }, now, pace)
   const field = fieldOf(width, height, refs.covered)
   const { zoom, labelScale } = field
@@ -660,17 +669,22 @@ function drawFrame(app: Application, refs: FrameRefs) {
       field,
     })
   } else ready.map.clear()
-  // A new map shows only once its ground, its fighters and the Tamer are all in. A wait under way
-  // goes on even back on the map last shown, or nothing would end it.
-  if (place.map !== current.map || place.since !== 0) {
+  // A new map, or a team starting over, shows only once its ground, its fighters and the Tamer are
+  // all in. A wait under way goes on even back on the map last shown, or nothing would end it.
+  const startsOver = current.fresh === true && place.fresh !== current.key
+  if (place.map !== current.map || place.since !== 0 || startsOver) {
     const at = performance.now()
-    if (place.since === 0) {
+    if (place.since === 0 || startsOver) {
       place.since = at
+      if (startsOver) place.fresh = current.key
       place.wait()
     }
     const drawn = !route || ready.map.settled()
     if (
-      (drawn && refs.cast?.key === current.key && place.tamer) ||
+      (drawn &&
+        refs.cast?.key === current.key &&
+        place.tamer &&
+        (!current.fresh || at - place.since >= FRESH_HOLD_MS)) ||
       at - place.since > PLACE_WAIT_MS
     ) {
       place.map = current.map
@@ -1049,6 +1063,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
   const placeRef = useRef<PlaceGate>({
     map: null,
     since: 0,
+    fresh: null,
     tamer: true,
     wait: place.wait,
     arrive: place.arrive,
@@ -1284,7 +1299,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
     // Whoever is still being deleted finishes going on the stage that follows, on the same map.
     const next = sceneRef.current
     const deleting =
-      before && next && next.map === before.map
+      before && next && next.map === before.map && !next.fresh
         ? new Set(
             deletingAt({
               log: before.log,

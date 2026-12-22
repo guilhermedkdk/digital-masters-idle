@@ -36,6 +36,17 @@ test('a common battle goes on the stage as the state tells it', () => {
   expect(stageScene({ shown: farm, live: null, now: 9_000 })).toBeNull()
 })
 
+test('the battle of a team that just changed takes the stage afresh, even from a boss outcome', () => {
+  const shown = scene({ staging: { introAt: null, outro: true } })
+  const live = scene({ index: 5, mode: 'farm', startsAt: 21_000 })
+  const input = { shown, live, now: 19_000 }
+  expect(stageScene(input)).toBe(shown)
+  const fresh = stageScene({ ...input, restartAt: 21_000 })
+  expect(fresh).toMatchObject({ key: live.key, startsAt: 21_000, fresh: true })
+  // It stays as it is while it plays.
+  expect(stageScene({ ...input, shown: fresh, restartAt: 21_000 })).toBe(fresh)
+})
+
 test('a boss seen before it starts opens with the VS cut, as late as the cut needs', () => {
   // Seen 1.1 s before its start: the cut takes 2.25 s, so the fight is staged 1.15 s late.
   const staged = stageScene({ shown: null, live: scene(), now: 8_900 })

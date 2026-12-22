@@ -30,6 +30,7 @@ import {
   skillMark,
   traitMark,
 } from './skill'
+import { useStageHp } from './stage-hp'
 
 const SIZE_MIN = Math.min(...Object.values(SIZE_RANGES).map(({ min }) => min))
 const SIZE_MAX = Math.max(...Object.values(SIZE_RANGES).map(({ max }) => max))
@@ -562,6 +563,7 @@ export function DigimonSheet(props: {
   run: Run
 }) {
   const { digimon, state, api, act, run } = props
+  const hp = useStageHp(digimon)
   const [removed, setRemoved] = useState<string[]>([])
   const [sequence, setSequence] = useState<{
     from: string
@@ -606,19 +608,19 @@ export function DigimonSheet(props: {
     <div ref={root} className="sheet-room">
       <div className="sheet" data-affinity={species.affinity}>
         <div className="sheet-side">
-          <span className={`member sheet-face ${digimon.hp === 0 ? 'member-fallen' : ''}`}>
+          <span className={`member sheet-face ${hp === 0 ? 'member-fallen' : ''}`}>
             <DigimonFace digimon={digimon} bare />
           </span>
           <div className="sheet-meters">
             <span className="sheet-meter">
               <span className="sheet-meter-label">{texts.ui.collection.statNames.hp}</span>
               <Bar
-                value={digimon.hp}
+                value={hp}
                 max={digimon.maxHp}
                 label={fill(texts.ui.team.hp, { species: name })}
               />
               <span className="numeric">
-                {formatNumber(digimon.hp)} / {formatNumber(digimon.maxHp)}
+                {formatNumber(hp)} / {formatNumber(digimon.maxHp)}
               </span>
             </span>
             <span className="sheet-meter">

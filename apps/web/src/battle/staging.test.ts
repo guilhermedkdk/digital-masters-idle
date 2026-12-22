@@ -2,6 +2,7 @@ import { world } from '@dmi/content'
 import { type BattleLog, type Combatant, simulateBattle } from '@dmi/game'
 import { expect, test } from 'vitest'
 import {
+  allyHpAt,
   castOrder,
   DEFEAT_MS,
   deletingAt,
@@ -65,6 +66,12 @@ test('before anything happens every fighter idles at full HP', () => {
   expect(frame.floats).toEqual([])
   expect(frame.strikes).toEqual([])
   expect(frame.over).toBe(false)
+})
+
+test('the HP of an ally follows each blow, and tells when it next changes', () => {
+  expect(allyHpAt({ log: duel, atMs: -500 })).toEqual({ hp: [65], nextAt: 1500 })
+  expect(allyHpAt({ log: duel, atMs: 1500 })).toEqual({ hp: [34], nextAt: 3000 })
+  expect(allyHpAt({ log: duel, atMs: 60_000 })).toEqual({ hp: duel.end.allies, nextAt: null })
 })
 
 test('an attacker winds up before its hit lands, and the damage floats for a moment', () => {

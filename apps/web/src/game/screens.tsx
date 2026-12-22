@@ -68,6 +68,7 @@ import { IncubatorPod, IncubatorStatus } from './incubator'
 import { lineageOf } from './lineage'
 import { DigimonFace, POTION_ICONS, PotionsControl } from './panels'
 import { DigimonSheet, FavoriteStar, Quality, StatDiamond, StepForm } from './sheet'
+import { useStageHp } from './stage-hp'
 import { TeamScreen } from './team'
 import { DigimonTile } from './tile'
 
@@ -241,6 +242,7 @@ function CollectionPeek(props: {
   onOpen: () => void
 }) {
   const { id, digimon, state, api, act, onOpen } = props
+  const hp = useStageHp(digimon)
   const species = world.species[digimon.species]
   if (!species) return null
   const name = texts.species[digimon.species] ?? digimon.species
@@ -258,7 +260,7 @@ function CollectionPeek(props: {
         />
       </header>
       <div className="collection-peek-top">
-        <span className={`member collection-peek-face ${digimon.hp === 0 ? 'member-fallen' : ''}`}>
+        <span className={`member collection-peek-face ${hp === 0 ? 'member-fallen' : ''}`}>
           <DigimonFace digimon={digimon} bare />
         </span>
         <div className="collection-peek-facts">

@@ -5,6 +5,7 @@ import {
   type Farm,
   maxHp,
   nextFarmBattle,
+  restartFarm,
   type Sheet,
   settleFarm,
   simulateBattle,
@@ -93,6 +94,32 @@ test('a full bar stays full when the team leaves during the rest it already coun
   expect(resting.nextBattleAt).toBe(4000)
   expect(bossClocksOnLeave({ farm: resting, world: testWorld, now: 2000 })).toEqual({ lair: CYCLE })
   expect(callBoss({ farm: resting, world: testWorld, now: 2000 })).not.toBeNull()
+})
+
+test('a team that changes walks to another encounter and keeps its boss clock', () => {
+  // The battle that started at 0 is dropped at 5 s: 5 s farmed, whatever the changes in a row.
+  const start = farm({ map: 'lair', ...strongTeam(), bossClocks: { lair: 60_000 } })
+  const restarted = { ...start, ...restartFarm({ farm: start, world: testWorld, now: 5000 }) }
+  expect(restarted).toMatchObject({ nextBattleAt: 7000, battleIndex: start.battleIndex + 1 })
+
+  const read = (each: Farm, now: number) =>
+    bossClocksOnLeave({ farm: each, world: testWorld, now }).lair
+  expect(read(restarted, 5000)).toBe(65_000)
+  const again = { ...restarted, ...restartFarm({ farm: restarted, world: testWorld, now: 6000 }) }
+  expect(read(again, 6000)).toBe(66_000)
+})
+
+test('changing the team gives a called boss up, and moves nothing on a stopped farm', () => {
+  const called = farm({ map: 'lair', ...strongTeam(), bossCalled: true })
+  const after = { ...called, ...restartFarm({ farm: called, world: testWorld, now: 5000 }) }
+  expect(after.bossCalled).toBe(false)
+  expect(bossClocksOnLeave({ farm: after, world: testWorld, now: 5000 })).toEqual({})
+
+  const stopped = farm({ map: 'lair', status: 'stopped', bossClocks: { lair: 60_000 } })
+  expect(restartFarm({ farm: stopped, world: testWorld, now: 5000 })).toMatchObject({
+    battleIndex: stopped.battleIndex,
+    bossClocks: { lair: 60_000 },
+  })
 })
 
 test('beating a farm boss pays 5 DNA, five times the bits and three times the experience', () => {

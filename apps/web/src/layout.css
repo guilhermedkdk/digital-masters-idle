@@ -3789,7 +3789,11 @@
   top: 14px;
   left: calc(var(--mid) - var(--card) / 2 + (var(--slot) - 1) * (var(--card) + 10px));
   width: var(--card);
-  transition: translate 180ms var(--ease-out);
+  transition:
+    translate 180ms var(--ease-out),
+    left 180ms var(--ease-out);
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 /* Each card stands on a pad of light projected by the table. */
@@ -5131,12 +5135,12 @@
   user-select: none;
 }
 
-.team-rail-list[data-settling="true"] .team-rail-slot,
-.team-rail-slot[data-lifted="true"] {
+[data-settling="true"] > :is(.team-rail-slot, .fan-slot),
+:is(.team-rail-slot, .fan-slot)[data-lifted="true"] {
   transition: none;
 }
 
-.team-rail-slot[data-lifted="true"] {
+:is(.team-rail-slot, .fan-slot)[data-lifted="true"] {
   z-index: 2;
 }
 
@@ -5155,23 +5159,39 @@
   cursor: grabbing;
 }
 
+/* The hand's rectangle tilts the same way; its frame is painted, so only its shadow deepens. */
+.fan-slot > .member {
+  transition: rotate 160ms var(--ease-out);
+}
+
+.fan-slot[data-lifted="true"] > .member {
+  rotate: -2deg;
+  cursor: grabbing;
+}
+
+.fan-slot[data-lifted="true"] .member-frame {
+  filter: drop-shadow(0 16px 16px rgb(0 0 0 / 0.6));
+}
+
 @media (hover: hover) {
-  .team-rail-slot[data-movable="true"] > .digi-tile {
+  :is(.team-rail-slot, .fan-slot)[data-movable="true"]:not([data-lifted="true"])
+    > :is(.digi-tile, .member) {
     cursor: grab;
   }
 }
 
 @media (min-width: 1081px) {
-  .team-rail-slot[data-movable="true"] {
+  :is(.team-rail-slot, .fan-slot)[data-movable="true"] {
     touch-action: none;
   }
 }
 
-/* The grip: a tab over the tile with the pull bar of a drawer, and the keyboard's handle. */
-.team-rail-grip {
+/* The grip: a tab with the pull bar of a drawer, over the tile or the hand's rectangle, and the
+   keyboard's handle. */
+.team-grip {
   position: absolute;
   top: -13px;
-  left: calc(var(--rail-tile) / 2 - 27px);
+  left: calc(var(--rail-tile, 100%) / 2 - 27px);
   display: grid;
   place-items: center;
   width: 54px;
@@ -5187,7 +5207,7 @@
     border-color 120ms ease-out;
 }
 
-.team-rail-grip::before {
+.team-grip::before {
   content: "";
   width: 28px;
   height: 4px;
@@ -5198,23 +5218,23 @@
 }
 
 /* Nothing to reorder, or a Hunt in the way: no grip to promise it. */
-.team-rail-grip:disabled {
+.team-grip:disabled {
   visibility: hidden;
 }
 
-.team-rail-slot[data-movable="true"]:hover .team-rail-grip,
-.team-rail-slot[data-lifted="true"] .team-rail-grip,
-.team-rail-grip[aria-pressed="true"] {
+:is(.team-rail-slot, .fan-slot)[data-movable="true"]:hover .team-grip,
+:is(.team-rail-slot, .fan-slot)[data-lifted="true"] .team-grip,
+.team-grip[aria-pressed="true"] {
   border-color: var(--gold);
 }
 
-.team-rail-slot[data-movable="true"]:hover .team-rail-grip::before,
-.team-rail-slot[data-lifted="true"] .team-rail-grip::before,
-.team-rail-grip[aria-pressed="true"]::before {
+:is(.team-rail-slot, .fan-slot)[data-movable="true"]:hover .team-grip::before,
+:is(.team-rail-slot, .fan-slot)[data-lifted="true"] .team-grip::before,
+.team-grip[aria-pressed="true"]::before {
   background: var(--gold-hi);
 }
 
-.team-rail-slot[data-lifted="true"] .team-rail-grip {
+:is(.team-rail-slot, .fan-slot)[data-lifted="true"] .team-grip {
   rotate: -2deg;
   translate: -2px 2px;
 }
@@ -5405,13 +5425,59 @@
   flex: none;
   gap: 6px;
   height: 34px;
-  background: color-mix(in srgb, var(--danger) 9%, transparent);
+}
+
+/* The same act as a key on the Digimon itself, under the seal of its corner: it comes with the
+   pointer or the focus, and stays in sight where there is no pointer to rest. */
+.team-remove {
+  position: absolute;
+  z-index: 3;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+
+.team-rail-slot > .team-remove {
+  top: 8px;
+  left: calc(var(--rail-tile) - 36px);
+}
+
+.fan-slot > .team-remove {
+  top: 20.5%;
+  right: 8%;
+}
+
+/* A finger's room around a small key. */
+.team-remove::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+@media (hover: hover) {
+  .team-remove {
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+
+  :is(.team-rail-slot, .fan-slot):is(:hover, :focus-within) > .team-remove {
+    opacity: 1;
+  }
+}
+
+[data-lifted="true"] > .team-remove {
+  visibility: hidden;
+}
+
+.team-picker-remove,
+.team-remove {
+  background: color-mix(in srgb, var(--danger) 9%, rgb(12 26 47));
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--danger) 55%, transparent);
   color: color-mix(in srgb, var(--danger) 55%, #fff);
 }
 
-.team-picker-remove:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger) 18%, transparent);
+:is(.team-picker-remove, .team-remove):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 18%, rgb(12 26 47));
   box-shadow:
     inset 0 0 0 1.5px var(--danger),
     inset 0 -3px 0 var(--danger);
@@ -11235,7 +11301,7 @@ button.incubator-pod[data-state="free"]:hover {
     height: 182px;
   }
 
-  .team-rail-grip {
+  .team-grip {
     left: calc(50% - 27px);
   }
 
@@ -11259,7 +11325,7 @@ button.incubator-pod[data-state="free"]:hover {
     grid-row: 1 / -1;
   }
 
-  .team-rail-slot[data-movable="true"] {
+  :is(.team-rail-slot, .fan-slot)[data-movable="true"] {
     touch-action: pan-y;
   }
 

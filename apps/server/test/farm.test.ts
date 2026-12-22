@@ -70,7 +70,9 @@ test('changing the team restarts the battle with the new members', async () => {
   const changed = await browser.request('PUT', '/api/team', { digimon: [agumon.id] })
   expect(changed.json<GameState>().farm).toMatchObject({
     team: [agumon.id],
-    nextBattleAt: server.now(),
+    // Another encounter, after the walk to it.
+    nextBattleAt: server.now() + 2000,
+    battleIndex: state.farm.battleIndex + 1,
   })
 
   const unknown = await browser.request('PUT', '/api/team', {

@@ -29,6 +29,8 @@ import type { Act } from './Game'
 import { IncubatorNest, IncubatorPod, IncubatorStatus } from './incubator'
 import type { LevelUp } from './moments'
 import type { Open } from './screens'
+import { useStageHp } from './stage-hp'
+import { MAX_TEAM, TeamRemove, teamOf, useTeamOrder } from './team-order'
 
 /** A door in the plate's options menu: the rare ones, like the credits and leaving. */
 export type PlateOption = {
@@ -472,7 +474,8 @@ export function DigimonFace(props: {
   const stats = statsOf(digimon)
   const name = texts.species[digimon.species] ?? digimon.species
   const element = classification[digimon.species]?.element
-  const fallen = digimon.hp === 0
+  const hp = useStageHp(digimon)
+  const fallen = hp === 0
   const toNext = experienceToNext(digimon.level)
   const capped = digimon.level >= MAX_DIGIMON_LEVEL
   const sealed = useTurned(rise?.key, SEAL_TURN_MS)
@@ -503,14 +506,14 @@ export function DigimonFace(props: {
             <span className="member-meter">
               <span className="member-meter-label">{texts.ui.collection.statNames.hp}</span>
               <Bar
-                value={digimon.hp}
+                value={hp}
                 max={digimon.maxHp}
                 label={fill(texts.ui.team.hp, { species: name })}
               />
               <span className="numeric">
                 {fallen
                   ? texts.ui.team.fallen
-                  : `${formatNumber(read.hp)}/${formatNumber(read.maxHp)}`}
+                  : `${formatNumber(Math.min(hp, read.maxHp))}/${formatNumber(read.maxHp)}`}
               </span>
             </span>
             <span
@@ -591,11 +594,12 @@ function TeamMember(props: {
   rise: { key: number; before: DigimonView } | undefined
 }) {
   const { digimon, onOpen } = props
+  const hp = useStageHp(digimon)
   const name = texts.species[digimon.species] ?? digimon.species
   return (
     <button
       type="button"
-      className={`member ${digimon.hp === 0 ? 'member-fallen' : ''}`}
+      className={`member ${hp === 0 ? 'member-fallen' : ''}`}
       data-affinity={affinityOf(digimon)}
       aria-label={fill(texts.ui.dock.open, { species: name })}
       onClick={() => onOpen('team', digimon.id)}
@@ -606,26 +610,36 @@ function TeamMember(props: {
 }
 
 /**
- * The team in play, fanned in front of the player; a Digimon opens the team panel on its sheet.
- * Editar opens that panel, where the team is edited in place; Trocar and a free place open it with
- * its box of Digimon. Both wait while a Hunt runs (HUNT10).
+ * The team in play, fanned in front of the player; a Digimon opens the team panel on its sheet. The
+ * hand is edited where it stands, by the same drag, grip and key as the team panel's rail. Editar
+ * opens that panel; Trocar and a free place open it with its box of Digimon. All of it waits while
+ * a Hunt runs (HUNT10).
  */
 export const TeamDock = memo(function TeamDock({
   state,
   onOpen,
+  onTeam,
   risen,
 }: {
   state: GameState
   onOpen: Open
+  /** Fields the team in this order; tells whether it was saved. */
+  onTeam: (team: string[]) => Promise<boolean>
   /** The members whose level just went up, for their cards to play it. */
   risen?: { key: number; ups: LevelUp[] } | null
 }) {
   const titleId = useId()
+  const [busy, setBusy] = useState(false)
   const locked = isHunting(state)
-  const slots = [0, 1, 2].map((index) => {
-    const id = state.farm.team[index]
-    return id ? state.digimon.find((each) => each.id === id) : undefined
-  })
+  const team = teamOf(state)
+  const save = async (next: string[]) => {
+    setBusy(true)
+    const saved = await onTeam(next)
+    setBusy(false)
+    return saved
+  }
+  const order = useTeamOrder({ team, locked, busy, onOrder: save })
+  const vacant = Array.from({ length: Math.max(0, MAX_TEAM - team.length) }, (_, index) => index)
   const riseOf = (id: string) => {
     const up = risen?.ups.find(({ before }) => before.id === id)
     return risen && up ? { key: risen.key, before: up.before } : undefined
@@ -635,26 +649,45 @@ export const TeamDock = memo(function TeamDock({
       <h2 className="visually-hidden" id={titleId}>
         {texts.ui.team.title}
       </h2>
-      <ol className="fan">
-        {slots.map((digimon, index) => (
+      {order.notes}
+      <ol className="fan" aria-label={texts.ui.teamScreen.places} {...order.listProps}>
+        {order.members.map((digimon, index) => {
+          const { id } = digimon
+          const { style, ...slot } = order.slotProps(id, index)
+          return (
+            <li
+              key={id}
+              className="fan-slot"
+              {...slot}
+              style={{ ...style, '--slot': index } as CSSProperties}
+            >
+              <TeamMember digimon={digimon} onOpen={onOpen} rise={riseOf(id)} />
+              <button type="button" className="team-grip" {...order.gripProps(id)} />
+              {locked || team.length < 2 ? null : (
+                <TeamRemove
+                  digimon={digimon}
+                  busy={busy}
+                  onRemove={() => void save(state.farm.team.filter((each) => each !== id))}
+                />
+              )}
+            </li>
+          )
+        })}
+        {vacant.map((slot) => (
           <li
-            key={digimon?.id ?? `vacant-${index}`}
+            key={`vacant-${slot}`}
             className="fan-slot"
-            style={{ '--slot': index } as CSSProperties}
+            style={{ '--slot': team.length + slot } as CSSProperties}
           >
-            {digimon ? (
-              <TeamMember digimon={digimon} onOpen={onOpen} rise={riseOf(digimon.id)} />
-            ) : (
-              <button
-                type="button"
-                className="member member-vacant"
-                aria-label={texts.ui.dock.vacant}
-                disabled={locked}
-                onClick={() => onOpen('team', 'add')}
-              >
-                <span>{texts.ui.team.empty}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className="member member-vacant"
+              aria-label={texts.ui.dock.vacant}
+              disabled={locked}
+              onClick={() => onOpen('team', 'add')}
+            >
+              <span>{texts.ui.team.empty}</span>
+            </button>
           </li>
         ))}
       </ol>

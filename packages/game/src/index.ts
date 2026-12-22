@@ -50,6 +50,7 @@ export {
   callBoss,
   hasBossClock,
   nextFarmBattle,
+  restartFarm,
   serverDay,
   settleFarm,
 } from './farm'

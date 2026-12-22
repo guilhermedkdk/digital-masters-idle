@@ -14,6 +14,8 @@ import type { GameState } from '@dmi/protocol'
 import type { ReactNode } from 'react'
 
 export interface SceneFighter {
+  /** Told for the allies: whose HP the cards follow through the battle. */
+  id?: string
   species: string
   size: number
   /** Told for the enemies, whose level the stage announces. */
@@ -51,6 +53,8 @@ export interface BattleScene {
   lagMs?: number
   /** The stop the team walks in from, when not the one before: the stage skipped battles. */
   from?: number
+  /** Set when who fights changed under a battle: the stage closes and opens on the team walking. */
+  fresh?: boolean
   /** Set on the battle that ends its Hunt, whose outcome the report tells. */
   huntEnds?: boolean
 }
@@ -144,6 +148,7 @@ function toFarmTeam(members: FarmMember[]): Farm['team'] | null {
 export function fieldTeam(state: GameState) {
   const present = state.farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
   const members = present.map((digimon) => ({
+    id: digimon.id,
     digimon: {
       species: digimon.species,
       level: digimon.level,
@@ -161,8 +166,12 @@ export function fieldTeam(state: GameState) {
   // Only living members fight, in slot order, as the log numbers them.
   const allies = members
     .filter(({ hp }) => hp > 0)
-    .map(({ digimon }) => ({ species: digimon.species, size: digimon.size }))
-  return { team: toFarmTeam(members), skillOrder, allies }
+    .map(({ id, digimon }) => ({ id, species: digimon.species, size: digimon.size }))
+  return {
+    team: toFarmTeam(members.map(({ digimon, hp }) => ({ digimon, hp }))),
+    skillOrder,
+    allies,
+  }
 }
 
 /** The farm battle running now, rebuilt from the state exactly as the server will settle it. */

@@ -15,6 +15,7 @@ import {
   POTIONS,
   prepareHunt,
   recycleEnergy,
+  restartFarm,
   upgradeEgg,
   type World,
 } from '@dmi/game'
@@ -104,6 +105,15 @@ async function farmOf(tx: Database, accountId: string) {
 async function bossOnDrop(tx: Database, accountId: string, now: number, world: World) {
   const farm = await farmOf(tx, accountId)
   return { bossClocks: bossClocksOnLeave({ farm, world, now }), bossCalled: false }
+}
+
+// Who fights changed: the battle under way is dropped and the team walks to another one.
+async function restartBattle(tx: Database, accountId: string, now: number, world: World) {
+  const farm = await farmOf(tx, accountId)
+  await tx
+    .update(farms)
+    .set(restartFarm({ farm, world, now }))
+    .where(eq(farms.accountId, accountId))
 }
 
 // The team, the skill order and the Tamer stay as they entered until the Hunt ends (HUNT10).
@@ -208,12 +218,8 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
       if (hasRepeatedForm(await speciesOfTeam(tx, accountId, ids), world.species)) {
         throw new HttpError(409, 'repeated-form')
       }
-      // The battle in progress is dropped; the new team starts fighting now.
-      const boss = await bossOnDrop(tx, accountId, now, world)
-      await tx
-        .update(farms)
-        .set({ team: ids, skillOrder, nextBattleAt: now, ...boss })
-        .where(eq(farms.accountId, accountId))
+      await tx.update(farms).set({ team: ids, skillOrder }).where(eq(farms.accountId, accountId))
+      await restartBattle(tx, accountId, now, world)
     }),
   )
 
@@ -227,11 +233,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, tamer)))
       if (!owned) throw new HttpError(404, 'tamer-not-found')
       await tx.update(accounts).set({ activeTamer: tamer }).where(eq(accounts.id, accountId))
-      const boss = await bossOnDrop(tx, accountId, now, world)
-      await tx
-        .update(farms)
-        .set({ nextBattleAt: now, ...boss })
-        .where(eq(farms.accountId, accountId))
+      await restartBattle(tx, accountId, now, world)
     }),
   )
 
@@ -505,7 +507,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/api/digimon/:id/evolve', GAME_LIMIT, async (request): Promise<EvolveResponse> => {
     const { id } = idParams.parse(request.params)
     const { to } = evolveRequest.parse(request.body)
-    const { state, result } = await play(request, async ({ tx, accountId, world }) => {
+    const { state, result } = await play(request, async ({ tx, accountId, now, world }) => {
       await refuseWhileHunting(tx, accountId, [id])
       const row = await ownedDigimon(tx, accountId, id)
       const edge = world.evolutions.find(
@@ -525,7 +527,10 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .update(digimon)
         .set({ species: result.digimon.species, hp: null })
         .where(eq(digimon.id, id))
-      return { removed: await settleRepeatedForms(tx, accountId, world) }
+      const fielded = (await farmOf(tx, accountId)).team.includes(id)
+      const removed = await settleRepeatedForms(tx, accountId, world)
+      if (fielded) await restartBattle(tx, accountId, now, world)
+      return { removed }
     })
     if (!result) throw new Error('evolution produced no result')
     return { state, result }
@@ -571,6 +576,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
               : { status: 'stopped' as const, leftAt: sql`coalesce(${farms.leftAt}, ${now})` }),
           })
           .where(eq(farms.accountId, accountId))
+        if (team.length) await restartBattle(tx, accountId, now, world)
       }
       // A preset that held a parent stays as it was, blocked until edited (J11, INV14).
       await tx.delete(digimon).where(inArray(digimon.id, parents))
@@ -718,11 +724,11 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps) {
         .from(tamers)
         .where(and(eq(tamers.accountId, accountId), eq(tamers.tamer, preset.tamer)))
       if (!tamer) throw new HttpError(409, 'preset-invalid')
-      const boss = await bossOnDrop(tx, accountId, now, world)
       await tx
         .update(farms)
-        .set({ team: preset.team, skillOrder: preset.skillOrder, nextBattleAt: now, ...boss })
+        .set({ team: preset.team, skillOrder: preset.skillOrder })
         .where(eq(farms.accountId, accountId))
+      await restartBattle(tx, accountId, now, world)
       await tx
         .update(accounts)
         .set({

@@ -311,6 +311,26 @@ export function markedIn(log: BattleLog): FighterRef[] {
 }
 
 /**
+ * The HP of each ally at `atMs` of battle time, in slot order, and when it next changes: null once
+ * nothing else touches it.
+ */
+export function allyHpAt(input: { log: BattleLog; atMs: number }): {
+  hp: number[]
+  nextAt: number | null
+} {
+  const { log, atMs } = input
+  const hp = log.start.allies.map((ally) => ally.hp)
+  let nextAt: number | null = null
+  for (const event of log.events) {
+    if (event.kind !== 'hit' && event.kind !== 'heal' && event.kind !== 'fragment') continue
+    if (event.target.side !== 'ally') continue
+    if (event.atMs <= atMs) hp[event.target.slot - 1] = event.hp
+    else if (nextAt === null || event.atMs < nextAt) nextAt = event.atMs
+  }
+  return { hp, nextAt }
+}
+
+/**
  * The battle as it stands at `atMs` of battle time: each fighter's HP and pose, each side's
  * energy and the numbers still floating. Pure, so the same log and instant always draw the same.
  */
