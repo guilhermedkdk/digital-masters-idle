@@ -636,6 +636,30 @@ test('a debuff of the PC08 catalog switches the aura off on its carrier; an anti
   expect(run('healReceived')).toHaveLength(1)
 })
 
+test('a taunt holds the aura only until it ends, whatever else happens then (GAB-BK-A, PC08)', () => {
+  const taunter: Sheet = {
+    ...every(dummy, 60_000),
+    basic: { intervalMs: 60_000, energy: 0, coefficient: 0 },
+    skill: {
+      executionMs: 200,
+      applicationMs: 100,
+      effects: [{ kind: 'taunt', target: 'allEnemies', durationMs: 3300 }],
+    },
+  }
+  const log = boss(
+    [fighter(withTrait(every(dummy, 60_000), presence), { level: 10 })],
+    [fighter(taunter, { level: 20 }), fighter(every(tank, 2000), { level: 20 })],
+    1000,
+  )
+  const auras = log.events.filter((event) => event.kind === 'aura' && event.target.side === 'ally')
+  // The enemy next acts at 6 s.
+  expect(auras.map((event) => event.kind === 'aura' && [event.atMs, event.intensity])).toEqual([
+    [0, 0.15],
+    [2100, 0],
+    [5400, 0.15],
+  ])
+})
+
 test('the aura goes with its source, and Black auras of one line never add up (GBK-C-A, PAS21)', () => {
   const frail: Sheet = {
     ...every(dummy, 60_000),

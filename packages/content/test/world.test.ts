@@ -40,6 +40,34 @@ test('the schema rejects a map that points at a missing species', () => {
   expect(issues.map((issue) => issue.message)).toContain('unknown enemy nobody')
 })
 
+test('the schema rejects damage over time past 100% of a hit, a percentage left undivided', () => {
+  const [name, sheet] = Object.entries(world.species)[0] ?? []
+  if (!name || !sheet) throw new Error('no species')
+  const dot = (base: number, cap: number): World => ({
+    ...world,
+    species: {
+      ...world.species,
+      [name]: {
+        ...sheet,
+        skill: {
+          ...sheet.skill,
+          effects: [
+            {
+              kind: 'dot',
+              target: 'firstEnemy',
+              tickMs: 1000,
+              intensity: { base, perSki: 0.0088, cap },
+              durationMs: 3000,
+            },
+          ],
+        },
+      },
+    },
+  })
+  expect(worldSchema.safeParse(dot(0.07, 0.13)).success).toBe(true)
+  expect(worldSchema.safeParse(dot(7, 13)).success).toBe(false)
+})
+
 test('the schema rejects a boss setup or encounter weights the farm cannot play', () => {
   const broken: World = {
     ...world,

@@ -660,8 +660,9 @@ function drawFrame(app: Application, refs: FrameRefs) {
       field,
     })
   } else ready.map.clear()
-  // A new map shows only once its ground, its fighters and the Tamer are all in.
-  if (place.map !== current.map) {
+  // A new map shows only once its ground, its fighters and the Tamer are all in. A wait under way
+  // goes on even back on the map last shown, or nothing would end it.
+  if (place.map !== current.map || place.since !== 0) {
     const at = performance.now()
     if (place.since === 0) {
       place.since = at
@@ -677,7 +678,7 @@ function drawFrame(app: Application, refs: FrameRefs) {
       place.arrive()
     }
   }
-  app.stage.visible = place.map === current.map
+  app.stage.visible = place.since === 0
   // For checking the walk and the plates from the console.
   if (import.meta.env.DEV) {
     Object.assign(window, {

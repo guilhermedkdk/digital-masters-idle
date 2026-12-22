@@ -44,10 +44,17 @@ export function versionedArt(): Plugin {
   let art: ReturnType<typeof readArt> = { folders: [], version: '' }
   return {
     name: 'dmi:versioned-art',
-    apply: 'build',
+    apply: (_config, { command, isPreview }) => command === 'build' || Boolean(isPreview),
     enforce: 'pre',
     configResolved(config) {
       art = readArt(config.publicDir)
+    },
+    // `vite preview` serves the built site, so it takes the prefix off as the real servers do.
+    configurePreviewServer(server) {
+      server.middlewares.use((request, _response, next) => {
+        request.url = request.url?.replace(/^\/art\/[^/]+(?=\/)/, '')
+        next()
+      })
     },
     transform(code, id) {
       if (id.includes('node_modules')) return null

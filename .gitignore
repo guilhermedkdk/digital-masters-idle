@@ -16,6 +16,9 @@ coverage/
 # Screenshots taken for the design review, rebuilt on each review
 apps/web/.impeccable/review/
 
+# The design hook's own cache and exceptions
+/.impeccable/
+
 # Impeccable working files: the mocks shown to pick a direction and the live question server
 apps/web/.impeccable/mocks/
 apps/web/.impeccable/questions/

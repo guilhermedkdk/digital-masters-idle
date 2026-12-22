@@ -13,6 +13,8 @@ const linear = z.object({
   perApplication: z.number().min(0).exactOptional(),
   cap: z.number().min(0),
 })
+// Damage over time and a conversion are shares of something, never past 100%.
+const linearShare = linear.extend({ base: fraction, cap: fraction })
 
 const enemyTarget = z.enum([
   'firstEnemy',
@@ -102,12 +104,12 @@ const effect = z.discriminatedUnion('kind', [
     kind: z.literal('dot'),
     target: enemyTarget,
     tickMs: positiveMs,
-    intensity: linear,
+    intensity: linearShare,
     durationMs: positiveMs,
     shieldBonus: z.number().min(1).exactOptional(),
     poison: z.boolean().exactOptional(),
   }),
-  z.object({ kind: z.literal('conversion'), fraction: linear, durationMs: positiveMs }),
+  z.object({ kind: z.literal('conversion'), fraction: linearShare, durationMs: positiveMs }),
   z.object({ kind: z.literal('taunt'), target: enemyTarget, durationMs: positiveMs }),
   z.object({ kind: z.literal('mark'), target: enemyTarget }),
   z.object({ kind: z.literal('energyDrain'), amount: z.number().int().positive() }),

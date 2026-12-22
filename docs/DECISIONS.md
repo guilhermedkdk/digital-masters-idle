@@ -1,5 +1,16 @@
 # Decisões e aprendizados
 
+### 2026-12-21 — Achados do code-review da fase 15
+
+**Campo escondido para sempre:** ir a um mapa novo e voltar ao anterior antes de a arte chegar deixava
+a espera sem fim, porque o fim dela só era conferido com o mapa diferente do último mostrado. Uma
+espera aberta agora segue até terminar, qualquer que seja o mapa (`PixiBattle.tsx`).
+**Cache no nginx:** `immutable` só vale para a versão da arte que a imagem guarda (o Dockerfile a
+escreve no `nginx.conf`), como o `site.ts` já fazia. Uma aba antiga pede a versão velha e recebe a
+arte nova: guardar isso por um ano estragaria um rollback.
+**Provocação e aura:** o fim da provocação passou a ser um instante da batalha, como o do
+atordoamento; antes a marca da aura só voltava no evento seguinte.
+
 ### 2026-12-21 — O chefe do mapa vem no clique, não no sorteio
 
 **Pedido do responsável:** a HUNT5 mudou: a barra enche em 10 minutos e o chefe fica garantido, à

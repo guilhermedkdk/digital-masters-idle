@@ -1621,6 +1621,7 @@ export function simulateBattle(input: {
           if (modifier.expiresAt > now) times.push(modifier.expiresAt)
         }
         if (fighter.stunnedUntil > now) times.push(fighter.stunnedUntil)
+        for (const each of fighter.taunts) if (each.until > now) times.push(each.until)
         for (const dot of fighter.dots) times.push(dot.nextTickAt)
         for (const hot of fighter.hots) times.push(hot.nextTickAt)
       }
