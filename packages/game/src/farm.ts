@@ -399,6 +399,7 @@ export function settleFarm(input: {
   }
   const report: Omit<Settlement, 'farm'> = {
     victories: 0,
+    beaten: {},
     bossVictories: 0,
     bossDefeats: 0,
     defeated: false,
@@ -525,6 +526,7 @@ export function settleFarm(input: {
           if (hit(FARM_BOSS.eggChance)) report.eggs.push({ line, grade: drawGrade(random) })
         } else {
           add(report.dna, line, pay(`dna:${line}`, dnaFound(random), factor))
+          add(report.beaten, enemy.species, 1)
         }
       }
       if (farmBoss) {

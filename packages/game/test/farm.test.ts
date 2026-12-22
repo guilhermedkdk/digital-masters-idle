@@ -19,6 +19,7 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
   // Two battles ended (2 s and 6 s); the third, from 8 s, has not finished.
   expect(report).toEqual({
     victories: 2,
+    beaten: { gabumon: 2 },
     bossVictories: 0,
     bossDefeats: 0,
     defeated: false,

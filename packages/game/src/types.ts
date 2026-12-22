@@ -751,6 +751,8 @@ export interface Farm {
 export interface Settlement {
   farm: Farm
   victories: number
+  /** Common enemies beaten, by species. */
+  beaten: Record<string, number>
   bossVictories: number
   /** Boss fights lost; the team stays on the map (B7). */
   bossDefeats: number
