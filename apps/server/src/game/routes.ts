@@ -69,6 +69,7 @@ import {
   addDna,
   addItem,
   eggCount,
+  healAll,
   huntEnded,
   itemCount,
   potionItem,
@@ -316,7 +317,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: A
         .update(farms)
         .set({ status: 'stopped', leftAt: sql`coalesce(${farms.leftAt}, ${now})`, ...boss })
         .where(eq(farms.accountId, accountId))
-      await tx.update(digimon).set({ hp: null }).where(eq(digimon.accountId, accountId))
+      await healAll(tx, accountId)
       note({ kind: 'hub' })
     }),
   )
@@ -386,13 +387,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: A
       if (!ended) throw new HttpError(409, 'not-hunting')
       note(huntEnded(ended, 'gaveUp'))
       await tx.update(farms).set({ leftAt: now }).where(eq(farms.accountId, accountId))
-      const farm = await farmOf(tx, accountId)
-      if (farm.team.length) {
-        await tx
-          .update(digimon)
-          .set({ hp: null })
-          .where(and(eq(digimon.accountId, accountId), inArray(digimon.id, farm.team)))
-      }
+      await healAll(tx, accountId)
     }),
   )
 
@@ -600,6 +595,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: A
           })
           .where(eq(farms.accountId, accountId))
         if (team.length) await restartBattle(tx, accountId, now, world)
+        else await healAll(tx, accountId)
       }
       // A preset that held a parent stays as it was, blocked until edited (J11, INV14).
       await tx.delete(digimon).where(inArray(digimon.id, parents))

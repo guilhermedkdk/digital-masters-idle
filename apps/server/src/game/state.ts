@@ -31,7 +31,7 @@ import type {
   MapEarnings,
   SinceLastVisit,
 } from '@dmi/protocol'
-import { and, asc, count, eq, inArray, isNull, like, lte, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNotNull, isNull, like, lte, sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import {
   accounts,
@@ -226,6 +226,14 @@ export async function storeHp(
   }
 }
 
+/** The Hub heals every Digimon of the account, whoever fought. */
+export async function healAll(tx: Database, accountId: string) {
+  await tx
+    .update(digimon)
+    .set({ hp: null })
+    .where(and(eq(digimon.accountId, accountId), isNotNull(digimon.hp)))
+}
+
 /** The potions the account holds, by kind. */
 export async function potionStock(
   tx: Database,
@@ -281,6 +289,7 @@ async function settleHunting(
       .set({ status: 'ended', endedAt: now, result: 'defeat' })
       .where(eq(hunts.accountId, accountId))
     await tx.update(farms).set({ leftAt: now }).where(eq(farms.accountId, accountId))
+    await healAll(tx, accountId)
     return { chips: 0, protections: 0, events: [huntEnded(row, 'defeat')] }
   }
   const potions = await potionStock(tx, accountId)
@@ -328,6 +337,7 @@ async function settleHunting(
   // Back at the Hub: from here HUNT6 counts the time out of combat.
   if (result.ended) {
     await tx.update(farms).set({ leftAt: result.ended.at }).where(eq(farms.accountId, accountId))
+    await healAll(tx, accountId)
   }
   const total = {
     hunt: row.hunt,
@@ -455,6 +465,7 @@ export async function settleAccount(
       .update(farms)
       .set({ status: 'stopped', settledAt: now, leftAt, bossClocks, bossCalled: false })
       .where(eq(farms.accountId, accountId))
+    if (row.status === 'farming') await healAll(tx, accountId)
     return { report: { ...NOTHING_NEW, hatched }, events }
   }
   const { members, team, skillOrder } = fighting
@@ -467,6 +478,7 @@ export async function settleAccount(
   })
 
   await storeHp(tx, world, members, result.farm.team)
+  if (row.status === 'farming' && result.farm.status === 'stopped') await healAll(tx, accountId)
   await tx
     .update(tamers)
     .set({ level: result.farm.tamer.level, xp: result.farm.tamer.xp })

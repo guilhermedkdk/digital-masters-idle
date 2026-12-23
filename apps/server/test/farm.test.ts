@@ -175,6 +175,11 @@ test('farming stores HP between requests and a fall of the whole team stops the 
   await fixSeed()
   // A level-1 pair cannot hold the line against the glacier forever.
   await server.db.update(farms).set({ map: 'glacier' })
+  // One of them waits out of the team, wounded: the Hub heals everyone.
+  const [benched, fighter] = await server.db.select().from(digimon)
+  if (!benched || !fighter) throw new Error('no team')
+  await server.db.update(digimon).set({ hp: 5 }).where(eq(digimon.id, benched.id))
+  await server.db.update(farms).set({ team: [fighter.id], skillOrder: [fighter.id] })
   server.advance(HOUR)
 
   const state = (await browser.request('GET', '/api/me')).json<GameState>()
