@@ -38,6 +38,9 @@ export const inviteRequest = z.object({
   note: z.string().trim().max(60).optional(),
 })
 
+/** Rewrites the note of an entry; an empty one takes it off. */
+export const inviteNoteRequest = inviteRequest.pick({ note: true }).required()
+
 /** One entry of the alpha's guest list. */
 export interface InvitedView {
   id: string
@@ -47,7 +50,13 @@ export interface InvitedView {
   discordId: string | null
   note: string | null
   /** The account this Discord user made, if any. */
-  account: { id: string; nickname: string; lastSeenAt: number | null } | null
+  account: {
+    id: string
+    nickname: string
+    lastSeenAt: number | null
+    /** The portrait the game shows for them: the one they picked, or their active Tamer. */
+    portrait: AccountPortrait
+  } | null
 }
 
 /** A signed-in identity still choosing its nickname, with a suggestion from the provider. */
@@ -390,6 +399,17 @@ export interface PlayerView {
   lastSeenAt: number | null
   starterGroup: string
   state: GameState
+  /** What each Hunt they finished added up to, whatever its end; a Hunt never entered is absent. */
+  hunts: HuntTotal[]
+}
+
+/** Every finished run of one Hunt together. */
+export interface HuntTotal {
+  hunt: string
+  runs: number
+  victories: number
+  chips: number
+  protections: number
 }
 
 /** Something the player did or the game did for them, as the account's history keeps it. */

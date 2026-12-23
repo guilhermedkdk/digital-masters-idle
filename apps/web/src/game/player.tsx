@@ -1,22 +1,25 @@
-import { fill, texts, world } from '@dmi/content'
-import { BOSS_CYCLE_MS, experienceToNext, ONLINE_GRACE_MS } from '@dmi/game'
-import type { DigimonView, GameState, InvitedView, PlayerView } from '@dmi/protocol'
-import { Fragment, type ReactNode, useCallback, useState } from 'react'
+import { fill, type IconArt, texts, world } from '@dmi/content'
+import { BOSS_CYCLE_MS, experienceToNext, hasBossClock, ONLINE_GRACE_MS } from '@dmi/game'
+import type { DigimonView, GameState, HuntTotal, InvitedView, PlayerView } from '@dmi/protocol'
+import { type FormEvent, type KeyboardEvent, type ReactNode, useCallback, useState } from 'react'
 import type { Api } from '../api'
 import {
+  ArtIcon,
   BackButton,
+  Bar,
   formatDuration,
   formatNumber,
   formatSize,
   GradeGem,
+  Icon,
   LineArt,
   Portrait,
   TamerPortrait,
 } from '../ui'
 import { AccountHero } from './account'
-import { dnaFields, type Field, itemFields, nameOf } from './admin-fields'
+import { dnaFields, type Field, ground, itemFields, nameOf, Tally } from './admin-fields'
 import type { Run } from './Game'
-import { formatSpan, History } from './history'
+import { formatSpan, History, huntCounts } from './history'
 import { useLive } from './live'
 
 const words = texts.ui.admin.player
@@ -25,11 +28,27 @@ const facts = words.facts
 const SECTIONS = ['summary', 'digimon', 'eggs', 'items', 'history'] as const
 type Section = (typeof SECTIONS)[number]
 
-const dates = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+const dates = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' })
 const percentOf = (xp: number, level: number) => Math.floor((xp / experienceToNext(level)) * 100)
 const levelOf = (level: number) => fill(texts.ui.tamer.level, { level: formatNumber(level) })
 const total = (counts: Record<string, number>) =>
   Object.values(counts).reduce((sum, each) => sum + each, 0)
+
+/** A guest as Discord names them: the handle, or the user id until the first sign-in. */
+export const handleOf = (entry: InvitedView) =>
+  entry.username ? `@${entry.username}` : (entry.discordId ?? '')
+
+/** Who a guest is on Discord, lit once they made their account. */
+export function Handle({ entry }: { entry: InvitedView }) {
+  return (
+    <b
+      className={entry.username ? 'allowlist-handle' : 'allowlist-handle numeric'}
+      data-joined={entry.account !== null}
+    >
+      {handleOf(entry)}
+    </b>
+  )
+}
 
 /** Whether the player is in the game now, or how long since their last request. */
 export function Presence({ lastSeenAt, now }: { lastSeenAt: number | null; now: number }) {
@@ -44,14 +63,16 @@ export function Presence({ lastSeenAt, now }: { lastSeenAt: number | null; now: 
 }
 
 /**
- * A guest's whole account, for the owner of the alpha to look at: nothing here changes it. It
- * follows the player live, always as their last request left it.
+ * A guest's whole account, for the owner of the alpha to look at: only the note on the guest can be
+ * changed. It follows the player live, always as their last request left it.
  */
 export function PlayerAccount(props: {
   api: Api
   run: Run
   account: string
   guest: InvitedView
+  /** Rewrites the note on the guest; false when the server did not take it. */
+  onNote: (note: string) => Promise<boolean>
   onBack: () => void
 }) {
   const { api, run, account } = props
@@ -71,6 +92,18 @@ export function PlayerAccount(props: {
       {view && state ? (
         <>
           <AccountHero state={state} />
+          <section className="admin-box player-who">
+            <div>
+              <Handle entry={props.guest} />
+              <p className="numeric">
+                {fill(facts.since, {
+                  group: texts.starterGroups[view.starterGroup] ?? view.starterGroup,
+                  date: dates.format(view.createdAt),
+                })}
+              </p>
+            </div>
+            <Note guest={props.guest} onSave={props.onNote} />
+          </section>
           <fieldset className="admin-chips" aria-label={words.sectionsOf}>
             {SECTIONS.map((each) => (
               <button
@@ -84,7 +117,7 @@ export function PlayerAccount(props: {
               </button>
             ))}
           </fieldset>
-          {section === 'summary' ? <Summary view={view} guest={props.guest} /> : null}
+          {section === 'summary' ? <Summary view={view} /> : null}
           {section === 'digimon' ? <Collection state={state} /> : null}
           {section === 'eggs' ? <Eggs state={state} /> : null}
           {section === 'items' ? <Items state={state} /> : null}
@@ -97,75 +130,159 @@ export function PlayerAccount(props: {
   )
 }
 
-type Fact = [name: string, value: ReactNode]
+// What the owner wrote about the guest. The field lies over its own text, which keeps the place at
+// the same size read or edited. Enter keeps it, Escape leaves it as it was.
+function Note(props: { guest: InvitedView; onSave: (note: string) => Promise<boolean> }) {
+  const { note } = props.guest
+  const [draft, setDraft] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const label = texts.ui.admin.allowlist
+  const who = handleOf(props.guest)
+  const text = draft ?? note
 
-function Facts(props: { title: string; rows: Fact[] }) {
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (draft === null || saving) return
+    if (draft.trim() !== (note ?? '')) {
+      setSaving(true)
+      const saved = await props.onSave(draft)
+      setSaving(false)
+      if (!saved) return
+    }
+    setDraft(null)
+  }
+  const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      event.currentTarget.form?.requestSubmit()
+    }
+    if (event.key !== 'Escape') return
+    // Escape also closes the window; here it only leaves the field.
+    event.stopPropagation()
+    setDraft(null)
+  }
   return (
-    <section className="admin-box player-facts">
-      <h4>{props.title}</h4>
-      <dl>
-        {props.rows.map(([name, value]) => (
-          <Fragment key={name}>
-            <dt>{name}</dt>
-            <dd>{value}</dd>
-          </Fragment>
-        ))}
-      </dl>
-    </section>
+    <form className="player-note" data-editing={draft !== null} onSubmit={submit}>
+      <span className="player-note-text">
+        <span data-empty={!text} aria-hidden={draft !== null}>
+          {text || label.note}
+        </span>
+        {draft === null ? null : (
+          <textarea
+            // biome-ignore lint/a11y/noAutofocus: the click on the pencil asked for this field
+            autoFocus
+            rows={1}
+            value={draft}
+            aria-label={fill(label.noteOf, { who })}
+            maxLength={60}
+            autoComplete="off"
+            onFocus={({ target }) =>
+              target.setSelectionRange(target.value.length, target.value.length)
+            }
+            onKeyDown={onKey}
+            onChange={(event) => setDraft(event.target.value.replace(/\s*\n\s*/g, ' '))}
+          />
+        )}
+      </span>
+      <span className="player-note-keys">
+        {draft === null ? (
+          <button
+            key="edit"
+            className="button button-small button-quiet"
+            type="button"
+            aria-label={fill(label.editNote, { who })}
+            onClick={() => setDraft(note ?? '')}
+          >
+            <ArtIcon name="edit" size={22} />
+          </button>
+        ) : (
+          <>
+            <button
+              className="button button-small button-primary"
+              type="submit"
+              disabled={saving}
+              aria-label={texts.ui.admin.save}
+            >
+              <ArtIcon name="check" size={22} />
+            </button>
+            <button
+              className="button button-small button-quiet"
+              type="button"
+              aria-label={texts.ui.admin.cancel}
+              onClick={() => setDraft(null)}
+            >
+              <Icon name="close" size={18} />
+            </button>
+          </>
+        )}
+      </span>
+    </form>
   )
 }
 
-function placeOf({ farm, hunt }: GameState): string {
-  if (hunt?.status === 'hunting') return texts.hunts[hunt.hunt] ?? hunt.hunt
-  return farm.status === 'farming' ? (texts.maps[farm.map] ?? farm.map) : facts.hub
+interface Stat {
+  art: IconArt
+  label: string
+  value: string
 }
 
-function Summary({ view, guest }: { view: PlayerView; guest: InvitedView }) {
+function Stats({ stats }: { stats: Stat[] }) {
+  return (
+    <ul className="account-stats player-stats">
+      {stats.map((stat) => (
+        <li key={stat.label}>
+          <ArtIcon name={stat.art} size={32} />
+          <strong className="numeric">{stat.value}</strong>
+          <span>{stat.label}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Summary({ view }: { view: PlayerView }) {
   const { state } = view
-  const { account, farm, hunt, offline } = state
+  const { account, farm, offline } = state
   const team = farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
-  const { earnings } = farm
   const milestones =
     state.milestones.account.length + Object.values(state.milestones.tamers).flat().length
-  const bossBar = Math.min(1, (farm.bossClocks[farm.map] ?? 0) / BOSS_CYCLE_MS)
-  const bosses = world.maps.filter((map) => map.boss?.length)
   return (
     <>
       <div className="admin-pair">
-        <Facts
-          title={facts.account}
-          rows={[
-            [facts.now, placeOf(state)],
-            [facts.bits, formatNumber(account.bits)],
-            [facts.discord, guest.username ? `@${guest.username}` : guest.discordId],
-            ...(guest.note ? [[facts.note, guest.note] satisfies Fact] : []),
-            [facts.created, dates.format(view.createdAt)],
-            [facts.group, texts.starterGroups[view.starterGroup] ?? view.starterGroup],
-            [
-              facts.potion,
-              account.autoPotion
-                ? fill(facts.potionAt, { value: account.potionThreshold })
-                : facts.off,
-            ],
-            [facts.milestones, formatNumber(milestones)],
-          ]}
-        />
-        <Facts
-          title={texts.maps[farm.map] ?? farm.map}
-          rows={[
-            [facts.victories, formatNumber(earnings.victories)],
-            [facts.bosses, formatNumber(earnings.bossVictories)],
-            [facts.bits, formatNumber(earnings.bits)],
-            [facts.dna, formatNumber(total(earnings.dna))],
-            [facts.tickets, formatNumber(earnings.tickets)],
-            [facts.bossEggs, formatNumber(earnings.eggs)],
-            [facts.bossBar, `${Math.floor(bossBar * 100)}%`],
-            [
-              facts.offline,
-              `${formatDuration(offline.usedMs)} / ${formatDuration(offline.quotaMs)}`,
-            ],
-          ]}
-        />
+        <section className="admin-box player-about">
+          <Stats
+            stats={[
+              { art: 'bits', label: facts.bits, value: formatNumber(account.bits) },
+              { art: 'medal-gold', label: facts.milestones, value: formatNumber(milestones) },
+              {
+                art: 'potion',
+                label: facts.potion,
+                value: account.autoPotion ? `${account.potionThreshold}%` : facts.off,
+              },
+            ]}
+          />
+          <div className="player-quota">
+            <h4>
+              <ArtIcon name="quota" size={28} />
+              {texts.ui.admin.quotaTitle}
+            </h4>
+            <Bar
+              value={offline.usedMs}
+              max={offline.quotaMs}
+              tone="energy"
+              label={texts.ui.admin.quotaTitle}
+            />
+            <p className="admin-quota numeric">
+              <span>
+                {fill(texts.ui.admin.quotaUsed, { used: formatDuration(offline.usedMs) })}
+              </span>
+              <span>
+                {fill(texts.ui.admin.quotaOf, { quota: formatDuration(offline.quotaMs) })}
+              </span>
+            </p>
+          </div>
+        </section>
+        <Place state={state} />
       </div>
       <h4 className="sheet-label">{texts.ui.team.title}</h4>
       {team.length ? <Mons digimon={team} /> : <p className="admin-empty">{words.noTeam}</p>}
@@ -187,30 +304,153 @@ function Summary({ view, guest }: { view: PlayerView; guest: InvitedView }) {
           </li>
         ))}
       </ul>
-      <div className="admin-pair">
-        <Facts
-          title={texts.ui.admin.bossesTitle}
-          rows={bosses.map((map): Fact => {
+      <h4 className="sheet-label">{texts.ui.admin.bossesTitle}</h4>
+      <ul className="admin-maps player-maps">
+        {world.maps
+          .filter((map) => map.boss?.length)
+          .map((map) => {
             const at = state.bosses[map.id]
-            return [texts.maps[map.id] ?? map.id, at === undefined ? facts.no : dates.format(at)]
+            return (
+              <Ground
+                key={map.id}
+                map={map.id}
+                bosses={map.boss}
+                title={texts.maps[map.id] ?? map.id}
+                look={at === undefined ? 'untouched' : 'beaten'}
+              >
+                {at === undefined ? null : (
+                  <p className="admin-map-state">
+                    {fill(facts.ago, { time: formatSpan(state.now - at) })}
+                  </p>
+                )}
+              </Ground>
+            )
           })}
-        />
-        {hunt ? (
-          <Facts
-            title={texts.hunts[hunt.hunt] ?? hunt.hunt}
-            rows={[
-              [facts.started, dates.format(hunt.startedAt)],
-              [
-                facts.result,
-                hunt.report ? words.history.huntResults[hunt.report.result] : facts.running,
-              ],
-              [facts.victories, formatNumber(hunt.victories)],
-              [facts.chips, formatNumber(hunt.rewards.chips)],
-              [texts.ui.resources.protections, formatNumber(hunt.rewards.protections)],
-            ]}
+      </ul>
+      <Altars state={state} totals={view.hunts} />
+    </>
+  )
+}
+
+// The map the farm is on, or was last, with its boss bar and what it gave since the team got there.
+function Place({ state }: { state: GameState }) {
+  const { farm, hunt } = state
+  const { earnings } = farm
+  const map = world.maps.find(({ id }) => id === farm.map)
+  const resting = farm.status === 'farming' ? null : facts.hub
+  const elsewhere = hunt?.status === 'hunting' ? (texts.hunts[hunt.hunt] ?? hunt.hunt) : resting
+  return (
+    <section className="admin-map player-place" style={ground(farm.map)}>
+      <Bosses bosses={map?.boss} />
+      <div className="admin-map-info">
+        <div className="admin-boss-head">
+          <h4>{texts.maps[farm.map] ?? farm.map}</h4>
+          {elsewhere ? <p className="admin-map-state">{elsewhere}</p> : null}
+        </div>
+        {map && hasBossClock(map) ? (
+          <Bar
+            value={farm.bossClocks[farm.map] ?? 0}
+            max={BOSS_CYCLE_MS}
+            tone="progress"
+            label={facts.bossBar}
           />
         ) : null}
+        <Stats
+          stats={[
+            { art: 'fan', label: facts.victories, value: formatNumber(earnings.victories) },
+            { art: 'boss', label: facts.bosses, value: formatNumber(earnings.bossVictories) },
+            { art: 'bits', label: facts.bits, value: formatNumber(earnings.bits) },
+            { art: 'data', label: facts.dna, value: formatNumber(total(earnings.dna)) },
+            { art: 'ticket', label: facts.tickets, value: formatNumber(earnings.tickets) },
+            { art: 'egg', label: facts.bossEggs, value: formatNumber(earnings.eggs) },
+          ]}
+        />
       </div>
+    </section>
+  )
+}
+
+function Bosses({ bosses }: { bosses?: readonly { species: string }[] | null | undefined }) {
+  return (
+    <span className="admin-map-bosses" aria-hidden="true">
+      {bosses?.map((boss, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a boss pair may repeat a species
+        <Portrait key={index} species={boss.species} height={84} />
+      ))}
+    </span>
+  )
+}
+
+// Who is fought in a place, over its ground: rimmed in gold once beaten, dim while never tried.
+function Ground(props: {
+  map: string
+  bosses: readonly { species: string }[] | null | undefined
+  title: string
+  look: 'untouched' | 'beaten' | 'live'
+  children?: ReactNode
+}) {
+  return (
+    <li
+      className="admin-map"
+      data-beaten={props.look === 'beaten'}
+      data-look={props.look}
+      style={ground(props.map)}
+    >
+      <Bosses bosses={props.bosses} />
+      <div className="admin-map-info">
+        <h4>
+          {props.look === 'live' ? <span className="live-dot" aria-hidden="true" /> : null}
+          {props.title}
+        </h4>
+        {props.children}
+      </div>
+    </li>
+  )
+}
+
+// Every Altar with how many times the player finished it and what it paid them in all; the one
+// they are in now shows how far it goes.
+function Altars({ state, totals }: { state: GameState; totals: HuntTotal[] }) {
+  const { hunt } = state
+  return (
+    <>
+      <h4 className="sheet-label">{texts.ui.huntsScreen.title}</h4>
+      <ul className="admin-maps player-maps">
+        {world.hunts.map((each) => {
+          const done = totals.find((total) => total.hunt === each.id)
+          const now = hunt?.status === 'hunting' && hunt.hunt === each.id ? hunt : null
+          return (
+            <Ground
+              key={each.id}
+              map="cave"
+              bosses={each.boss}
+              title={texts.hunts[each.id] ?? each.id}
+              look={now ? 'live' : done ? 'beaten' : 'untouched'}
+            >
+              {now ? (
+                <p className="admin-map-state numeric">
+                  {now.target === null
+                    ? fill(facts.streak, { count: formatNumber(now.victories) })
+                    : fill(facts.progress, {
+                        count: formatNumber(now.victories),
+                        target: formatNumber(now.target),
+                      })}
+                </p>
+              ) : null}
+              {done ? (
+                <>
+                  <p className="player-runs numeric">
+                    {done.runs === 1
+                      ? facts.runsOne
+                      : fill(facts.runs, { count: formatNumber(done.runs) })}
+                  </p>
+                  <Tally counts={huntCounts(done, 24)} />
+                </>
+              ) : null}
+            </Ground>
+          )
+        })}
+      </ul>
     </>
   )
 }
@@ -237,7 +477,7 @@ function Mons({ digimon, team = [] }: { digimon: DigimonView[]; team?: string[] 
           <b>
             {nameOf(each.species)}
             {each.favorite ? (
-              <span className="player-star" title={texts.ui.collection.favorite}>
+              <span className="player-star" role="img" aria-label={texts.ui.collection.favorite}>
                 {' '}
                 ★
               </span>
@@ -346,7 +586,7 @@ function Amounts({ fields }: { fields: Field[] }) {
     <ul className="admin-fields">
       {fields.map((field) => (
         <li key={field.key} className="admin-field">
-          <span className="admin-field-art">{field.art}</span>
+          <span className="admin-field-art">{field.art(44)}</span>
           <span className="player-amount">
             <b>{field.name}</b>
             <strong className="numeric">{formatNumber(field.current)}</strong>

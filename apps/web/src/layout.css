@@ -12448,6 +12448,22 @@ button.incubator-pod[data-state="free"]:hover {
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
 }
 
+.admin-egg-lines {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.admin-line-count {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  color: var(--ink);
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 3px var(--felt-deep);
+}
+
 /* Items, DNA and levels: a tile per number, rimmed in gold while it waits to be saved. */
 .admin-fields {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -12486,6 +12502,7 @@ button.incubator-pod[data-state="free"]:hover {
 .admin-field .admin-stepper {
   display: flex;
   grid-column: 1 / -1;
+  justify-self: stretch;
   min-width: 0;
 }
 
@@ -12584,13 +12601,97 @@ button.incubator-pod[data-state="free"]:hover {
   font-size: 14px;
 }
 
+/* The scroller's padding under the bar, where the tiles would show passing by. */
+.admin-savebar::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 20px;
+  background: var(--screen);
+  content: "";
+}
+
 .admin-savebar-actions {
   display: flex;
   gap: 8px;
+  margin-left: auto;
 }
 
-/* The guest list: who to invite on top, then one row a person, the Discord mark of the Credits,
-   the handle, the note and the account that player made. */
+/* What waits to be saved, told by the thing itself and by how much of it comes or goes. */
+.admin-changes {
+  display: flex;
+  flex: 1 1 200px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-change > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-change small {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.admin-change-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+}
+
+.admin-delta {
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.admin-delta[data-down="true"] {
+  color: #ff9b9b;
+}
+
+/* Counts told by their art: enemies beaten, what an Altar paid. */
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tally li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tally b {
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The guest list: who to invite on top, then one row a person: the handle, the note and the
+   account that player made. */
 .allowlist-add {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
@@ -12617,10 +12718,6 @@ button.incubator-pod[data-state="free"]:hover {
   background: var(--well);
 }
 
-.allowlist-entry[data-joined="true"] {
-  border-color: var(--cy);
-}
-
 /* The person in an entry; with an account it is the key that opens it. */
 .allowlist-person {
   display: flex;
@@ -12644,19 +12741,14 @@ button.allowlist-person {
   background: rgb(79 216 255 / 0.12);
 }
 
-.allowlist-mark {
-  flex: none;
-  width: 36px;
-  height: 36px;
-}
-
 .allowlist-who {
   display: grid;
   flex: 1;
+  gap: 2px;
   min-width: 0;
 }
 
-.allowlist-who b {
+.allowlist-handle {
   overflow: hidden;
   font-family: var(--head);
   font-size: 17px;
@@ -12665,26 +12757,40 @@ button.allowlist-person {
   white-space: nowrap;
 }
 
+/* Lit once the invite became an account through Discord. */
+.allowlist-handle[data-joined="true"] {
+  color: var(--cy-hi);
+}
+
+/* The whole note, on as many lines as it takes. */
 .allowlist-who small {
-  overflow: hidden;
   color: var(--ink-dim);
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .allowlist-account {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
-  color: var(--cy-hi);
   font-size: 14px;
+  text-align: right;
 }
 
-.allowlist-account > span {
+.allowlist-account > span:first-child {
   display: grid;
+  justify-items: end;
   min-width: 0;
+}
+
+.allowlist-face {
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--rim-strong);
+  border-radius: 50%;
+  background: var(--raised-lo);
 }
 
 .allowlist-account b {
@@ -12733,11 +12839,11 @@ button.allowlist-person {
 
 /* The five parts in one row on a phone. */
 @media (max-width: 560px) {
-  .player-bar + .account-hero + .admin-chips {
+  .player-who + .admin-chips {
     gap: 4px;
   }
 
-  .player-bar + .account-hero + .admin-chips .chip {
+  .player-who + .admin-chips .chip {
     padding: 0 8px;
   }
 }
@@ -12746,28 +12852,169 @@ button.allowlist-person {
   margin: 4px 0 -6px;
 }
 
-.player-facts {
+.player-about {
+  align-content: space-evenly;
   justify-items: stretch;
+  gap: 16px;
 }
 
-.player-facts dl {
-  display: grid;
+/* Who the guest is on Discord and, beside it, the owner's note. */
+.player-who {
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 7px 16px;
-  margin: 0;
-  font-size: 14px;
+  align-items: center;
+  justify-items: stretch;
+  gap: 10px 28px;
 }
 
-.player-facts dt {
+.player-who > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.player-who .allowlist-handle {
+  font-size: 22px;
+}
+
+.player-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The field covers the text it edits, so opening it moves nothing. */
+.player-note-text {
+  position: relative;
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: 40px;
+}
+
+.player-note-text > span,
+.player-note-text > textarea {
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.player-note-text > [data-empty="true"] {
   color: var(--ink-dim);
 }
 
-.player-facts dd {
+.player-note[data-editing="true"] .player-note-text > span {
+  visibility: hidden;
+}
+
+.player-note-text > textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-color: var(--rim-strong);
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.25);
+  color: var(--ink);
+  overflow: hidden;
+  resize: none;
+}
+
+/* Room for the two keys of the field from the start, so the text keeps its lines. */
+.player-note-keys {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 86px;
+}
+
+.player-note-keys .button {
+  width: 40px;
+  min-width: 0;
+  padding: 0;
+}
+
+@media (max-width: 560px) {
+  .player-who {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .player-note {
+    margin-left: -11px;
+  }
+}
+
+.account-stats.player-stats {
+  grid-column: auto;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px;
   margin: 0;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  text-align: right;
+  padding: 0;
+  border: 0;
+}
+
+.player-quota {
+  display: grid;
+  gap: 8px;
+}
+
+/* The map being farmed, standing as a plate: its bosses on the ground, the bar and the gains under. */
+.admin-map.player-place {
+  flex-direction: column;
+  align-items: stretch;
+  background:
+    linear-gradient(rgb(7 15 28 / 0.05) 16%, rgb(7 15 28 / 0.94) 48%) border-box,
+    var(--ground, none) center top / cover border-box,
+    var(--raised-lo);
+}
+
+.player-place .admin-map-info {
+  gap: 12px;
+}
+
+.player-place .admin-map-bosses,
+.player-maps .admin-map-bosses {
+  flex: 1;
+}
+
+.player-place h4,
+.player-maps h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-place .bar {
+  width: 100%;
+  height: 10px;
+}
+
+.player-maps .admin-map {
+  min-height: 190px;
+}
+
+/* A boss or an Altar never tried yet: its plate waits in the dark. */
+.player-maps .admin-map[data-look="untouched"] {
+  opacity: 0.6;
+  filter: grayscale(0.9);
+}
+
+.player-maps .admin-map[data-look="live"] {
+  border-color: var(--cy);
+}
+
+.player-runs {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .player-mons {
@@ -12810,30 +13057,73 @@ button.allowlist-person {
   line-height: 1;
 }
 
-.player-day ol {
+.player-day > ol {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.player-day li {
+.player-day > ol > li {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 8px 4px;
+  gap: 14px;
+  min-height: 60px;
+  padding: 7px 4px;
   border-top: 1px solid var(--rim);
+}
+
+.player-event-art {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.player-thumb {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--rim-strong);
+  border-radius: 4px;
+  background:
+    var(--ground, none) center / cover,
+    var(--raised-lo);
 }
 
 .player-event {
   display: grid;
-  gap: 2px;
+  gap: 4px;
+  min-width: 0;
 }
 
-.player-event b {
-  font-size: 14px;
+.player-event p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 15px;
   font-weight: 600;
+}
+
+.player-event .grade-gem-row {
+  scale: 0.8;
+  transform-origin: 0 50%;
+}
+
+.player-loot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+/* A flex box, so a portrait inside takes its own size. */
+.player-loot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .player-event small,
@@ -12881,6 +13171,12 @@ button.allowlist-person {
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
   font-size: 14px;
   animation: notice-in 200ms var(--ease-out);
+}
+
+.admin-notice-art {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 @keyframes notice-in {

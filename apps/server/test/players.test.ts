@@ -174,6 +174,37 @@ test('an Altar shows when it starts and how it ends', async () => {
   ])
 })
 
+test('the finished Altars add up, also past the end of the history', async () => {
+  const { owner, id } = await start()
+  const log = new ActivityLog(server.db, (error) => {
+    throw error
+  })
+  const ended = (hunt: string, victories: number): AccountEvent => ({
+    kind: 'huntEnded',
+    hunt,
+    result: 'tickets',
+    victories,
+    chips: victories * 2,
+    protections: 1,
+  })
+  const totals = async () =>
+    (await owner.request('GET', `/api/admin/players/${id}`)).json<PlayerView>().hunts
+  expect(await totals()).toEqual([])
+
+  const at = server.now()
+  log.record(id, at, [ended('hr1', 3), { kind: 'hub' }, ended('hr1', 4), ended('hr2', 1)])
+  await log.flush()
+  log.record(id, at + HISTORY_MS + STRETCH_MS, [{ kind: 'hub' }])
+  await log.flush()
+
+  expect(await server.db.select().from(activity)).toHaveLength(4)
+  const byHunt = (await totals()).sort((a, b) => a.hunt.localeCompare(b.hunt))
+  expect(byHunt).toEqual([
+    { hunt: 'hr1', runs: 2, victories: 7, chips: 14, protections: 2 },
+    { hunt: 'hr2', runs: 1, victories: 1, chips: 2, protections: 1 },
+  ])
+})
+
 test('coming back after a while says how long the player was away', async () => {
   const { owner, player, id } = await start()
   await play(player, 1)

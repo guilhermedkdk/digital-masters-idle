@@ -76,6 +76,8 @@ export interface Api {
   allowlist(): Promise<InvitedView[]>
   /** Invites a Discord handle or user id; the answer is the list with it. */
   invite(who: string, note: string): Promise<InvitedView[]>
+  /** Rewrites the note of an entry; an empty one takes it off. */
+  setInviteNote(id: string, note: string): Promise<InvitedView[]>
   /** Takes an entry off the list, which signs that player out. */
   uninvite(id: string): Promise<InvitedView[]>
   /** A guest's account, only read: asking never settles their game. */
@@ -151,6 +153,7 @@ export const httpApi: Api = {
   adminAccess: () => call('GET', '/api/admin/access'),
   allowlist: () => call('GET', '/api/admin/allowlist'),
   invite: (who, note) => call('POST', '/api/admin/allowlist', { who, note }),
+  setInviteNote: (id, note) => call('PUT', `/api/admin/allowlist/${id}/note`, { note }),
   uninvite: (id) => call('DELETE', `/api/admin/allowlist/${id}`),
   player: (id) => call('GET', `/api/admin/players/${id}`),
   playerActivity: (id, before) =>

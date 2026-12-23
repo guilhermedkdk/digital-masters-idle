@@ -80,6 +80,16 @@ export function uninvite(db: Database, id: string): Promise<boolean> {
   return remove(db, eq(allowlist.id, id))
 }
 
+/** Rewrites an entry's note, null for none; false when there is no such entry. */
+export async function setNote(db: Database, id: string, note: string | null): Promise<boolean> {
+  const changed = await db
+    .update(allowlist)
+    .set({ note })
+    .where(eq(allowlist.id, id))
+    .returning({ id: allowlist.id })
+  return changed.length > 0
+}
+
 /**
  * Whether this Discord user may sign in. A match by handle binds the entry to the user id, and a
  * bound entry follows the user's current handle, so the list reads as Discord shows them.
@@ -117,7 +127,7 @@ export async function admit(
 
 /** The list in the order people were invited, each with the account they made. */
 export async function listInvited(db: Database): Promise<InvitedView[]> {
-  return db
+  const rows = await db
     .select({
       id: allowlist.id,
       username: allowlist.username,
@@ -127,6 +137,8 @@ export async function listInvited(db: Database): Promise<InvitedView[]> {
         id: accounts.id,
         nickname: accounts.nickname,
         lastSeenAt: accounts.lastSeenAt,
+        portrait: accounts.portrait,
+        activeTamer: accounts.activeTamer,
       },
     })
     .from(allowlist)
@@ -136,6 +148,14 @@ export async function listInvited(db: Database): Promise<InvitedView[]> {
     )
     .leftJoin(accounts, eq(accounts.id, identities.accountId))
     .orderBy(asc(allowlist.createdAt), asc(allowlist.id))
+  return rows.map(({ account, ...entry }) => {
+    if (!account) return { ...entry, account }
+    const { activeTamer, portrait, ...rest } = account
+    return {
+      ...entry,
+      account: { ...rest, portrait: portrait ?? { kind: 'tamer', id: activeTamer } },
+    }
+  })
 }
 
 export const ALLOWLIST_USAGE =

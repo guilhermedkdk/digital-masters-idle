@@ -1,15 +1,7 @@
-import { fill, type IconArt, sprites, texts, world } from '@dmi/content'
+import { fill, type IconArt, texts, world } from '@dmi/content'
 import { type Grade, MAX_DIGIMON_LEVEL, SIZE_RANGES, sizeRange } from '@dmi/game'
 import type { AdminAccess, AdminCommand, DigimonView, GameState } from '@dmi/protocol'
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Api } from '../api'
 import {
@@ -27,7 +19,7 @@ import {
   TamerPortrait,
   useNow,
 } from '../ui'
-import { byName, dnaFields, type Field, itemFields, LINES, nameOf } from './admin-fields'
+import { byName, dnaFields, type Field, ground, itemFields, LINES, nameOf } from './admin-fields'
 import { AllowlistTab } from './allowlist'
 import type { Act, Run } from './Game'
 
@@ -43,6 +35,8 @@ const EGG_COUNTS = [1, 5, 10, 20]
 const BITS_STEPS = [10_000, 100_000, 1_000_000]
 const LEVEL_PRESETS = [1, 15, 60, MAX_LEVEL]
 const NOTICE_MS = 4000
+// How many changes the save bar and its notice show before the rest becomes a count.
+const CHANGES_SHOWN = 6
 
 // Everything below is read from the world, so new species, lines, maps and chips show up here
 // without touching this screen.
@@ -59,15 +53,22 @@ const TOOL_TABS: { id: Tab; art: IconArt }[] = [
 ]
 const ALLOWLIST_TAB: { id: Tab; art: IconArt } = { id: 'allowlist', art: 'lock' }
 
+// Says something in the window; with `art` that is what shows, and the text is for screen readers.
+type Say = (text: string, art?: ReactNode) => void
+
 // Sends one command. On success it says `done` in the window, or closes the window and says it
 // over the field when the change plays out there; it tells whether the server took it.
-type Send = (command: AdminCommand, done?: string, then?: 'close') => Promise<boolean>
+type Send = (
+  command: AdminCommand,
+  done?: string,
+  how?: { close?: boolean; art?: ReactNode },
+) => Promise<boolean>
 
 interface TabProps {
   state: GameState
   serverNow: () => number
   send: Send
-  say: (text: string) => void
+  say: Say
   // The window's foot, where a tab's save bar goes.
   foot: HTMLElement | null
 }
@@ -92,7 +93,7 @@ export function AdminScreen(props: {
   const shown = [...(access.tools ? TOOL_TABS : []), ...(access.allowlist ? [ALLOWLIST_TAB] : [])]
   const [picked, setTab] = useState<Tab | null>(null)
   const tab = shown.find((each) => each.id === picked)?.id ?? shown[0]?.id
-  const [notice, setNotice] = useState<{ text: string; key: number } | null>(null)
+  const [notice, setNotice] = useState<{ text: string; art: ReactNode; key: number } | null>(null)
   const [foot, setFoot] = useState<HTMLElement | null>(null)
   const id = useId()
   const tabs = useRef<HTMLDivElement>(null)
@@ -103,8 +104,9 @@ export function AdminScreen(props: {
     return () => clearTimeout(timer)
   }, [notice])
 
-  const say = (text: string) => setNotice((current) => ({ text, key: (current?.key ?? 0) + 1 }))
-  const send: Send = async (command, done, then) => {
+  const say: Say = (text, art) =>
+    setNotice((current) => ({ text, art, key: (current?.key ?? 0) + 1 }))
+  const send: Send = async (command, done, how) => {
     let taken = false
     await act(async () => {
       const next = await api.admin(command)
@@ -112,10 +114,10 @@ export function AdminScreen(props: {
       return next
     })
     if (!taken || !done) return taken
-    if (then === 'close') {
+    if (how?.close) {
       props.onNotify(done)
       props.onClose()
-    } else say(done)
+    } else say(done, how?.art)
     return true
   }
 
@@ -186,7 +188,12 @@ export function AdminScreen(props: {
         {notice ? (
           <p key={notice.key} className="admin-notice" role="status">
             <ArtIcon name="check" size={22} />
-            {notice.text}
+            {notice.art ? (
+              <span className="admin-notice-art" aria-hidden="true">
+                {notice.art}
+              </span>
+            ) : null}
+            <span className={notice.art ? 'visually-hidden' : undefined}>{notice.text}</span>
           </p>
         ) : null}
       </div>
@@ -204,11 +211,6 @@ function Head(props: { title: string; action?: ReactNode }) {
 }
 
 const gradeName = (grade: Grade, upgrade: number) => (upgrade ? `${grade}+${upgrade}` : grade)
-
-const ground = (map: string) => {
-  const url = sprites.backgrounds[map]
-  return url ? ({ '--ground': `url("${url}")` } as CSSProperties) : undefined
-}
 
 const absenceLabel = (minutes: number) =>
   minutes < 60
@@ -248,11 +250,9 @@ function ClockTab({ state, serverNow, send }: TabProps) {
                 type="button"
                 aria-label={fill(words.bossNow, { map: farmedName })}
                 onClick={() =>
-                  void send(
-                    { kind: 'bossNow' },
-                    fill(words.bossCalled, { map: farmedName }),
-                    'close',
-                  )
+                  void send({ kind: 'bossNow' }, fill(words.bossCalled, { map: farmedName }), {
+                    close: true,
+                  })
                 }
               >
                 {words.callBoss}
@@ -281,7 +281,7 @@ function ClockTab({ state, serverNow, send }: TabProps) {
                   void send(
                     { kind: 'bossSoon', seconds },
                     fill(words.soonDone, { map: farmedName, time: soonLabel(seconds) }),
-                    'close',
+                    { close: true },
                   )
                 }
               >
@@ -319,7 +319,7 @@ function ClockTab({ state, serverNow, send }: TabProps) {
               void send(
                 { kind: 'absence', minutes },
                 fill(words.absenceDone, { time: absenceLabel(minutes) }),
-                'close',
+                { close: true },
               )
             }
           >
@@ -376,7 +376,7 @@ function ClockTab({ state, serverNow, send }: TabProps) {
                   void send(
                     { kind: 'hatchNow' },
                     fill(words.hatched, { line: nameOf(incubator.line) }),
-                    'close',
+                    { close: true },
                   )
                 }
               >
@@ -393,22 +393,31 @@ function ClockTab({ state, serverNow, send }: TabProps) {
 }
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const affinityOf = (species: string) => world.species[species]?.affinity ?? 'free'
 
-// The collection as a grid; the picked Digimon opens beside it to change its level and size.
-function DigimonTab({ state, send }: TabProps) {
-  const [adding, setAdding] = useState(false)
-  const [picked, setPicked] = useState(state.digimon[0]?.id)
+// Tiles with the picked one's editor beside them. On the phone the editor sits under the tiles, so
+// a pick brings it into view; on the PC it is already there and nothing moves.
+function useSplit() {
   const split = useRef<HTMLDivElement>(null)
-  const pick = (id: string) => {
-    setPicked(id)
-    // On the phone the editor sits under the grid; on the PC it is already in view and nothing moves.
+  const reveal = () =>
     requestAnimationFrame(() =>
       split.current?.lastElementChild?.scrollIntoView({
         block: 'nearest',
         behavior: still() ? 'auto' : 'smooth',
       }),
     )
+  return { split, reveal }
+}
+
+const affinityOf = (species: string) => world.species[species]?.affinity ?? 'free'
+
+// The collection as a grid; the picked Digimon opens beside it to change its level and size.
+function DigimonTab({ state, send }: TabProps) {
+  const [adding, setAdding] = useState(false)
+  const [picked, setPicked] = useState(state.digimon[0]?.id)
+  const { split, reveal } = useSplit()
+  const pick = (id: string) => {
+    setPicked(id)
+    reveal()
   }
   if (adding) return <AddDigimon send={send} onBack={() => setAdding(false)} />
   const current = state.digimon.find(({ id }) => id === picked) ?? state.digimon[0]
@@ -522,12 +531,8 @@ function EditDigimon(props: { digimon: DigimonView; onTeam: boolean; send: Send 
               size,
               ...(regraded ? { origin: { grade, upgrade } } : {}),
             },
-            fill(words.savedDigimon, {
-              species: name,
-              grade: gradeName(grade, upgrade),
-              level,
-              size: formatSize(size),
-            }),
+            fill(words.savedDigimon, { species: name }),
+            { art: <Portrait species={digimon.species} height={40} /> },
           )
         }
       >
@@ -548,16 +553,11 @@ function AddDigimon({ send, onBack }: { send: Send; onBack: () => void }) {
   const [upgrade, setUpgrade] = useState(0)
   const [level, setLevel] = useState(1)
   const [size, setSize] = useState(middle(sizeRange({ grade: 'C', upgrade: 0 })))
-  const split = useRef<HTMLDivElement>(null)
+  const { split, reveal } = useSplit()
   const range = sizeRange({ grade, upgrade })
   const choose = (id: string) => {
     setSpecies(id)
-    requestAnimationFrame(() =>
-      split.current?.lastElementChild?.scrollIntoView({
-        block: 'nearest',
-        behavior: still() ? 'auto' : 'smooth',
-      }),
-    )
+    reveal()
   }
   const pick = (next: { grade?: Grade; upgrade?: number }) => {
     const nextGrade = next.grade ?? grade
@@ -635,6 +635,7 @@ function AddDigimon({ send, onBack }: { send: Send; onBack: () => void }) {
               void send(
                 { kind: 'addDigimon', species, level, size, grade, upgrade },
                 fill(words.added, { species: name }),
+                { art: <Portrait species={species} height={40} /> },
               )
             }
           >
@@ -799,86 +800,122 @@ function Stepper(props: {
   )
 }
 
-// The stored eggs, then the lines as their painted eggs to spawn more.
+// The lines as their painted eggs, each with how many are stored; the picked one opens beside them,
+// as a Digimon of the collection does, to spawn more.
 function EggsTab({ state, send }: TabProps) {
   const [line, setLine] = useState(LINES[0] ?? '')
   const [grade, setGrade] = useState<Grade>('C')
   const [upgrade, setUpgrade] = useState(0)
   const [count, setCount] = useState(5)
+  const { split, reveal } = useSplit()
   const stored = new Map<string, number>()
   for (const egg of state.eggs) stored.set(egg.line, (stored.get(egg.line) ?? 0) + 1)
-  const summary = [...stored].map(([each, many]) => `${nameOf(each)} ×${many}`).join(' · ')
-  const lineName = nameOf(line)
+  const name = nameOf(line)
   const go = count === 1 ? words.spawnGoOne : words.spawnGo
   const done = count === 1 ? words.spawnedOne : words.spawned
   return (
     <>
-      <section className="admin-box">
-        <h4>
-          <ArtIcon name="egg" size={28} />
-          {words.storedTitle}
-        </h4>
-        <p className="admin-big numeric">
-          {state.eggs.length === 0
-            ? words.storedNone
-            : state.eggs.length === 1
-              ? words.storedOne
-              : fill(words.stored, { count: formatNumber(state.eggs.length) })}
-        </p>
-        {summary ? <p>{summary}</p> : null}
-      </section>
-      <Head title={words.spawnTitle} />
-      <ul className="admin-lines">
-        {LINES.map((each) => (
-          <li key={each}>
-            <button
-              className="admin-line"
-              type="button"
-              aria-pressed={each === line}
-              onClick={() => setLine(each)}
-            >
-              <LineArt kind="eggs" line={each} size={56} />
-              <b>{nameOf(each)}</b>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <section className="admin-box admin-strip">
-        <GradePicker grade={grade} onGrade={setGrade} />
-        <Stepper
-          label={words.upgrade}
-          value={upgrade}
-          max={MAX_UPGRADE}
-          onChange={setUpgrade}
-          shown
-        />
-        <fieldset className="admin-chips" aria-label={words.count}>
-          {EGG_COUNTS.map((each) => (
-            <button
-              key={each}
-              type="button"
-              className="chip"
-              aria-pressed={count === each}
-              onClick={() => setCount(each)}
-            >
-              {each}
-            </button>
-          ))}
-        </fieldset>
-        <button
-          className="button button-primary admin-strip-go"
-          type="button"
-          onClick={() =>
-            void send(
-              { kind: 'addEggs', line, grade, upgrade, count },
-              fill(done, { count, line: lineName }),
+      <Head
+        title={words.spawnTitle}
+        action={
+          <p className="numeric">
+            {fill(words.storedOf, { count: formatNumber(state.eggs.length) })}
+          </p>
+        }
+      />
+      <div className="admin-split" ref={split}>
+        <ul className="admin-lines admin-egg-lines">
+          {LINES.map((each) => {
+            const many = stored.get(each)
+            return (
+              <li key={each}>
+                <button
+                  className="admin-line"
+                  type="button"
+                  aria-pressed={each === line}
+                  onClick={() => {
+                    setLine(each)
+                    reveal()
+                  }}
+                >
+                  <LineArt kind="eggs" line={each} size={64} />
+                  <b>{nameOf(each)}</b>
+                  {many ? (
+                    <span className="admin-line-count numeric">×{formatNumber(many)}</span>
+                  ) : null}
+                </button>
+              </li>
             )
-          }
-        >
-          {fill(go, { count, line: lineName, grade: gradeName(grade, upgrade) })}
-        </button>
-      </section>
+          })}
+        </ul>
+        <section className="admin-editor" aria-label={name}>
+          <div className="admin-editor-head">
+            <span className="admin-editor-art">
+              <LineArt kind="eggs" line={line} size={72} />
+            </span>
+            <h4>{name}</h4>
+          </div>
+          <GradePicker grade={grade} onGrade={setGrade} />
+          <Stepper
+            label={words.upgrade}
+            value={upgrade}
+            max={MAX_UPGRADE}
+            onChange={setUpgrade}
+            shown
+          />
+          <fieldset className="admin-chips" aria-label={words.count}>
+            {EGG_COUNTS.map((each) => (
+              <button
+                key={each}
+                type="button"
+                className="chip"
+                aria-pressed={count === each}
+                onClick={() => setCount(each)}
+              >
+                {each}
+              </button>
+            ))}
+          </fieldset>
+          <button
+            className="button button-primary"
+            type="button"
+            onClick={() =>
+              void send(
+                { kind: 'addEggs', line, grade, upgrade, count },
+                fill(done, { count, line: name }),
+                {
+                  art: (
+                    <>
+                      <LineArt kind="eggs" line={line} size={36} />
+                      <b className="admin-delta numeric">+{count}</b>
+                    </>
+                  ),
+                },
+              )
+            }
+          >
+            {fill(go, { count, line: name, grade: gradeName(grade, upgrade) })}
+          </button>
+        </section>
+      </div>
     </>
+  )
+}
+
+// A change waiting to be saved: the thing itself and how much of it comes or goes.
+function Change({ field, value }: { field: Field; value: number }) {
+  const delta = value - field.current
+  return (
+    <li className="admin-change">
+      <span className="admin-change-art">{field.art(34)}</span>
+      <span>
+        <small>{field.name}</small>
+        <b className="admin-delta numeric" data-down={delta < 0}>
+          {delta < 0 ? '−' : '+'}
+          {formatNumber(Math.abs(delta))}
+        </b>
+      </span>
+    </li>
   )
 }
 
@@ -887,15 +924,11 @@ function useDrafts(fields: Field[], { send, say, foot }: Pick<TabProps, 'send' |
   const [saving, setSaving] = useState(false)
   const draftOf = (field: Field) => drafts[field.key] ?? field.current
   const changed = fields.filter((field) => draftOf(field) !== field.current)
-  const list = changed
-    .map((field) =>
-      fill(words.change, {
-        name: field.name,
-        from: formatNumber(field.current),
-        to: formatNumber(draftOf(field)),
-      }),
-    )
-    .join(', ')
+  const shown = changed.slice(0, CHANGES_SHOWN)
+  const more =
+    changed.length > shown.length
+      ? fill(words.changesMore, { count: changed.length - shown.length })
+      : null
   const set = (key: string, value: number) => setDrafts((current) => ({ ...current, [key]: value }))
   const undo = () => setDrafts({})
   const save = async () => {
@@ -908,18 +941,28 @@ function useDrafts(fields: Field[], { send, say, foot }: Pick<TabProps, 'send' |
     }
     setSaving(false)
     setDrafts({})
-    say(fill(words.saved, { list }))
+    say(
+      fill(words.saved, { list: changed.map(({ name }) => name).join(', ') }),
+      <>
+        {shown.map((field) => (
+          <span key={field.key} className="admin-change-art">
+            {field.art(34)}
+          </span>
+        ))}
+        {more}
+      </>,
+    )
   }
   const bar =
     changed.length && foot
       ? createPortal(
           <div className="admin-savebar">
-            <span>
-              {fill(changed.length === 1 ? words.changesOne : words.changes, {
-                count: changed.length,
-                list,
-              })}
-            </span>
+            <ul className="admin-changes" aria-label={words.changes}>
+              {shown.map((field) => (
+                <Change key={field.key} field={field} value={draftOf(field)} />
+              ))}
+              {more ? <li>{more}</li> : null}
+            </ul>
             <span className="admin-savebar-actions">
               <button className="button button-small button-quiet" type="button" onClick={undo}>
                 {words.undo}
@@ -949,7 +992,7 @@ function FieldTile(props: {
   const { field } = props
   return (
     <li className="admin-field" data-changed={props.changed}>
-      <span className="admin-field-art">{field.art}</span>
+      <span className="admin-field-art">{field.art(44)}</span>
       <b>{field.name}</b>
       <Stepper
         label={fill(words.quantityOf, { name: field.name })}
@@ -967,7 +1010,7 @@ function ResourcesTab(props: TabProps) {
   const bits: Field = {
     key: 'bits',
     name: words.bits,
-    art: <ArtIcon name="bits" size={36} />,
+    art: (size) => <ArtIcon name="bits" size={size} />,
     current: state.account.bits,
     command: (value) => ({ kind: 'bits', bits: value }),
   }
@@ -1023,7 +1066,7 @@ function AccountTab(props: TabProps & { api: Api; run: Run }) {
   const level: Field = {
     key: 'level',
     name: words.accountLevel,
-    art: <ArtIcon name="medal-gold" size={36} />,
+    art: (size) => <ArtIcon name="medal-gold" size={size} />,
     current: state.account.level,
     max: MAX_LEVEL,
     command: (value) => ({ kind: 'accountLevel', level: value }),
@@ -1031,7 +1074,7 @@ function AccountTab(props: TabProps & { api: Api; run: Run }) {
   const tamers: Field[] = state.tamers.map((tamer) => ({
     key: `tamer:${tamer.id}`,
     name: texts.tamers[tamer.id] ?? tamer.id,
-    art: <TamerPortrait tamer={tamer.id} height={72} />,
+    art: (size) => <TamerPortrait tamer={tamer.id} height={size} />,
     current: tamer.level,
     max: MAX_LEVEL,
     command: (value) => ({ kind: 'tamerLevel', tamer: tamer.id, level: value }),
@@ -1078,7 +1121,7 @@ function AccountTab(props: TabProps & { api: Api; run: Run }) {
             {tamer.key === `tamer:${state.account.activeTamer}` ? (
               <span className="admin-tamer-active">{words.active}</span>
             ) : null}
-            <span className="admin-tamer-art">{tamer.art}</span>
+            <span className="admin-tamer-art">{tamer.art(72)}</span>
             <b>{tamer.name}</b>
             <Stepper
               label={fill(words.tamerLevelOf, { tamer: tamer.name })}

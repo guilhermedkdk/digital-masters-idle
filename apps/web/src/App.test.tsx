@@ -51,6 +51,7 @@ function fakeApi(overrides: Partial<Api>): Api {
     allowlist: unexpected,
     invite: unexpected,
     uninvite: unexpected,
+    setInviteNote: unexpected,
     player: unexpected,
     playerActivity: unexpected,
     admin: unexpected,
@@ -1406,6 +1407,8 @@ test('a signup whose session expired goes back to the sign-in', async () => {
   expect(await screen.findByRole('link', { name: texts.ui.signIn.discord })).toBeDefined()
 })
 
+const TAI = { kind: 'tamer', id: 'tai' } as const
+
 const openAdmin = async () => {
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.options }))
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.admin.open }))
@@ -1422,7 +1425,7 @@ test('a player has no admin panel', async () => {
 
 test("on the hosted site the owner's admin panel is the guest list alone", async () => {
   const guest = { id: 'a', username: 'taichi', discordId: null, note: 'amigo', account: null }
-  const account = { id: 'acc', nickname: 'matt', lastSeenAt: NOW - 5 * 60_000 }
+  const account = { id: 'acc', nickname: 'matt', lastSeenAt: NOW - 5 * 60_000, portrait: TAI }
   const joined = { id: 'b', username: 'yamato', discordId: '2', note: null, account }
   const invite = vi.fn((_who: string, _note: string) => Promise.resolve([joined, guest]))
   const uninvite = vi.fn((_id: string) => Promise.resolve([guest]))
@@ -1455,6 +1458,12 @@ test("on the hosted site the owner's admin panel is the guest list alone", async
   await waitFor(() => expect(invite).toHaveBeenCalledWith('@taichi', 'amigo'))
   expect(await within(panel).findByText('@taichi')).toBeDefined()
 
+  // The note is only read here: it is rewritten in the account of its player.
+  expect(within(panel).getByText('amigo')).toBeDefined()
+  expect(
+    within(panel).queryByRole('button', { name: fill(words.editNote, { who: '@taichi' }) }),
+  ).toBeNull()
+
   // Leaving the list signs the player out, so it takes a second click.
   fireEvent.click(
     within(panel).getByRole('button', { name: fill(words.remove, { who: '@yamato' }) }),
@@ -1469,7 +1478,7 @@ test("the owner opens a guest's account and reads its history", async () => {
   const theirs = sampleState()
   theirs.account.nickname = 'matt'
   theirs.account.bits = 98_765
-  const account = { id: 'acc', nickname: 'matt', lastSeenAt: NOW - 5 * 60_000 }
+  const account = { id: 'acc', nickname: 'matt', lastSeenAt: NOW - 5 * 60_000, portrait: TAI }
   const player = vi.fn((_id: string) =>
     Promise.resolve({
       id: 'acc',
@@ -1477,6 +1486,7 @@ test("the owner opens a guest's account and reads its history", async () => {
       lastSeenAt: account.lastSeenAt,
       starterGroup: 'adventure',
       state: theirs,
+      hunts: [{ hunt: 'hr1', runs: 3, victories: 12, chips: 25, protections: 1 }],
     }),
   )
   const playerActivity = vi.fn((_id: string, before?: number) =>
@@ -1522,13 +1532,18 @@ test("the owner opens a guest's account and reads its history", async () => {
   )
   expect(await within(panel).findByText('98.765')).toBeDefined()
   expect(player).toHaveBeenCalledWith('acc')
+  // How many times each Altar was finished, not only the last one.
+  expect(within(panel).getByText(fill(words.facts.runs, { count: 3 }))).toBeDefined()
   // The history is asked for only once its part opens.
   expect(playerActivity).not.toHaveBeenCalled()
 
   fireEvent.click(within(panel).getByRole('button', { name: words.sections.history }))
   const battles = fill(words.history.battles, { map: texts.maps.forest ?? '', count: 7 })
   expect(await within(panel).findByText(battles)).toBeDefined()
-  expect(within(panel).getByText('Palmon ×5 · Betamon ×4')).toBeDefined()
+  const beaten = within(panel)
+    .getAllByRole('listitem')
+    .map((item) => item.textContent)
+  expect(beaten).toEqual(expect.arrayContaining(['Palmon×5', 'Betamon×4']))
   fireEvent.click(within(panel).getByRole('button', { name: words.history.older }))
   expect(await within(panel).findByText(words.history.hub)).toBeDefined()
   expect(playerActivity).toHaveBeenLastCalledWith('acc', 41)
@@ -1536,6 +1551,56 @@ test("the owner opens a guest's account and reads its history", async () => {
 
   fireEvent.click(within(panel).getByRole('button', { name: words.back }))
   expect(await within(panel).findByText('@yamato')).toBeDefined()
+})
+
+test('the owner rewrites the note on a guest inside their account', async () => {
+  const account = { id: 'acc', nickname: 'matt', lastSeenAt: NOW, portrait: TAI }
+  const joined = { id: 'b', username: 'yamato', discordId: '2', note: 'amigo', account }
+  const setInviteNote = vi.fn((_id: string, note: string) => Promise.resolve([{ ...joined, note }]))
+  render(
+    <App
+      api={fakeApi({
+        me: () => Promise.resolve(sampleState()),
+        adminAccess: () => Promise.resolve({ tools: false, allowlist: true }),
+        allowlist: () => Promise.resolve([joined]),
+        setInviteNote,
+        player: () =>
+          Promise.resolve({
+            id: 'acc',
+            createdAt: NOW,
+            lastSeenAt: NOW,
+            starterGroup: 'adventure',
+            state: sampleState(),
+            hunts: [],
+          }),
+      })}
+      Battle={Battle}
+    />,
+  )
+  const words = texts.ui.admin.allowlist
+  const pencil = { name: fill(words.editNote, { who: '@yamato' }) }
+  const field = { name: fill(words.noteOf, { who: '@yamato' }) }
+
+  const panel = await openAdmin()
+  fireEvent.click(
+    await within(panel).findByRole('button', {
+      name: fill(texts.ui.admin.player.open, { nickname: 'matt' }),
+    }),
+  )
+  // Escape leaves the note alone, and the window open.
+  fireEvent.click(await within(panel).findByRole('button', pencil))
+  fireEvent.change(within(panel).getByRole('textbox', field), { target: { value: 'outra' } })
+  fireEvent.keyDown(within(panel).getByRole('textbox', field), { key: 'Escape' })
+  expect(within(panel).queryByRole('textbox', field)).toBeNull()
+  expect(within(panel).getByText('amigo')).toBeDefined()
+  expect(setInviteNote).not.toHaveBeenCalled()
+
+  fireEvent.click(within(panel).getByRole('button', pencil))
+  fireEvent.change(within(panel).getByRole('textbox', field), { target: { value: 'do bairro' } })
+  fireEvent.keyDown(within(panel).getByRole('textbox', field), { key: 'Enter' })
+  await waitFor(() => expect(setInviteNote).toHaveBeenCalledWith('b', 'do bairro'))
+  await waitFor(() => expect(within(panel).queryByRole('textbox', field)).toBeNull())
+  expect(within(panel).getByText('do bairro')).toBeDefined()
 })
 
 test("a guest's account follows the player live, and stops with the tab hidden", async () => {
@@ -1554,9 +1619,10 @@ test("a guest's account follows the player live, and stops with the tab hidden",
         lastSeenAt,
         starterGroup: 'adventure',
         state: { ...theirs, now: NOW },
+        hunts: [],
       }),
     )
-    const account = { id: 'acc', nickname: 'yama', lastSeenAt }
+    const account = { id: 'acc', nickname: 'yama', lastSeenAt, portrait: TAI }
     render(
       <App
         api={fakeApi({
@@ -1645,6 +1711,9 @@ test('in development the admin panel calls the boss onto the field and sets item
     within(panel).getByRole('spinbutton', { name: fill(texts.ui.admin.quantityOf, { name }) }),
     { target: { value: '42' } },
   )
+  // The bar tells the change by how much it adds.
+  const change = within(panel).getByRole('list', { name: texts.ui.admin.changes })
+  expect(within(change).getByText(`+${42 - state.inventory.protections}`)).toBeDefined()
   fireEvent.click(within(panel).getByRole('button', { name: texts.ui.admin.save }))
   await waitFor(() =>
     expect(admin).toHaveBeenCalledWith({ kind: 'item', item: 'protection', quantity: 42 }),

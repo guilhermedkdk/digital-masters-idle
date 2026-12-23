@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { AccountEvent, ActivityPage } from '@dmi/protocol'
-import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm'
+import type { AccountEvent, ActivityPage, HuntTotal, HuntView } from '@dmi/protocol'
+import { and, desc, eq, inArray, lt, ne, sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import { accounts, activity } from '../db/schema'
 
@@ -9,12 +9,13 @@ const DAY = 86_400_000
 const WRITE_EVERY_MS = MINUTE
 /** A stretch of battles on one map stays one row for this long. */
 export const STRETCH_MS = 60 * MINUTE
-/** How long the history goes back. */
+/** How long the history goes back; the end of a Hunt stays for good, for its totals. */
 export const HISTORY_MS = 30 * DAY
 const PRUNE_EVERY_MS = 60 * MINUTE
 // What an account can add between two writes; past it a flood of requests stops filling the table.
 const ACCOUNT_CAP = 100
 const PAGE = 50
+const KIND = sql<AccountEvent['kind']>`${activity.event}->>'kind'`
 
 type Battles = Extract<AccountEvent, { kind: 'battles' }>
 type Row = { id: string; accountId: string; at: number; event: AccountEvent }
@@ -120,8 +121,38 @@ export class ActivityLog {
     })
     if (this.latest - this.prunedAt < PRUNE_EVERY_MS) return
     this.prunedAt = this.latest
-    await this.db.delete(activity).where(lt(activity.at, this.latest - HISTORY_MS))
+    await this.db
+      .delete(activity)
+      .where(and(lt(activity.at, this.latest - HISTORY_MS), ne(KIND, 'huntEnded')))
   }
+}
+
+/**
+ * What an account's finished Hunts added up to. `latest` is the Hunt its game still holds: one that
+ * ended before there was a history counts from its report.
+ */
+export async function huntTotals(
+  db: Database,
+  accountId: string,
+  latest: HuntView | null,
+): Promise<HuntTotal[]> {
+  const sum = (field: 'victories' | 'chips' | 'protections') =>
+    sql<number>`sum((${activity.event}->>${sql.raw(`'${field}'`)})::int)::int`
+  const hunt = sql<string>`${activity.event}->>'hunt'`
+  const totals = await db
+    .select({
+      hunt,
+      runs: sql<number>`count(*)::int`,
+      victories: sum('victories'),
+      chips: sum('chips'),
+      protections: sum('protections'),
+    })
+    .from(activity)
+    .where(and(eq(activity.accountId, accountId), eq(KIND, 'huntEnded')))
+    .groupBy(hunt)
+  if (!latest?.report || totals.some((total) => total.hunt === latest.hunt)) return totals
+  const { victories, rewards } = latest
+  return [...totals, { hunt: latest.hunt, runs: 1, victories, ...rewards }]
 }
 
 /** A page of an account's history, newest first. */

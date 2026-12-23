@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import type { Deps } from '../app'
 import { accounts } from '../db/schema'
-import { type ActivityLog, readActivity } from '../game/activity'
+import { type ActivityLog, huntTotals, readActivity } from '../game/activity'
 import { NOTHING_NEW, readState } from '../game/state'
 import { HttpError } from '../http'
 import { OWNER_LIMIT, requireOwner } from './access'
@@ -21,16 +21,20 @@ export function registerPlayerRoutes(app: FastifyInstance, deps: Deps, activity:
     const now = clock()
     await requireOwner(deps, request, now)
     const { id } = playerParams.parse(request.params)
+    // A Hunt that just ended counts at once.
+    await activity.flushOf(id)
     return db.transaction(
       async (tx) => {
         const [account] = await tx.select().from(accounts).where(eq(accounts.id, id))
         if (!account) throw new HttpError(404, 'account-not-found')
+        const state = await readState(tx, id, now, world, NOTHING_NEW)
         return {
           id,
           createdAt: account.createdAt.getTime(),
           lastSeenAt: account.lastSeenAt,
           starterGroup: account.starterGroup,
-          state: await readState(tx, id, now, world, NOTHING_NEW),
+          state,
+          hunts: await huntTotals(tx, id, state.hunt),
         }
       },
       { isolationLevel: 'repeatable read', accessMode: 'read only' },

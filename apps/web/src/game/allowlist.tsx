@@ -2,20 +2,17 @@ import { fill, texts } from '@dmi/content'
 import type { InvitedView } from '@dmi/protocol'
 import { type FormEvent, useCallback, useRef, useState } from 'react'
 import type { Api } from '../api'
-import { ArtIcon, DiscordMark, formatNumber, RemoveButton } from '../ui'
+import { formatNumber, PortraitArt, RemoveButton } from '../ui'
 import type { Run } from './Game'
 import { useLive } from './live'
-import { PlayerAccount, Presence } from './player'
+import { Handle, handleOf, PlayerAccount, Presence } from './player'
 
 const words = texts.ui.admin.allowlist
 
-const nameOf = (entry: InvitedView) =>
-  entry.username ? `@${entry.username}` : (entry.discordId ?? '')
-
 /**
  * The alpha's guest list in the admin panel: who signs in through Discord. An entry shows the
- * handle, the note and the account its player made, which a click opens; taking one off the list
- * signs that player out.
+ * handle, lit once its player made an account, the note and that account, which a click opens and
+ * where the note is rewritten; taking one off the list signs that player out.
  */
 export function AllowlistTab(props: {
   api: Api
@@ -53,14 +50,20 @@ export function AllowlistTab(props: {
     change(next)
     setWho('')
     setNote('')
-    if (added) say(fill(words.invited, { who: nameOf(added) }))
+    if (added) say(fill(words.invited, { who: handleOf(added) }))
   }
 
   async function remove(entry: InvitedView) {
     const next = await run(() => api.uninvite(entry.id))
     if (!next) return
     change(next)
-    say(fill(words.removed, { who: nameOf(entry) }))
+    say(fill(words.removed, { who: handleOf(entry) }))
+  }
+
+  async function rewrite(entry: InvitedView, text: string) {
+    const next = await run(() => api.setInviteNote(entry.id, text))
+    if (next) change(next)
+    return next !== null
   }
 
   const open = (id: string) => {
@@ -76,6 +79,7 @@ export function AllowlistTab(props: {
         run={run}
         account={guest.account.id}
         guest={guest}
+        onNote={(text) => rewrite(guest, text)}
         onBack={() => setOpened(null)}
       />
     )
@@ -126,21 +130,16 @@ export function AllowlistTab(props: {
       {list?.length ? (
         <ul className="allowlist-entries">
           {list.map((entry) => {
-            const name = nameOf(entry)
+            const name = handleOf(entry)
             const { account } = entry
             const who = (
-              <>
-                <span className="allowlist-mark">
-                  <DiscordMark size={18} />
-                </span>
-                <span className="allowlist-who">
-                  <b className={entry.username ? undefined : 'numeric'}>{name}</b>
-                  {entry.note ? <small title={entry.note}>{entry.note}</small> : null}
-                </span>
-              </>
+              <span className="allowlist-who">
+                <Handle entry={entry} />
+                {entry.note ? <small>{entry.note}</small> : null}
+              </span>
             )
             return (
-              <li key={entry.id} className="allowlist-entry" data-joined={account !== null}>
+              <li key={entry.id} className="allowlist-entry">
                 {account ? (
                   <button
                     type="button"
@@ -150,10 +149,12 @@ export function AllowlistTab(props: {
                   >
                     {who}
                     <span className="allowlist-account">
-                      <ArtIcon name="account" size={22} />
                       <span>
                         <b>{account.nickname}</b>
                         <Presence lastSeenAt={account.lastSeenAt} now={now} />
+                      </span>
+                      <span className="allowlist-face">
+                        <PortraitArt portrait={account.portrait} size={40} />
                       </span>
                     </span>
                   </button>

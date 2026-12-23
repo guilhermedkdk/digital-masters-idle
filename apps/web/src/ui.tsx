@@ -122,7 +122,6 @@ export function RemoveButton(props: {
         type="button"
         disabled={props.disabled}
         aria-label={name}
-        title={name}
         onBlur={onBlur}
         onClick={() => (armed ? props.onRemove() : setArmed(true))}
       >
@@ -133,7 +132,6 @@ export function RemoveButton(props: {
           className="button button-small button-quiet"
           type="button"
           aria-label={props.cancel}
-          title={props.cancel}
           onBlur={onBlur}
           onClick={() => {
             setArmed(false)
