@@ -13,8 +13,9 @@ monitor, por fora do teto. Agora usa `onFrame`, e a contagem da derrota fica sob
 **Armadilha:** a inclinação da faixa do desfecho segue a largura do palco, e a grossura seguia só a
 altura. No palco baixo das janelas pequenas (800 × 600, 1280 × 585) o corte comia a faixa. `--band` e
 `--band-top`, em `.boss-outro`, dão o mínimo.
-**Regra ao juntar:** conferir as telas que chegam também nos tamanhos que a outra thread criou, e procurar no código que chega `requestAnimationFrame`, `backdrop-filter` e animação
-que toca sozinha. Fora do relógio só fica o que o jogador dispara.
+**Regra ao juntar:** conferir as telas que chegam também nos tamanhos que a outra thread criou, e
+procurar no código que chega `requestAnimationFrame`, `backdrop-filter` e animação que toca sozinha.
+Fora do relógio só fica o que o jogador dispara.
 
 ### 2026-12-23 — Posição e ordem de habilidades são duas coisas, com dois controles
 

@@ -42,13 +42,16 @@ Os motivos estão em `docs/DECISIONS.md`.
 ## Pronto quer dizer
 
 - `pnpm check` verde na raiz: Biome, `tsc` em cada pacote e Vitest. `pnpm format` corrige a formatação.
-- Mudança de tela ou de encenação: conferir também no navegador, no PC (1440×900) e na largura de um
-  celular (390).
+- Mudança de tela ou de encenação: conferir também no navegador, no PC (1440×900), na largura de um
+  celular (390) e em janela apertada (1280×585 e 800×600).
 
 ## Código
 
 - Nomes de domínio seguem `docs/GLOSSARY.md`. Código em inglês; interface e documentação em pt-BR,
   com os textos de interface em `packages/content`.
+- O que se move sozinho na tela anda no relógio de quadros (`onFrame` de `apps/web/src/frames.ts`, ou
+  `data-paced` no elemento para animação CSS): um laço ou desfoque por fora refaz a tela inteira a cada
+  quadro do monitor. O que o jogador dispara segue nativo.
 - Vite, React 19, PixiJS 8, Fastify 5 e Drizzle mudaram APIs recentes. Consulte a documentação atual
   (context7) antes de escrever configuração ou usar uma API que você não viu neste repositório.
 
