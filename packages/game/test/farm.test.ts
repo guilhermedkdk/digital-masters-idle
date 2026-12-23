@@ -1,6 +1,11 @@
 import { expect, test } from 'vitest'
 import { maxHp, nextFarmBattle, serverDay, settleFarm, type World } from '../src'
-import { alphaExperiencePerEnemy, bitsPerEnemy, experiencePerEnemy } from '../src/balance'
+import {
+  alphaExperiencePerEnemy,
+  bitsPerEnemy,
+  cumulativeExperience,
+  experiencePerEnemy,
+} from '../src/balance'
 import { createRandom } from '../src/random'
 import { agumon } from './fixtures'
 import { digimon, farm, potions, testWorld } from './world'
@@ -35,10 +40,10 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
     battleIndex: 2,
     lastSettledAt: 9000,
     status: 'farming',
-    // XP-Alpha of a level-1 enemy, 17.8 / 2.7 = 6.6, for the Digimon, and its XP-B, (4 + 84 +
-    // 446) / 30 = 17.8, for the Tamer and the account (XP10; provisional, DEV-47).
+    // XP-Alpha of a level-1 enemy, 17.8 / 2.7 = 6.6, for the Digimon and the Tamer, and its XP-B,
+    // (4 + 84 + 446) / 30 = 17.8, for the account (XP10; provisional, DEV-47).
     team: [{ digimon: { level: 50, xp: 13.2 }, hp: 362 - 38 }],
-    tamer: { level: 1, xp: 35.6 },
+    tamer: { level: 1, xp: 13.2 },
     account: { level: 1, xp: 35.6 },
   })
   // ECO33: 8 to 11 bits for each level-1 enemy.
@@ -80,7 +85,7 @@ test('a Digimon earns the XP-Alpha of the enemy level, with two decimals rounded
 })
 
 test('the Tamer and the account earn the reward once, whatever the team size', () => {
-  // XP9: x for each eligible Digimon, and the same x once for the active Tamer and the account.
+  // XP9: each eligible Digimon and the active Tamer earn the same amount, never split nor added up.
   const { farm: after } = settleFarm({
     farm: farm({
       team: [
@@ -93,9 +98,9 @@ test('the Tamer and the account earn the reward once, whatever the team size', (
     seed: 'farm-1',
   })
 
-  // Two victories: 6.6 XP-Alpha for each Digimon, 17.8 XP-B for the Tamer and the account.
+  // Two victories: 6.6 XP-Alpha for each Digimon and for the Tamer, 17.8 XP-B for the account.
   expect(after.team.map((member) => member.digimon.xp)).toEqual([13.2, 13.2])
-  expect(after.tamer.xp).toBe(35.6)
+  expect(after.tamer.xp).toBe(13.2)
   expect(after.account.xp).toBe(35.6)
 })
 
@@ -334,6 +339,10 @@ test('offline battles pay half and spend the offline quota', () => {
   // At level 100 it all goes to the reserve: 900 × 6.6 online, and half of it offline (XP5).
   expect(online.farm.team[0]?.digimon).toMatchObject({ level: 100, xp: 0, reserve: 5940 })
   expect(offline.farm.team[0]?.digimon).toMatchObject({ level: 100, xp: 0, reserve: 2970 })
+  // The Tamer, with no cap, earns that same amount as progression (DEV-47).
+  const earned = ({ level, xp }: { level: number; xp: number }) => cumulativeExperience(level) + xp
+  expect(earned(online.farm.tamer)).toBe(5940)
+  expect(earned(offline.farm.tamer)).toBe(2970)
   expect(offline.farm.offline).toEqual({ day: serverDay(0), usedMs: hours })
 })
 
