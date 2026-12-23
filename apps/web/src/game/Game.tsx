@@ -495,7 +495,8 @@ export function Game(props: {
   const farmMap = state.farm.map
   const onResume = useCallback(() => void act(() => api.farm(farmMap)), [act, api, farmMap])
   const onTeam = useCallback(
-    async (team: string[]) => (await act(() => api.setTeam(team))) !== null,
+    async (team: string[], skillOrder?: string[]) =>
+      (await act(() => api.setTeam(team, skillOrder))) !== null,
     [act, api],
   )
   const onCallBoss = useCallback(() => act(() => api.callBoss()), [act, api])

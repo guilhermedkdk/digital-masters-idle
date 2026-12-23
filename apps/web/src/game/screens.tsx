@@ -120,6 +120,7 @@ export const Screens = memo(function Screens(
       <header className="screen-head">
         <ArtIcon name={icon} size={44} />
         <h2 id={titleId}>{title}</h2>
+        <div className="screen-head-slot" />
         <button
           className="button button-small screen-close"
           type="button"

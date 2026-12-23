@@ -75,7 +75,7 @@ export type SignInError =
 
 /**
  * The farm team, one to three Digimon in field order, and the same Digimon in the order their
- * skills run (C16); the skill order follows the field order when omitted.
+ * skills run (C16). When omitted, the skill order stays as the player set it, or follows the field.
  */
 export const teamRequest = z
   .object({

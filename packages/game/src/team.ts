@@ -49,3 +49,19 @@ export function formConflicts(
   }
   return members.filter((each) => out.includes(each.id)).map((each) => each.id)
 }
+
+/**
+ * The skill order once the team goes from `team` to `next` (C16): the field order until the player
+ * sets another. A set one stands: whoever comes in takes the turn of who left, or the last one.
+ */
+export function carrySkillOrder(input: {
+  team: readonly string[]
+  skillOrder: readonly string[]
+  next: readonly string[]
+}): string[] {
+  const { team, skillOrder, next } = input
+  if (skillOrder.join() === team.join()) return [...next]
+  const coming = next.filter((id) => !skillOrder.includes(id))
+  const carried = skillOrder.flatMap((id) => (next.includes(id) ? id : (coming.shift() ?? [])))
+  return [...carried, ...coming]
+}

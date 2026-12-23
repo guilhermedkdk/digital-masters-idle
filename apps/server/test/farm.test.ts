@@ -81,7 +81,7 @@ test('changing the team restarts the battle with the new members', async () => {
   expect(unknown.json()).toEqual({ error: 'digimon-not-found' })
 })
 
-test('the skill order is saved apart from the field order, and follows it when omitted', async () => {
+test('the skill order is saved apart from the field order, without a new battle', async () => {
   const { browser, state } = await newPlayer(server, 'taichi')
   const [first, second] = state.digimon.map(({ id }) => id)
   if (!first || !second) throw new Error('no starters')
@@ -94,6 +94,17 @@ test('the skill order is saved apart from the field order, and follows it when o
   expect(swapped.json<GameState>().farm).toMatchObject({
     team: [first, second],
     skillOrder: [second, first],
+    // Common battles use no skill, so the one under way goes on.
+    nextBattleAt: state.farm.nextBattleAt,
+    battleIndex: state.farm.battleIndex,
+  })
+
+  // Another formation keeps the order the player set.
+  const moved = await browser.request('PUT', '/api/team', { digimon: [second, first] })
+  expect(moved.json<GameState>().farm).toMatchObject({
+    team: [second, first],
+    skillOrder: [second, first],
+    battleIndex: state.farm.battleIndex + 1,
   })
 
   const solo = await browser.request('PUT', '/api/team', { digimon: [second] })

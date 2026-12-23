@@ -2434,7 +2434,7 @@
 }
 
 /* On a PC the cards lie over the stage's foot, so the foot's words and buttons go down into its
-   corners: the buttons stacked over Editar and Trocar, as wide as they are, and the words beside
+   corners: the buttons stacked over the skill queue, as wide as it is, and the words beside
    the cards while the hand leaves room for them, otherwise over the buttons. */
 @media (min-width: 1081px) {
   .stage-hub-foot {
@@ -3780,11 +3780,11 @@
   pointer-events: none;
 }
 
-.dock :is(.fan-slot, .dock-actions) {
+.dock :is(.fan-slot, .skill-queue) {
   pointer-events: auto;
 }
 
-/* The hand is centred on the stage while that keeps it clear of Editar and Trocar (half the side
+/* The hand is centred on the stage while that keeps it clear of the skill queue (half the side
    column and its gap away); otherwise it slides back over its own column, leaving --overhang free
    on each side so the pads' light stays on the table. */
 .fan {
@@ -3919,11 +3919,12 @@
   font-size: max(10px, 7.5cqi);
 }
 
-/* One row as tall as the art's room, so a portrait taller than it stays on its feet and loses
-   the top. */
+/* One row and one column the size of the art's room, so a portrait larger than it stays on its
+   feet, centred, and loses the top. */
 .member-art {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   place-items: end center;
   min-height: 0;
   overflow: hidden;
@@ -4202,7 +4203,7 @@
   color: var(--gold-hi);
 }
 
-/* Editar and Trocar sit on the table, just under the stage's foot. */
+/* The skill queue lies on the table, just under the stage's foot. */
 .dock-side {
   display: grid;
   align-content: start;
@@ -4210,25 +4211,237 @@
   padding-top: calc(16px + var(--stage-covered));
 }
 
-.dock-actions {
+/* The team's skills in the order they fire, laid out by the room alone: standing in a narrow
+   column, lying down in three elsewhere, with the name under the icon where each is narrow. */
+.skill-queue {
+  container: skills / inline-size;
+  min-width: 0;
+}
+
+.skill-queue-list {
+  --gap: 18px;
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* The table's keys: the painted icon and the name. */
-.dock-action {
-  --k: 10px;
-  justify-content: flex-start;
-  gap: 12px;
-  height: 60px;
-  padding: 0 16px 0 10px;
-  font-size: 19px;
-  letter-spacing: 0.08em;
+.skill-turn {
+  position: relative;
+  min-width: 0;
+  touch-action: pan-y;
+  transition: translate 160ms var(--ease-out);
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
-.dock-action .art-icon {
-  width: 36px;
-  height: 36px;
+[data-settling="true"] > .skill-turn,
+.skill-turn[data-lifted="true"] {
+  transition: none;
+}
+
+.skill-turn[data-lifted="true"] {
+  z-index: 2;
+}
+
+/* The way the turns run. */
+.skill-turn + .skill-turn::before {
+  content: "»";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--gap) / -2);
+  translate: -50% -56%;
+  color: var(--cy);
+  font-family: var(--head);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.skill-queue-list:has(> [data-lifted="true"]) > .skill-turn::before {
+  content: none;
+}
+
+.skill-turn-face {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px 24px 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  padding: 0 8px 0 4px;
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(90deg, var(--raised-lo), var(--felt));
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  transition: border-color 120ms ease-out;
+}
+
+.skill-turn-face .turn-numeral {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 44px;
+  -webkit-text-stroke-width: 2px;
+}
+
+.skill-turn-face .move-icon {
+  grid-column: 3;
+}
+
+.skill-turn-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* As large as its length lets it be in one line, then in two (0.47em is a letter of the face). */
+.skill-turn-name {
+  font-family: var(--head);
+  font-size: clamp(13px, calc(100cqw / (var(--len) * 0.47)), 16px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.skill-turn-owner {
+  overflow: hidden;
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The team's grip on its side: the same pull bar. */
+.skill-grip {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+}
+
+.skill-grip::before {
+  content: "";
+  width: 4px;
+  height: 22px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.5);
+  box-shadow: 1px 0 0 rgb(0 0 0 / 0.35);
+  transition: background-color 120ms ease-out;
+}
+
+.skill-grip:disabled {
+  visibility: hidden;
+}
+
+.skill-turn[data-movable="true"] {
+  cursor: grab;
+}
+
+.skill-turn[data-lifted="true"] {
+  cursor: grabbing;
+}
+
+.skill-turn:is([data-movable="true"]:hover, [data-lifted="true"]) .skill-turn-face {
+  border-color: var(--gold);
+}
+
+.skill-turn:is([data-movable="true"]:hover, [data-lifted="true"]) .skill-grip::before {
+  background: var(--gold-hi);
+}
+
+.skill-turn[data-lifted="true"] .skill-turn-face {
+  rotate: -2deg;
+}
+
+@container skills (width < 250px) {
+  .skill-queue-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .skill-turn {
+    touch-action: pan-x;
+  }
+
+  .skill-turn + .skill-turn::before {
+    content: none;
+  }
+}
+
+@container skills (250px <= width < 520px) {
+  .skill-queue-list {
+    --gap: 14px;
+  }
+
+  .skill-turn-face {
+    grid-template-rows: 30px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    height: 62px;
+    padding: 3px 4px;
+    background: linear-gradient(var(--raised-lo), var(--felt));
+  }
+
+  .skill-turn-face .move-icon {
+    grid-column: 1;
+    grid-row: 1;
+    width: 30px;
+    height: 30px;
+  }
+
+  /* Over the corner of the art, as on the team's tiles. */
+  .skill-turn-face .turn-numeral {
+    position: absolute;
+    top: -4px;
+    right: 7px;
+  }
+
+  .skill-turn-text {
+    align-content: center;
+    width: 100%;
+    text-align: center;
+  }
+
+  .skill-turn-owner {
+    display: none;
+  }
+
+  .skill-grip {
+    position: absolute;
+    top: 4px;
+    left: 2px;
+    height: 30px;
+  }
+
+  .screen-head-slot .skill-turn-face {
+    grid-template-rows: 26px minmax(0, 1fr);
+    height: 56px;
+    padding: 2px 4px;
+  }
+
+  .screen-head-slot .move-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .screen-head-slot .turn-numeral {
+    font-size: 36px;
+  }
+}
+
+/* The skill under the pointer lights whose it is. */
+.fan-slot[data-lit="true"] .member-frame {
+  filter: drop-shadow(0 0 10px var(--gold));
 }
 
 /* A checkbox drawn as an on/off switch; green, since gold is kept for actions. */
@@ -5068,6 +5281,26 @@
   --tab-w: calc(100% - 16px);
 }
 
+/* What a screen puts beside its title, for lack of height under it. */
+.screen-head-slot {
+  flex: 1;
+  min-width: 0;
+}
+
+.screen-head-slot:empty {
+  display: none;
+}
+
+/* It may run into the head's own padding, so the head stays as low as on every screen. */
+.screen-head-slot > .skill-queue {
+  max-width: 600px;
+  margin: -6px 0 -6px auto;
+}
+
+.screen-head-slot .skill-queue-title {
+  display: none;
+}
+
 .screen-scroll {
   min-height: 0;
   padding: 12px 20px 14px;
@@ -5100,8 +5333,8 @@
   background: rgb(255 255 255 / 0.04);
 }
 
-/* The team as a rail beside the sheet, in the order its skills fire: each Digimon on its tile with
-   the turn behind it, a grip on top to drag it to another turn and a tab at the side to swap it. */
+/* The team as a rail beside the sheet, in its order on the field: each Digimon on its tile with
+   the place over it, a grip on top to drag it to another and a tab at the side to swap it. */
 .team-screen {
   container: team / inline-size;
 }
@@ -5383,6 +5616,7 @@
   z-index: 5;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   width: min(606px, calc(100% - var(--rail-edge, 180px) - 24px));
   /* As tall as its Digimon, up to the window's body. */
   max-height: calc(100% - 26px);
@@ -5392,6 +5626,30 @@
   box-shadow: 0 16px 36px rgb(0 0 0 / 0.55);
   /* Projected from the rail's side; the clip leaves room for the shadow. */
   animation: picker-across 200ms var(--ease-project);
+}
+
+/* Over the field, standing on the hand it changes. */
+.team-picker[data-at="table"] {
+  /* The end is spelled out: left to auto, an absolute box runs to the foot of the grid. */
+  grid-row: 1 / 2;
+  top: auto;
+  bottom: 0;
+  left: 50%;
+  z-index: 9;
+  translate: -50% 0;
+  width: min(606px, calc(100% - 24px));
+  max-height: calc(100% - 12px);
+  animation-name: picker-up;
+}
+
+/* A short window leaves the field too low for a row of tiles: the box takes the hand's room too. */
+@media (min-width: 1081px) and (max-height: 799px) {
+  .team-picker[data-at="table"] {
+    grid-row: 1 / -1;
+    top: 12px;
+    bottom: auto;
+    max-height: calc(100% - 24px);
+  }
 }
 
 @keyframes picker-across {
@@ -5457,7 +5715,7 @@
 
 /* The same act as a key on the Digimon itself, under the seal of its corner: it comes with the
    pointer or the focus, and stays in sight where there is no pointer to rest. */
-.team-remove {
+:is(.team-remove, .fan-swap) {
   position: absolute;
   z-index: 3;
   width: 28px;
@@ -5470,30 +5728,40 @@
   left: calc(var(--rail-tile) - 36px);
 }
 
-.fan-slot > .team-remove {
+/* On the hand the box over the field has no tab to open it: a key of the same size does. */
+.fan-slot > :is(.team-remove, .fan-swap) {
   top: 20.5%;
   right: 8%;
 }
 
+.fan-slot > .team-remove {
+  margin-top: 36px;
+}
+
+.fan-swap[aria-expanded="true"] {
+  --edge: var(--gold);
+}
+
 /* A finger's room around a small key. */
-.team-remove::after {
+:is(.team-remove, .fan-swap)::after {
   content: "";
   position: absolute;
-  inset: -8px;
+  inset: -4px -8px;
 }
 
 @media (hover: hover) {
-  .team-remove {
+  :is(.team-remove, .fan-swap) {
     opacity: 0;
     transition: opacity 120ms ease-out;
   }
 
-  :is(.team-rail-slot, .fan-slot):is(:hover, :focus-within) > .team-remove {
+  :is(.team-rail-slot, .fan-slot):is(:hover, :focus-within) > :is(.team-remove, .fan-swap),
+  .fan-swap[aria-expanded="true"] {
     opacity: 1;
   }
 }
 
-[data-lifted="true"] > .team-remove {
+[data-lifted="true"] > :is(.team-remove, .fan-swap) {
   visibility: hidden;
 }
 
@@ -5527,6 +5795,8 @@
 }
 
 .collection-grid.team-picker-grid {
+  /* Three across on the narrowest phone, more as the box widens. */
+  grid-template-columns: repeat(auto-fill, minmax(min(126px, 30%), 1fr));
   padding: 2px 2px 6px;
 }
 
@@ -11343,20 +11613,18 @@ button.incubator-pod[data-state="free"]:hover {
     padding-top: 0;
   }
 
-  .dock-actions {
-    grid-template-columns: 1fr 1fr;
+  /* The strip under the hand says what it is by itself, and the field needs the height. */
+  .dock .skill-queue-title {
+    display: none;
   }
 
-  .dock-action {
-    --k: 8px;
-    justify-content: center;
-    height: 44px;
-    font-size: 16px;
+  /* Two keys would cover a card this narrow: taking out is at the top of the box. */
+  .fan-slot > .team-remove {
+    display: none;
   }
 
-  .dock-action .art-icon {
-    width: 28px;
-    height: 28px;
+  .fan-slot > .fan-swap {
+    margin: 0;
   }
 
   .screen {
@@ -11385,6 +11653,11 @@ button.incubator-pod[data-state="free"]:hover {
   .team-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
+  }
+
+  .team-layout > .skill-queue {
+    grid-row: 2;
+    grid-column: 1;
   }
 
   /* Two classes: the tile's own rule comes later in the file. */
@@ -11444,8 +11717,21 @@ button.incubator-pod[data-state="free"]:hover {
     animation-name: picker-up;
   }
 
+  .team-picker[data-at="table"] {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    translate: none;
+    width: 100%;
+    max-height: min(78dvh, 580px);
+  }
+
+  /* The longest names take a second line instead of losing their end. */
   .team-picker-head h3 {
     font-size: 19px;
+    white-space: normal;
   }
 
   /* Last in the block: they are the most specific icon rules in it. */
@@ -13929,11 +14215,15 @@ button.allowlist-person {
   user-select: none;
 }
 
-/* On the rail, the turn in the skill order stands hollow over the Digimon's corner. */
+/* On the rail, the place on the field stands hollow over the Digimon's corner. */
 .digi-tile-turn {
   position: absolute;
   right: 5px;
   bottom: -9px;
+}
+
+/* A place on the field or a turn of the skills: one hollow numeral for both. */
+.turn-numeral {
   color: rgb(5 11 21 / 0.28);
   font-family: var(--head);
   font-size: 78px;

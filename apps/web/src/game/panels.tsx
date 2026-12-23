@@ -9,7 +9,7 @@ import {
 import type { AccountPortrait, DigimonView, GameState } from '@dmi/protocol'
 import { type CSSProperties, memo, useEffect, useId, useRef, useState } from 'react'
 import type { Api } from '../api'
-import { isHunting } from '../battle/scene'
+import { isTeamLocked } from '../battle/scene'
 import { Projected, useTurned } from '../motion'
 import {
   AccountMedal,
@@ -29,8 +29,10 @@ import type { Act } from './Game'
 import { IncubatorNest, IncubatorPod, IncubatorStatus } from './incubator'
 import type { LevelUp } from './moments'
 import type { Open } from './screens'
+import { SkillQueue } from './skill-queue'
 import { useStageHp } from './stage-hp'
-import { MAX_TEAM, TeamRemove, teamOf, useTeamOrder } from './team-order'
+import { MAX_TEAM, nameOf, TeamRemove, teamOf, useTeamOrder } from './team-order'
+import { fieldIn, TeamPicker } from './team-picker'
 
 /** A door in the plate's options menu: the rare ones, like the credits and leaving. */
 export type PlateOption = {
@@ -635,9 +637,9 @@ function TeamMember(props: {
 
 /**
  * The team in play, fanned in front of the player; a Digimon opens the team panel on its sheet. The
- * hand is edited where it stands, by the same drag, grip and key as the team panel's rail. Editar
- * opens that panel; Trocar and a free place open it with its box of Digimon. All of it waits while
- * a Hunt runs (HUNT10).
+ * hand is edited where it stands, by the same drag, grip and keys as the team panel's rail: the key
+ * that swaps a Digimon and a free place open the box of Digimon over the field. Beside the hand, the
+ * skills in the order they fire. All of it waits against a boss and while a Hunt runs (HUNT10).
  */
 export const TeamDock = memo(function TeamDock({
   state,
@@ -647,99 +649,124 @@ export const TeamDock = memo(function TeamDock({
 }: {
   state: GameState
   onOpen: Open
-  /** Fields the team in this order; tells whether it was saved. */
-  onTeam: (team: string[]) => Promise<boolean>
+  /** Fields the team in this order, its skills in the other; tells whether it was saved. */
+  onTeam: (team: string[], skillOrder?: string[]) => Promise<boolean>
   /** The members whose level just went up, for their cards to play it. */
   risen?: { key: number; ups: LevelUp[] } | null
 }) {
   const titleId = useId()
+  const pickerId = useId()
   const [busy, setBusy] = useState(false)
-  const locked = isHunting(state)
+  // Whose place the box over the field fills; `add` for a free one.
+  const [picker, setPicker] = useState<string | null>(null)
+  const [pointed, setPointed] = useState<string | null>(null)
+  const locked = isTeamLocked(state)
   const team = teamOf(state)
-  const save = async (next: string[]) => {
+  // Closed for good: it must not come back by itself once the fight is over.
+  if (locked && picker) setPicker(null)
+  const out = team.find(({ id }) => id === picker)
+  const boxed = !locked && (out || (picker === 'add' && team.length < MAX_TEAM))
+  const toggle = (place: string) => setPicker((current) => (current === place ? null : place))
+  const save = async (next: string[], skillOrder?: string[]) => {
     setBusy(true)
-    const saved = await onTeam(next)
+    const saved = await onTeam(next, skillOrder)
     setBusy(false)
     return saved
   }
-  const order = useTeamOrder({ team, locked, busy, onOrder: save })
+  const remove = (id: string) => save(state.farm.team.filter((each) => each !== id))
+  const order = useTeamOrder({ team, locked, busy, onOrder: (next) => save(next) })
   const vacant = Array.from({ length: Math.max(0, MAX_TEAM - team.length) }, (_, index) => index)
   const riseOf = (id: string) => {
     const up = risen?.ups.find(({ before }) => before.id === id)
     return risen && up ? { key: risen.key, before: up.before } : undefined
   }
   return (
-    <section className="dock" aria-labelledby={titleId}>
-      <h2 className="visually-hidden" id={titleId}>
-        {texts.ui.team.title}
-      </h2>
-      {order.notes}
-      <ol className="fan" aria-label={texts.ui.teamScreen.places} {...order.listProps}>
-        {order.members.map((digimon, index) => {
-          const { id } = digimon
-          const { style, ...slot } = order.slotProps(id, index)
-          return (
+    <>
+      <section className="dock" aria-labelledby={titleId}>
+        <h2 className="visually-hidden" id={titleId}>
+          {texts.ui.team.title}
+        </h2>
+        {order.notes}
+        <ol className="fan" aria-label={texts.ui.teamScreen.places} {...order.listProps}>
+          {order.members.map((digimon, index) => {
+            const { id } = digimon
+            const { style, ...slot } = order.slotProps(id, index)
+            return (
+              <li
+                key={id}
+                className="fan-slot"
+                data-lit={pointed === id}
+                {...slot}
+                style={{ ...style, '--slot': index } as CSSProperties}
+              >
+                <TeamMember digimon={digimon} onOpen={onOpen} rise={riseOf(id)} />
+                <button type="button" className="team-grip" {...order.gripProps(id)} />
+                {locked ? null : (
+                  <button
+                    type="button"
+                    className="button button-small fan-swap"
+                    aria-label={fill(texts.ui.teamScreen.swapOf, { name: nameOf(digimon) })}
+                    aria-expanded={picker === id}
+                    aria-controls={picker === id ? pickerId : undefined}
+                    onClick={() => toggle(id)}
+                  >
+                    <ArtIcon name="swap" size={24} />
+                  </button>
+                )}
+                {locked || team.length < 2 ? null : (
+                  <TeamRemove digimon={digimon} busy={busy} onRemove={() => void remove(id)} />
+                )}
+              </li>
+            )
+          })}
+          {vacant.map((slot) => (
             <li
-              key={id}
+              key={`vacant-${slot}`}
               className="fan-slot"
-              {...slot}
-              style={{ ...style, '--slot': index } as CSSProperties}
+              style={{ '--slot': team.length + slot } as CSSProperties}
             >
-              <TeamMember digimon={digimon} onOpen={onOpen} rise={riseOf(id)} />
-              <button type="button" className="team-grip" {...order.gripProps(id)} />
-              {locked || team.length < 2 ? null : (
-                <TeamRemove
-                  digimon={digimon}
-                  busy={busy}
-                  onRemove={() => void save(state.farm.team.filter((each) => each !== id))}
-                />
-              )}
+              <button
+                type="button"
+                className="member member-vacant"
+                aria-label={texts.ui.dock.vacant}
+                aria-expanded={picker === 'add'}
+                aria-controls={picker === 'add' ? pickerId : undefined}
+                disabled={locked}
+                onClick={() => toggle('add')}
+              >
+                <span>{texts.ui.team.empty}</span>
+              </button>
             </li>
-          )
-        })}
-        {vacant.map((slot) => (
-          <li
-            key={`vacant-${slot}`}
-            className="fan-slot"
-            style={{ '--slot': team.length + slot } as CSSProperties}
-          >
-            <button
-              type="button"
-              className="member member-vacant"
-              aria-label={texts.ui.dock.vacant}
-              disabled={locked}
-              onClick={() => onOpen('team', 'add')}
-            >
-              <span>{texts.ui.team.empty}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
-      <div className="dock-side">
-        <div className="dock-actions">
-          <button
-            type="button"
-            className="button button-primary dock-action"
-            disabled={locked}
-            title={locked ? texts.ui.huntsScreen.lockedNote : undefined}
-            onClick={() => onOpen('team')}
-          >
-            <ArtIcon name="edit" size={36} />
-            {texts.ui.dock.edit}
-          </button>
-          <button
-            type="button"
-            className="button dock-action"
-            disabled={locked}
-            title={locked ? texts.ui.huntsScreen.lockedNote : undefined}
-            onClick={() => onOpen('team', 'swap')}
-          >
-            <ArtIcon name="swap" size={36} />
-            {texts.ui.dock.swap}
-          </button>
+          ))}
+        </ol>
+        <div className="dock-side">
+          <SkillQueue
+            state={state}
+            locked={locked}
+            busy={busy}
+            onOrder={(skillOrder) => save(state.farm.team, skillOrder)}
+            onPoint={setPointed}
+          />
         </div>
-      </div>
-    </section>
+      </section>
+      {boxed ? (
+        <TeamPicker
+          id={pickerId}
+          mode={out ? 'swap' : 'add'}
+          state={state}
+          team={team}
+          out={out}
+          busy={busy}
+          onPick={async (id) => {
+            if (await save(fieldIn(state.farm.team, id, out?.id))) setPicker(null)
+          }}
+          onRemove={async () => {
+            if (out && (await remove(out.id))) setPicker(null)
+          }}
+          onClose={() => setPicker(null)}
+        />
+      ) : null}
+    </>
   )
 })
 

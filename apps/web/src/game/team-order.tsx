@@ -60,18 +60,26 @@ interface Drag {
 const slide = (axis: Axis, offset: number) =>
   offset ? { translate: axis === 'x' ? `${offset}px 0` : `0 ${offset}px` } : undefined
 
+type OrderWords = Record<
+  'reorderHint' | 'turnOf' | 'grabbed' | 'movedTo' | 'dropped' | 'cancelled',
+  string
+>
+
 /**
- * The team as a list whose order is its places on the field: a Digimon dragged along it, or picked
- * up by its grip from the keyboard, takes a new place, saved once, when it is let go. The rail of
- * the team screen and the hand on the table are both this list, along whichever axis they lie.
+ * The team as a list the player orders: a Digimon dragged along it, or picked up by its grip from
+ * the keyboard, takes a new place, saved once, when it is let go. The rail of the team screen and
+ * the hand on the table order the field, and the skill queue the turns, along whichever axis they lie.
  */
 export function useTeamOrder(props: {
   team: DigimonView[]
   locked: boolean
   busy: boolean
-  onOrder: (team: string[]) => Promise<boolean>
+  onOrder: (order: string[]) => Promise<boolean>
+  /** What a screen reader is told when the list orders something else than the field. */
+  words?: OrderWords
+  labelOf?: (digimon: DigimonView | undefined) => string
 }) {
-  const { team, locked, busy, onOrder } = props
+  const { team, locked, busy, onOrder, words = texts.ui.teamScreen, labelOf = nameOf } = props
   const [pending, setPending] = useState<string[] | null>(null)
   const [grab, setGrab] = useState<{ id: string; to: number } | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -110,18 +118,18 @@ export function useTeamOrder(props: {
 
   const commit = async (next: string[], id: string) => {
     if (next.join() === saved.join()) return
-    const name = nameOf(byId(id))
+    const name = labelOf(byId(id))
     const turn = next.indexOf(id) + 1
     setPending(next)
     const ok = await onOrder(next)
     setPending(null)
-    if (ok) setSaid(fill(texts.ui.teamScreen.dropped, { name, turn }))
+    if (ok) setSaid(fill(words.dropped, { name, turn }))
   }
 
   const begin = (event: PointerEvent<HTMLLIElement>, id: string) => {
     swallow.current = false
-    // The key that takes a Digimon out is no handle.
-    if (event.target instanceof Element && event.target.closest('.team-remove')) return
+    // The keys on a Digimon are no handle.
+    if (event.target instanceof Element && event.target.closest('.team-remove, .fan-swap')) return
     // A press on the list puts down a Digimon held from the keyboard.
     if (grab) {
       setGrab(null)
@@ -203,7 +211,8 @@ export function useTeamOrder(props: {
     // The click that ends a drag is not a pick.
     swallow.current = true
     setDrag(null)
-    if (held.to === held.from) return
+    // The boss may have been called with the Digimon in hand.
+    if (held.to === held.from || !canMove) return
     setSettle({
       id: held.id,
       offset: held.delta - travel(held.spans, held.from, held.to),
@@ -218,7 +227,7 @@ export function useTeamOrder(props: {
   }
 
   const key = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
-    const name = nameOf(byId(id))
+    const name = labelOf(byId(id))
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault()
       // While an order is being saved the grip keeps the focus but does nothing.
@@ -226,14 +235,14 @@ export function useTeamOrder(props: {
       if (!grab) {
         const from = saved.indexOf(id)
         setGrab({ id, to: from })
-        setSaid(fill(texts.ui.teamScreen.grabbed, { name, turn: from + 1, count }))
+        setSaid(fill(words.grabbed, { name, turn: from + 1, count }))
         return
       }
       const next = moveItem(saved, saved.indexOf(grab.id), grab.to)
       setGrab(null)
       refocus.current = grab.id
       if (next.join() === saved.join()) {
-        setSaid(fill(texts.ui.teamScreen.cancelled, { name, turn: grab.to + 1 }))
+        setSaid(fill(words.cancelled, { name, turn: grab.to + 1 }))
         return
       }
       void commit(next, grab.id)
@@ -246,7 +255,7 @@ export function useTeamOrder(props: {
       const turn = saved.indexOf(grab.id) + 1
       setGrab(null)
       refocus.current = grab.id
-      setSaid(fill(texts.ui.teamScreen.cancelled, { name, turn }))
+      setSaid(fill(words.cancelled, { name, turn }))
       return
     }
     const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key] ?? 0
@@ -255,7 +264,7 @@ export function useTeamOrder(props: {
     const to = Math.min(count - 1, Math.max(0, grab.to + step))
     refocus.current = grab.id
     setGrab({ ...grab, to })
-    setSaid(fill(texts.ui.teamScreen.movedTo, { name, turn: to + 1 }))
+    setSaid(fill(words.movedTo, { name, turn: to + 1 }))
   }
 
   const listProps = {
@@ -316,8 +325,8 @@ export function useTeamOrder(props: {
       if (node) grips.current.set(id, node)
       else grips.current.delete(id)
     },
-    'aria-label': fill(texts.ui.teamScreen.turnOf, {
-      name: nameOf(byId(id)),
+    'aria-label': fill(words.turnOf, {
+      name: labelOf(byId(id)),
       turn: shown.indexOf(id) + 1,
       count,
     }),
@@ -344,7 +353,7 @@ export function useTeamOrder(props: {
     notes: (
       <>
         <p id={hintId} className="visually-hidden">
-          {texts.ui.teamScreen.reorderHint}
+          {words.reorderHint}
         </p>
         <p className="visually-hidden" role="status">
           {said}

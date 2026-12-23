@@ -117,6 +117,32 @@ test('leaving the map in the middle of the boss fight gives it up and zeroes its
   expect(state.farm.bossClocks).toEqual({ mountain: 120_000 })
 })
 
+test('the team keeps its places and its skill order from the call to the end of the boss fight', async () => {
+  await server.db.update(digimon).set({ level: 50 })
+  await fullBar('forest')
+  const { farm } = (await callBoss()).json<GameState>()
+  const [first, second] = farm.team
+  if (!first || !second) throw new Error('no starters')
+
+  const moved = await browser.request('PUT', '/api/team', { digimon: [second, first] })
+  expect(moved.statusCode).toBe(409)
+  expect(moved.json()).toEqual({ error: 'boss-fight' })
+  const reordered = await browser.request('PUT', '/api/team', {
+    digimon: [first, second],
+    skillOrder: [second, first],
+  })
+  expect(reordered.json()).toEqual({ error: 'boss-fight' })
+  expect((await me()).farm).toMatchObject({
+    team: [first, second],
+    skillOrder: [first, second],
+    bossCalled: true,
+  })
+
+  server.advance(60_000)
+  const after = await browser.request('PUT', '/api/team', { digimon: [second, first] })
+  expect(after.statusCode).toBe(200)
+})
+
 test('changing the Tamer in the middle of the boss fight gives it up too, without a rerun', async () => {
   // B7.1: a new team or Tamer drops the battle under way; against the boss that is giving up.
   await server.db.update(digimon).set({ level: 50 })

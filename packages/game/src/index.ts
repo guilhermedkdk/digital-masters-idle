@@ -57,7 +57,7 @@ export {
 export { nextHuntBattle, openHunts, prepareHunt, settleHunt } from './hunt'
 export { openMaps, openMilestones } from './progression'
 export { growth, linearIntensity, maxHp, naturalStats } from './stats'
-export { formConflicts, hasRepeatedForm } from './team'
+export { carrySkillOrder, formConflicts, hasRepeatedForm } from './team'
 export type {
   Affinity,
   AllyTarget,

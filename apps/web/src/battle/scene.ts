@@ -226,6 +226,13 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
 /** Whether the team is locked in a Hunt sequence (HUNT10). */
 export const isHunting = (state: GameState) => state.hunt?.status === 'hunting'
 
+/** Whether the farm's boss was called: until that fight ends the team stays as it is. */
+export const isFacingBoss = (state: GameState) =>
+  state.farm.status === 'farming' && state.farm.bossCalled
+
+/** Whether nobody may change place, turn or Digimon: against the farm's boss or in a Hunt. */
+export const isTeamLocked = (state: GameState) => isHunting(state) || isFacingBoss(state)
+
 // The old resource map's ground, kept as the backdrop of every Hunt.
 const HUNT_GROUND = 'cave'
 

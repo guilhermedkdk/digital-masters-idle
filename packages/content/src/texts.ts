@@ -179,6 +179,7 @@ const errors: Names = {
   'no-tickets': 'Você não tem ticket de Altar.',
   'empty-team': 'Monte uma equipe antes de entrar.',
   hunting: 'A equipe está num Altar. Desista dele antes.',
+  'boss-fight': 'A equipe está lutando contra o chefe. Espere a luta acabar.',
   'not-hunting': 'A equipe não está num Altar.',
   'tamer-not-found': 'Você ainda não tem esse Tamer.',
   'digimon-not-found': 'Esse Digimon não está mais na sua coleção.',
@@ -259,8 +260,6 @@ const ui = {
     options: 'Opções',
   },
   dock: {
-    edit: 'Editar',
-    swap: 'Trocar',
     open: 'Ver a ficha de {species}',
     vacant: 'Escolher um Digimon para este lugar',
   },
@@ -402,6 +401,19 @@ const ui = {
     removedTitle: 'Saiu da equipe',
     removed: '{names} saiu da equipe: a mesma forma não joga duas vezes, fora o Dracomon.',
     removedClose: 'Entendi',
+    bossLocked: 'A equipe está lutando contra o chefe: posições e habilidades travadas até o fim.',
+  },
+  skillOrder: {
+    title: 'Habilidades',
+    list: 'Ordem de habilidades',
+    of: '{skill}, de {species}',
+    reorderHint:
+      'Arraste uma habilidade para mudar a vez dela. No teclado, na alça dela: Espaço pega, as setas movem, Espaço solta e Esc desiste.',
+    turnOf: '{name}, vez {turn} de {count}',
+    grabbed: '{name}: na mão, vez {turn} de {count}. Use as setas e solte com Espaço.',
+    movedTo: '{name}: vez {turn}.',
+    dropped: '{name}: ficou na vez {turn}.',
+    cancelled: '{name}: voltou para a vez {turn}.',
   },
   collection: {
     title: 'Coleção',

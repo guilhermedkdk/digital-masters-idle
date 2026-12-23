@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import {
   bossClocksOnLeave,
   callBoss,
+  carrySkillOrder,
   convertDna,
   EGG_LIMIT,
   evolve,
@@ -135,6 +136,13 @@ async function refuseWhileHunting(tx: Database, accountId: string, digimonIds?: 
   throw new HttpError(409, 'hunting')
 }
 
+// Against a boss nobody changes place, turn or Digimon: a Hunt's rule (HUNT10), and the farm boss's
+// too from the call to the end of the fight.
+async function refuseWhileFacingBoss(tx: Database, accountId: string) {
+  await refuseWhileHunting(tx, accountId)
+  if ((await farmOf(tx, accountId)).bossCalled) throw new HttpError(409, 'boss-fight')
+}
+
 async function ownedDigimon(tx: Database, accountId: string, id: string) {
   const [row] = await tx
     .select()
@@ -222,13 +230,18 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: A
 
   app.put('/api/team', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world, note }) => {
-      const { digimon: ids, skillOrder = ids } = teamRequest.parse(request.body)
-      await refuseWhileHunting(tx, accountId)
+      const { digimon: ids, skillOrder: asked } = teamRequest.parse(request.body)
+      await refuseWhileFacingBoss(tx, accountId)
       if (new Set(ids).size !== ids.length) throw new HttpError(409, 'duplicate-digimon')
       const species = await speciesOfTeam(tx, accountId, ids)
       if (hasRepeatedForm(species, world.species)) throw new HttpError(409, 'repeated-form')
-      note({ kind: 'team', species })
+      const farm = await farmOf(tx, accountId)
+      const skillOrder =
+        asked ?? carrySkillOrder({ team: farm.team, skillOrder: farm.skillOrder, next: ids })
       await tx.update(farms).set({ team: ids, skillOrder }).where(eq(farms.accountId, accountId))
+      // Nobody uses a skill in a common battle, so a new order alone leaves the one under way alone.
+      if (ids.join() === farm.team.join()) return
+      note({ kind: 'team', species })
       await restartBattle(tx, accountId, now, world)
     }),
   )
@@ -736,7 +749,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: A
   app.post('/api/presets/:id/apply', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world, note }) => {
       const { id } = idParams.parse(request.params)
-      await refuseWhileHunting(tx, accountId)
+      await refuseWhileFacingBoss(tx, accountId)
       const [preset] = await tx
         .select()
         .from(presets)

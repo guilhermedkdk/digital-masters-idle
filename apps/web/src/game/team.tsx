@@ -1,37 +1,42 @@
-import { fill, texts, world } from '@dmi/content'
-import { hasRepeatedForm } from '@dmi/game'
-import type { DigimonView, GameState } from '@dmi/protocol'
-import { type CSSProperties, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { fill, texts } from '@dmi/content'
+import type { DigimonView } from '@dmi/protocol'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { isHunting } from '../battle/scene'
-import { ArtIcon, Icon } from '../ui'
+import { isHunting, isTeamLocked } from '../battle/scene'
+import { ArtIcon } from '../ui'
+import { useMedia } from '../use-media'
 import type { ScreenProps } from './screens'
 import { DigimonSheet } from './sheet'
+import { SkillQueue } from './skill-queue'
 import { MAX_TEAM, nameOf, TeamRemove, teamOf, useTeamOrder } from './team-order'
+import { fieldIn, type Picker, TeamPicker } from './team-picker'
 import { DigimonTile } from './tile'
 
-// What the box beside the rail is filling: the place of the chosen Digimon, or a free one.
-type Picker = 'swap' | 'add'
+// On a PC the sheet already fills the window, so the skills go up to its top bar.
+const PC = '(min-width: 1081px)'
 
 /**
  * The team in play as a rail beside the sheet of the chosen one, edited where it stands: the rail
  * is the order on the field and a drag sets it; the tab on a Digimon opens a box beside the rail
- * that swaps it or fills a place. Every change starts the battle again (SPEC, "Equipe").
+ * that swaps it or fills a place. Every change starts the battle again (SPEC, "Equipe"). At the
+ * window's top, or under the rail on a phone, the skills in the order they fire, which is another
+ * one (C16).
  */
 export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
   const { state, api, act } = props
   const team = teamOf(state)
-  const locked = isHunting(state)
-  const asked = props.focus === 'swap' || props.focus === 'add' ? props.focus : null
-  const [selected, setSelected] = useState(asked ? team[0]?.id : (props.focus ?? team[0]?.id))
-  const [picker, setPicker] = useState<Picker | null>(asked)
+  const locked = isTeamLocked(state)
+  const [selected, setSelected] = useState(props.focus ?? team[0]?.id)
+  const [picker, setPicker] = useState<Picker | null>(null)
   const [busy, setBusy] = useState(false)
   const [host, setHost] = useState<Element | null>(null)
+  const [head, setHead] = useState<Element | null>(null)
   const [edge, setEdge] = useState<number | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const pickerId = useId()
   const digimon = team.find(({ id }) => id === selected) ?? team[0]
-  // A Hunt that starts while the box is open closes it (HUNT10).
+  // A Hunt or a boss that comes while the box is open closes it for good (HUNT10).
+  if (locked && picker) setPicker(null)
   const open = locked || (picker === 'swap' && !digimon) ? null : picker
 
   // The box lies over the window's body, not inside what scrolls under it. Looked up only once a
@@ -40,6 +45,12 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
   useLayoutEffect(() => {
     if (boxed) setHost(root.current?.closest('.screen') ?? null)
   }, [boxed])
+
+  const pc = useMedia(PC)
+  useLayoutEffect(() => {
+    const slot = root.current?.closest('.screen')?.querySelector('.screen-head-slot')
+    setHead(pc ? (slot ?? null) : null)
+  }, [pc])
 
   // The box starts where the rail ends, whatever width the window leaves the rail.
   useLayoutEffect(() => {
@@ -57,17 +68,15 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
     return () => observer.disconnect()
   }, [open, host])
 
-  const save = async (next: string[]) => {
+  const save = async (next: string[], skillOrder?: string[]) => {
     setBusy(true)
-    const saved = await act(() => api.setTeam(next))
+    const saved = await act(() => api.setTeam(next, skillOrder))
     setBusy(false)
     return saved !== null
   }
   const pick = async (id: string) => {
     const out = open === 'swap' ? digimon?.id : undefined
-    const current = state.farm.team
-    const next = out ? current.map((each) => (each === out ? id : each)) : [...current, id]
-    if (!(await save(next))) return
+    if (!(await save(fieldIn(state.farm.team, id, out)))) return
     setSelected(id)
     setPicker(null)
   }
@@ -79,6 +88,15 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
     setPicker(open === 'swap' && digimon?.id === id ? null : 'swap')
     setSelected(id)
   }
+
+  const skills = (
+    <SkillQueue
+      state={state}
+      locked={locked}
+      busy={busy}
+      onOrder={(skillOrder) => save(state.farm.team, skillOrder)}
+    />
+  )
 
   return (
     <div ref={root} className="screen-body team-screen">
@@ -94,12 +112,17 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
           onVacant={() => setPicker((current) => (current === 'add' ? null : 'add'))}
           onSwap={swap}
           onRemove={remove}
-          onOrder={save}
+          onOrder={(next) => save(next)}
         />
         <div className="team-main">
-          {locked ? <p className="muted small">{texts.ui.huntsScreen.lockedNote}</p> : null}
+          {locked ? (
+            <p className="muted small">
+              {isHunting(state) ? texts.ui.huntsScreen.lockedNote : texts.ui.teamScreen.bossLocked}
+            </p>
+          ) : null}
           {digimon ? <DigimonSheet {...props} digimon={digimon} /> : null}
         </div>
+        {head ? createPortal(skills, head) : skills}
       </div>
       {open && host
         ? createPortal(
@@ -198,137 +221,5 @@ function TeamRail(props: {
         ))}
       </ol>
     </nav>
-  )
-}
-
-// The box beside the rail: the Digimon that can take a place, and nothing else. One click puts
-// one in. It is no modal: the sheet stays in sight, and a press outside it, Escape or its own
-// button close it.
-function TeamPicker(props: {
-  id: string
-  mode: Picker
-  state: GameState
-  team: DigimonView[]
-  out: DigimonView | undefined
-  /** Where the rail ends, in px from the window's left edge. */
-  edge: number | null
-  busy: boolean
-  onPick: (id: string) => void
-  onRemove: () => void
-  onClose: () => void
-}) {
-  const { mode, state, team, out } = props
-  const titleId = useId()
-  const box = useRef<HTMLElement>(null)
-  const heading = useRef<HTMLHeadingElement>(null)
-  const close = useRef(props.onClose)
-  close.current = props.onClose
-  // Read on the first render, before the heading takes the focus.
-  const [opener] = useState(() =>
-    document.activeElement instanceof HTMLElement ? document.activeElement : null,
-  )
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new mode or Digimon is a new box to read.
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true })
-  }, [mode, out?.id])
-
-  useEffect(() => {
-    const node = box.current
-    // The rail stays live beside the box: another Digimon there is another one to swap.
-    const away = (event: globalThis.PointerEvent) => {
-      const target = event.target
-      if (!(target instanceof Element) || node?.contains(target) || target.closest('.team-rail'))
-        return
-      close.current()
-    }
-    // Before the window's own Escape, which would close everything.
-    const onEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      // A Digimon held from the keyboard and the evolution answer Escape themselves first.
-      const target = event.target
-      if (target instanceof Element && target.closest('.evo, .team-grip[aria-pressed="true"]'))
-        return
-      event.stopPropagation()
-      close.current()
-    }
-    document.addEventListener('pointerdown', away)
-    document.addEventListener('keydown', onEscape, true)
-    return () => {
-      document.removeEventListener('pointerdown', away)
-      document.removeEventListener('keydown', onEscape, true)
-      if (document.activeElement === document.body || node?.contains(document.activeElement)) {
-        opener?.focus({ preventScroll: true })
-      }
-    }
-  }, [opener])
-
-  const title = out
-    ? fill(texts.ui.teamScreen.swapOf, { name: nameOf(out) })
-    : texts.ui.teamScreen.addTitle
-  const staying = team.filter((each) => each.id !== out?.id).map((each) => each.species)
-  const pool = state.digimon
-    .filter((each) => !state.farm.team.includes(each.id))
-    .sort((a, b) => b.level - a.level)
-  // A form already at its limit greys out instead of being refused by the server (INV7, H24).
-  const blocked = (digimon: DigimonView) =>
-    staying.length >= MAX_TEAM || hasRepeatedForm([...staying, digimon.species], world.species)
-
-  return (
-    <section
-      ref={box}
-      id={props.id}
-      className="team-picker"
-      data-mode={mode}
-      aria-labelledby={titleId}
-      style={props.edge ? ({ '--rail-edge': `${props.edge}px` } as CSSProperties) : undefined}
-    >
-      <header className="team-picker-head">
-        <h3 id={titleId} ref={heading} tabIndex={-1}>
-          {title}
-        </h3>
-        {out ? (
-          <button
-            className="button button-small team-picker-remove"
-            type="button"
-            aria-label={fill(texts.ui.teamScreen.remove, { name: nameOf(out) })}
-            disabled={props.busy || team.length < 2}
-            onClick={props.onRemove}
-          >
-            <Icon name="minus" size={16} />
-            {texts.ui.teamScreen.removeShort}
-          </button>
-        ) : null}
-        <button
-          className="button button-small screen-close"
-          type="button"
-          aria-label={texts.ui.nav.close}
-          onClick={props.onClose}
-        >
-          <Icon name="close" size={16} />
-        </button>
-      </header>
-      <div className="team-picker-body">
-        {pool.length ? (
-          <ul className="collection-grid team-picker-grid" aria-label={texts.ui.teamScreen.pool}>
-            {pool.map((digimon) => {
-              const repeats = blocked(digimon)
-              return (
-                <li key={digimon.id}>
-                  <DigimonTile
-                    digimon={digimon}
-                    disabled={props.busy || repeats}
-                    {...(repeats ? { note: texts.ui.teamScreen.repeated } : {})}
-                    onClick={() => props.onPick(digimon.id)}
-                  />
-                </li>
-              )
-            })}
-          </ul>
-        ) : (
-          <p className="muted small">{texts.ui.teamScreen.poolEmpty}</p>
-        )}
-      </div>
-    </section>
   )
 }
