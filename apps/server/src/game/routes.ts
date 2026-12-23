@@ -16,16 +16,18 @@ import {
   openMilestones,
   POTIONS,
   prepareHunt,
+  RELEASE_BITS,
   recycleEnergy,
+  releaseRefusal,
   restartFarm,
   upgradeEgg,
   type World,
 } from '@dmi/game'
 import {
   type AccountEvent,
+  bossRequest,
   buyPotionsRequest,
   conversionRequest,
-  bossRequest,
   type EvolveResponse,
   evolveRequest,
   farmRequest,
@@ -318,9 +320,9 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: A
   // The boss of the farmed map comes only at the player's call, once its bar is full (HUNT5).
   app.post('/api/boss', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
+      const { seen } = bossRequest.parse(request.body ?? {})
       await refuseWhileHunting(tx, accountId)
       const called = callBoss({ farm: await farmOf(tx, accountId), world, now, seen })
-      const { seen } = bossRequest.parse(request.body ?? {})
       if (!called) throw new HttpError(409, 'boss-not-ready')
       await tx.update(farms).set(called).where(eq(farms.accountId, accountId))
     }),
@@ -656,6 +658,26 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: A
       const { favorite } = favoriteRequest.parse(request.body)
       await ownedDigimon(tx, accountId, id)
       await tx.update(digimon).set({ favorite }).where(eq(digimon.id, id))
+    }),
+  )
+
+  // PROVISIONAL (DEV-76): INV16 left releasing out of the MVP, with a payment to be set.
+  app.post('/api/digimon/:id/release', GAME_LIMIT, (request) =>
+    stateOnly(request, async ({ tx, accountId, note }) => {
+      const { id } = idParams.parse(request.params)
+      const row = await ownedDigimon(tx, accountId, id)
+      const [held] = await tx
+        .select({ value: count() })
+        .from(digimon)
+        .where(eq(digimon.accountId, accountId))
+      const { team } = await farmOf(tx, accountId)
+      const refusal = releaseRefusal({ digimon: row, team, owned: held?.value ?? 0 })
+      if (refusal) throw new HttpError(409, refusal)
+      // The species stays in the book, and a preset that held it is blocked, as after a Jogress.
+      await learnSpecies(tx, accountId, [row.species])
+      await tx.delete(digimon).where(eq(digimon.id, id))
+      await addBits(tx, accountId, RELEASE_BITS)
+      note({ kind: 'released', species: row.species, bits: RELEASE_BITS })
     }),
   )
 

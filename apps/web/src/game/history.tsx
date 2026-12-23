@@ -224,6 +224,12 @@ function lineOf(event: AccountEvent): Line {
           into: nameOf(event.into),
         }),
       }
+    case 'released':
+      return {
+        art: mon(event.species),
+        text: fill(lines.released, { species: nameOf(event.species) }),
+        more: <small>{fill(lines.releasedBits, { count: formatNumber(event.bits) })}</small>,
+      }
     case 'bossEggs':
       return { art: icon('egg'), text: fill(lines.bossEggs, { count: formatNumber(event.eggs) }) }
     case 'milestone':

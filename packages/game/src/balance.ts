@@ -67,6 +67,7 @@ export const RECYCLE_ENERGY = {
 
 export const DNA_PER_EGG = 100 // approved (AQ-O1)
 export const BITS_PER_EGG = 1000 // approved (ECO11)
+export const RELEASE_BITS = 1000 // provisional (DEV-76): any Digimon, whatever its level or grade
 
 // GDD AQ-O3: conventional MVP eggs use D through S; SS and SSS remain future grades.
 export const GRADE_ODDS = {

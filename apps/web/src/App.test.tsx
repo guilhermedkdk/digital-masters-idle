@@ -40,6 +40,7 @@ function fakeApi(overrides: Partial<Api>): Api {
     recycleEggs: unexpected,
     setEggFavorite: unexpected,
     setDigimonFavorite: unexpected,
+    releaseDigimon: unexpected,
     incubate: unexpected,
     evolve: unexpected,
     fuse: unexpected,
@@ -1100,6 +1101,40 @@ test('the book shows only the species the account has met, by stage', async () =
 test("the collection's peek tells the skill and the passive of the picked Digimon", async () => {
   render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+test('the collection marks the team, and releases only who is off it, after a question', async () => {
+  const state = sampleState()
+  const [first] = state.digimon
+  if (!first) throw new Error('no Digimon')
+  state.digimon.push(
+    { ...first, id: 'd3', species: 'greymon', level: 3 },
+    { ...first, id: 'd4', species: 'garurumon', level: 2, favorite: true },
+  )
+  const left = { ...state, digimon: state.digimon.filter(({ id }) => id !== 'd3') }
+  const releaseDigimon = vi.fn(() => Promise.resolve(left))
+  render(
+    <App api={fakeApi({ me: () => Promise.resolve(state), releaseDigimon })} Battle={Battle} />,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  const words = texts.ui.collection
+  const grid = document.querySelector('.collection-grid') as HTMLElement
+  expect(within(grid).getAllByText(words.onTeam)).toHaveLength(state.farm.team.length)
+
+  const releaseOf = (name: string) =>
+    within(screen.getByRole('article', { name })).getByRole('button', { name: words.release })
+  expect(releaseOf('Agumon')).toHaveProperty('disabled', true)
+  fireEvent.click(within(grid).getByRole('button', { name: /Garurumon/ }))
+  expect(releaseOf('Garurumon')).toHaveProperty('disabled', true)
+
+  fireEvent.click(within(grid).getByRole('button', { name: /Greymon/ }))
+  fireEvent.click(releaseOf('Greymon'))
+  expect(releaseDigimon).not.toHaveBeenCalled()
+  const question = screen.getByRole('alertdialog')
+  fireEvent.click(within(question).getByRole('button', { name: words.release }))
+  await waitFor(() => expect(within(grid).queryByRole('button', { name: /Greymon/ })).toBeNull())
+  expect(releaseDigimon).toHaveBeenCalledWith('d3')
+  expect(screen.getByRole('article', { name: 'Garurumon' })).toBeDefined()
+})
+
   const peek = screen.getByRole('article', { name: 'Agumon' })
   expect(within(peek).getByText(texts.ui.sheet.skill)).toBeDefined()
   expect(within(peek).getByText(texts.ui.sheet.trait)).toBeDefined()

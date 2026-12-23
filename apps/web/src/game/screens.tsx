@@ -10,7 +10,9 @@ import {
   type Milestone,
   naturalStats,
   type PotionKind,
+  RELEASE_BITS,
   recycleEnergy,
+  releaseRefusal,
   SIZE_RANGES,
   sizeRange,
   upgradeCost,
@@ -159,9 +161,12 @@ function CollectionPeek(props: {
   state: GameState
   api: Api
   act: Act
+  onRelease: () => void
   onOpen: () => void
 }) {
   const { id, digimon, state, api, act, onOpen } = props
+  const [releasing, setReleasing] = useState(false)
+  const refusal = releaseRefusal({ digimon, team: state.farm.team, owned: state.digimon.length })
   const hp = useStageHp(digimon)
   const species = world.species[digimon.species]
   if (!species) return null
@@ -204,6 +209,33 @@ function CollectionPeek(props: {
           onClick={onOpen}
         >
           {texts.ui.collection.open}
+        <button
+          className="button collection-peek-release"
+          type="button"
+          disabled={refusal !== null}
+          title={refusal ? texts.errors[refusal] : undefined}
+          onClick={() => setReleasing(true)}
+        >
+          {texts.ui.collection.release}
+        </button>
+        {releasing && !refusal ? (
+          <Confirm
+            title={fill(texts.ui.collection.releaseTitle, { name })}
+            confirm={texts.ui.collection.release}
+            onCancel={() => setReleasing(false)}
+            onConfirm={() => {
+              setReleasing(false)
+              props.onRelease()
+            }}
+          >
+            <p>{texts.ui.collection.releaseWarning}</p>
+            <p className="collection-peek-payment">
+              <ArtIcon name="bits" size={26} />
+              <span className="numeric">+{formatNumber(RELEASE_BITS)}</span>
+              {texts.ui.collection.releaseBits}
+            </p>
+          </Confirm>
+        ) : null}
         </button>
       </div>
     </article>
@@ -243,6 +275,12 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
   const pick = (id: string) => {
     setSelected(id)
     revealOnPhone(peekId)
+  // The next tile takes the place of the one that left.
+  const release = async (id: string) => {
+    const at = shown.findIndex((each) => each.id === id)
+    const next = shown[at + 1] ?? shown[at - 1]
+    if ((await act(() => api.releaseDigimon(id))) && next) setSelected(next.id)
+  }
   }
   // Either view swaps in where the other was scrolled to, so each opens at its own top.
   const read = (open: boolean) => {
@@ -289,6 +327,7 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
                 <li key={each.id}>
                   <DigimonTile
                     digimon={each}
+                    onTeam={state.farm.team.includes(each.id)}
                     pressed={each.id === digimon?.id}
                     onClick={() => pick(each.id)}
                   />
@@ -308,6 +347,7 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
                 state={state}
                 api={api}
                 act={act}
+                onRelease={() => void release(each.id)}
                 onOpen={() => read(true)}
               />
             )}

@@ -67,6 +67,8 @@ export interface Api {
   recycleEggs(ids: string[]): Promise<GameState>
   setEggFavorite(id: string, favorite: boolean): Promise<GameState>
   setDigimonFavorite(id: string, favorite: boolean): Promise<GameState>
+  /** Lets a Digimon go for good, for bits; never one on the team nor a favorite. */
+  releaseDigimon(id: string): Promise<GameState>
   incubate(egg: string): Promise<GameState>
   evolve(id: string, to: string): Promise<EvolveResponse>
   fuse(first: string, second: string): Promise<HatchResponse>
@@ -147,6 +149,7 @@ export const httpApi: Api = {
   recycleEggs: (ids) => call('POST', '/api/eggs/recycle', { eggs: ids }),
   setEggFavorite: (id, favorite) => call('PUT', `/api/eggs/${id}/favorite`, { favorite }),
   setDigimonFavorite: (id, favorite) => call('PUT', `/api/digimon/${id}/favorite`, { favorite }),
+  releaseDigimon: (id) => call('POST', `/api/digimon/${id}/release`),
   incubate: (egg) => call('POST', '/api/incubator', { egg }),
   evolve: (id, to) => call('POST', `/api/digimon/${id}/evolve`, { to }),
   fuse: (first, second) => call('POST', '/api/fusion', { first, second }),

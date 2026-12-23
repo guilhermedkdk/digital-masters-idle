@@ -1,7 +1,7 @@
 import { classification, texts, world } from '@dmi/content'
 import type { DigimonView } from '@dmi/protocol'
 import type { CSSProperties, ReactNode } from 'react'
-import { Closeup, Emblem, GradeCrest, LevelSeal } from '../ui'
+import { ArtIcon, Closeup, Emblem, GradeCrest, LevelSeal } from '../ui'
 import { useStageHp } from './stage-hp'
 
 // The close-up is laid out for a tile of this size and centred in any other.
@@ -98,6 +98,8 @@ export function DigimonTile(props: {
   /** Why it cannot be picked, over the close-up. */
   note?: string
   turn?: number
+  /** On the team: the tile glows and carries the team's emblem, where a list mixes both. */
+  onTeam?: boolean
   onClick: () => void
 }) {
   const { digimon, pressed } = props
@@ -108,6 +110,7 @@ export function DigimonTile(props: {
       className="digi-tile"
       data-affinity={world.species[digimon.species]?.affinity ?? 'free'}
       data-fallen={hp === 0}
+      data-team={props.onTeam}
       aria-pressed={pressed}
       disabled={props.disabled}
       onClick={props.onClick}
@@ -123,6 +126,12 @@ export function DigimonTile(props: {
           <span className="digi-tile-star">
             <span aria-hidden="true">★</span>
             <span className="visually-hidden">{texts.ui.collection.favorite}</span>
+          </span>
+        ) : null}
+        {props.onTeam ? (
+          <span className="digi-tile-team">
+            <ArtIcon name="team" size={30} />
+            <span className="visually-hidden">{texts.ui.collection.onTeam}</span>
           </span>
         ) : null}
         {props.note ? <span className="digi-tile-note">{props.note}</span> : null}

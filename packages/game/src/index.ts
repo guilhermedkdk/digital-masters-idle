@@ -19,6 +19,7 @@ export {
   ONLINE_GRACE_MS,
   OUT_OF_COMBAT_MS,
   POTIONS,
+  RELEASE_BITS,
   REST_MS,
   SIZE_RANGES,
   START_BITS,
@@ -61,7 +62,13 @@ export {
 export { nextHuntBattle, openHunts, prepareHunt, settleHunt } from './hunt'
 export { openMaps, openMilestones } from './progression'
 export { growth, linearIntensity, maxHp, naturalStats } from './stats'
-export { carrySkillOrder, formConflicts, hasRepeatedForm } from './team'
+export {
+  carrySkillOrder,
+  formConflicts,
+  hasRepeatedForm,
+  type ReleaseRefusal,
+  releaseRefusal,
+} from './team'
 export type {
   Affinity,
   AllyTarget,

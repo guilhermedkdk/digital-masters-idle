@@ -301,15 +301,48 @@ test('a Jogress spends 180 chips, averages the parents and blocks the presets th
   ])
 })
 
-test('a Digimon can be a favorite, and the MVP has no way to release one', async () => {
-  // GDD INV8 and INV16.
+test('a released Digimon leaves for good and pays its bits once', async () => {
+  // DEV-76, over GDD INV16; the species stays in the book.
+  const [spare] = await server.db
+    .insert(digimon)
+    .values({ accountId, species: 'greymon', level: 30, size: 100 })
+    .returning({ id: digimon.id })
+  const before = await state('GET', '/api/me')
+  const after = await state('POST', `/api/digimon/${spare?.id}/release`)
+  expect(after.account.bits).toBe(before.account.bits + 1000)
+  expect(after.digimon.map(({ id }) => id)).toEqual(before.farm.team)
+  expect(after.knownSpecies).toContain('greymon')
+
+  const again = await browser.request('POST', `/api/digimon/${spare?.id}/release`)
+  expect(again.json()).toEqual({ error: 'digimon-not-found' })
+  expect((await state('GET', '/api/me')).account.bits).toBe(after.account.bits)
+})
+
+test('a Digimon on the team, a favorite and the last one are never released', async () => {
+  // DEV-76 and GDD INV8.
   const me = await state('GET', '/api/me')
-  const [member] = me.farm.team
+  const [member, partner] = me.farm.team
+  const release = async (id?: string) =>
+    (await browser.request('POST', `/api/digimon/${id}/release`)).json<unknown>()
+  expect(await release(member)).toEqual({ error: 'in-team' })
+
+  await state('PUT', '/api/team', { digimon: [partner] })
   const marked = await state('PUT', `/api/digimon/${member}/favorite`, { favorite: true })
   expect(marked.digimon.find(({ id }) => id === member)?.favorite).toBe(true)
+  expect(await release(member)).toEqual({ error: 'favorite' })
 
-  const release = await browser.request('POST', `/api/digimon/${member}/dismiss`)
-  expect(release.statusCode).toBe(404)
+  await server.db.update(farms).set({ team: [], skillOrder: [] })
+  await server.db.delete(digimon).where(eq(digimon.id, partner ?? ''))
+  await state('PUT', `/api/digimon/${member}/favorite`, { favorite: false })
+  expect(await release(member)).toEqual({ error: 'last-digimon' })
+  expect((await state('GET', '/api/me')).account.bits).toBe(me.account.bits)
+})
+
+test("nobody releases another account's Digimon", async () => {
+  const me = await state('GET', '/api/me')
+  const other = (await newPlayer(server, 'yamato')).browser
+  const taken = await other.request('POST', `/api/digimon/${me.farm.team[0]}/release`)
+  expect(taken.json()).toEqual({ error: 'digimon-not-found' })
 })
 
 test('milestones are claimed once, by hand, when the level reaches them', async () => {

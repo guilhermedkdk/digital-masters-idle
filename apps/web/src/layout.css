@@ -14304,6 +14304,20 @@ button.allowlist-person {
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
+/* The team's emblem over the Digimon's corner, and the light round the tile that says it from
+   afar. */
+.digi-tile-team {
+  position: absolute;
+  right: 5px;
+  bottom: 27px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.75));
+}
+
+.digi-tile[data-team="true"] {
+  --frame: linear-gradient(150deg, #fff, var(--cy-hi) 45%, var(--cy));
+  filter: drop-shadow(0 0 2px var(--cy-hi)) drop-shadow(0 0 8px var(--cy));
+}
+
   clip-path: polygon(
     0 0,
     100% 0,
@@ -14619,8 +14633,16 @@ button.allowlist-person {
 }
 
 .collection-peek-moves .sheet-move-name {
+/* Weightless, so the foot that sticks in a short window (above) still wins. */
+:where(.collection-peek-foot) {
+  position: relative;
+  z-index: 2;
+}
+
   font-size: 15px;
 }
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
 
 .collection-peek-moves .sheet-move-mark {
   align-self: start;
@@ -14630,6 +14652,33 @@ button.allowlist-person {
 
 .collection-peek-foot {
   display: grid;
+/* The question stands over the foot, so the peek keeps its height. */
+.collection-peek-foot > .notice {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  box-shadow: 0 0 24px 10px rgb(4 11 22 / 0.7);
+}
+
+.collection-peek-foot > .notice p {
+  margin: 0;
+}
+
+.collection-peek-foot .notice-actions {
+  width: 100%;
+}
+
+.collection-peek-foot .notice-actions .button {
+  flex: 1;
+}
+
+.collection-peek-payment {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
   align-self: end;
 }
 

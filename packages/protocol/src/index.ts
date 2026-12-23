@@ -476,6 +476,7 @@ export type AccountEvent =
   | { kind: 'hatched'; species: string }
   | { kind: 'evolved'; from: string; to: string }
   | { kind: 'fused'; parents: [string, string]; into: string }
+  | { kind: 'released'; species: string; bits: number }
   | { kind: 'bossEggs'; eggs: number }
   /** `track` is `account` or a Tamer's id. */
   | { kind: 'milestone'; track: string; level: number }
