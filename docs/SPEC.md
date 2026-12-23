@@ -75,9 +75,8 @@ ratificação do game design:
   desbloqueado: os oito Tamers ficam disponíveis desde a criação da conta (uma das opções da PROG10).
   No lançamento, a conta recebe só o Tamer escolhido na criação.
 - **Quem cai revive na batalha seguinte** (2026-12-05). Digimon que cai numa batalha que a equipe
-  vence ou empata volta com o HP cheio antes das poções; só a queda da equipe inteira num encontro
-  comum a manda ao Hub. Um item de reviver pode substituir isso mais tarde. Diverge da B5 ("quem caiu
-  fica fora"), que a 0.53 reafirma (DEV-28).
+  vence ou empata volta com o HP cheio antes das poções. Um item de reviver pode substituir isso mais
+  tarde. Diverge da B5 ("quem caiu fica fora"), que a 0.53 reafirma (DEV-28).
 - **Linhas iniciais fora do Digimundo** (2026-12-08). Os Mapas 2 e 3 da 0.51 não trazem as linhas
   dos grupos iniciais, e o alfa não cria mapa extra para elas: vêm do grupo inicial e do ovo do
   parceiro na trilha do Tamer (DEV-39).
@@ -86,6 +85,9 @@ ratificação do game design:
   referências que a própria 0.53 dá para o alfa na PROG13 e na PROG14 (DEV-40).
 - **Acesso aos mapas só pelo nível de conta** (2026-12-09). A PVE20 pede nível de conta 1, 10 e 20 e
   não diz se a vitória sobre o chefe anterior continua exigida; o jogo não exige (DEV-38).
+- **O Digimundo não para sozinho** (2026-12-22). A derrota, comum ou para o chefe, recomeça o farm no
+  mesmo mapa depois de uma contagem de 10 s, também offline; o chefe chamado espera a batalha em curso
+  acabar; e a aba escondida conta como online. Diverge da B7, da B7.1 e da PROG17 (DEV-75).
 
 ## Checklist
 
@@ -102,7 +104,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Aprimoramento de ovo com sucesso, falha, destruição e proteção                                                                                                                                                           | 2    | `upgrade.test.ts`                                                                                                                   |
 | [x] | Incubadora, com tamanho sorteado na faixa da grade                                                                                                                                                                       | 2    | `eggs.test.ts`                                                                                                                      |
 | [x] | Evolução e fusão                                                                                                                                                                                                         | 2    | `evolution.test.ts`                                                                                                                 |
-| [x] | Digimundo com acerto pelo tempo, limite offline, HP persistente, poções e derrota de volta ao Hub                                                                                                                        | 3    | `farm.test.ts`                                                                                                                      |
+| [x] | Digimundo com acerto pelo tempo, limite offline, HP persistente, poções e recomeço depois da derrota                                                                                                                     | 3    | `farm.test.ts`                                                                                                                      |
 | [x] | Experiência e nível dos Digimon da equipe e do Tamer ativo; passiva do Tamer ativo                                                                                                                                       | 3    | `farm.test.ts`, `boss.test.ts`, `progression.test.ts`, `passives.test.ts`                                                           |
 | [x] | Batalha de chefe com habilidades e abertura do mapa seguinte                                                                                                                                                             | 3    | `boss.test.ts`, `progression.test.ts`                                                                                               |
 | [x] | Mapa de recursos com chance de chip e de proteção                                                                                                                                                                        | 3    | `farm.test.ts`                                                                                                                      |
@@ -148,7 +150,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Recompensas da 0.53: XP-B com duas casas, bits da ECO33, conta e Tamer com x (XP9), chefe evoluído a 5% (PVE23)                                                                                                          | 11   | `farm.test.ts`, `progression.test.ts`, `boss.test.ts` (jogo); migration `0016_experience_hundredths`                                |
 | [x] | Encontros da PVE20: um nível por encontro, Mapas 2 e 3 com 2 ou 3 inimigos e acesso por nível de conta                                                                                                                   | 11   | `farm.test.ts`, `progression.test.ts` (jogo), `world.test.ts`, `admin.test.ts`, `App.test.tsx`                                      |
 | [x] | Poções da ECO10: instantâneas, a maior primeiro, cada aliado até o limiar, padrão de 100% e intervalo de 2 s                                                                                                             | 11   | `farm.test.ts` (jogo e servidor), `account.test.ts`, `App.test.tsx`; migration `0017_potions_eco10`                                 |
-| [x] | Derrota e desistência contra chefe do Digimundo levam ao Hub e zeram o relógio dele (B7.1); relógio só nos mapas do Digimundo                                                                                            | 11   | `boss.test.ts` (jogo e servidor), `farm.test.ts`                                                                                    |
+| [x] | Derrota e desistência contra chefe do Digimundo zeram o relógio dele (B7.1, DEV-75); relógio só nos mapas do Digimundo                                                                                                   | 11   | `boss.test.ts` (jogo e servidor), `farm.test.ts`                                                                                    |
 | [x] | Fila de ovos de chefe com resgate pela tela do relógio (HUNT2, INV17)                                                                                                                                                    | 11   | `collection.test.ts` (servidor), `App.test.tsx`; migration `0018_boss_eggs`                                                         |
 | [x] | Dez presets, sem a poção, bloqueados inteiros quando ficam inválidos (INV9, INV14, J11)                                                                                                                                  | 11   | `collection.test.ts` (servidor), `App.test.tsx`                                                                                     |
 | [x] | HP do level up pela % (VIT1) e teto decimal na Jogress e na cura (BAL3, J4, J5, ECO37)                                                                                                                                   | 11   | `farm.test.ts`, `evolution.test.ts` (jogo), `collection.test.ts` (servidor)                                                         |
@@ -169,6 +171,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | Auras de passiva da mesma linha não somam: vale a mais forte elegível (PAS21)                                                                                                                                            | 13   | `traits.test.ts` (jogo)                                                                                                             |
 | [x] | Elemento e subespécie das 64 formas, com os emblemas (CLASS01 a CLASS07; cadastro da 1.9)                                                                                                                                | 13   | `classification.test.ts` (conteúdo), com o cadastro do game design                                                                  |
 | [x] | Tamer ativo em campo em toda batalha (Digimundo, chefe e Altar): atrás da equipe, chama o Digimon pelo nome e comemora a vitória; só encenação                                                                           | —    | `field.test.ts`, `walk.test.ts`, `staging.test.ts`; conferido no navegador em 1440×900 e 390×844                                    |
+| [x] | O Digimundo recomeça sozinho depois de uma derrota, com a contagem no palco; chefe na fila, aviso sem poções e aba escondida online (DEV-75)                                                                             | —    | `farm.test.ts`, `boss.test.ts`, `show.test.ts`, `App.test.tsx`; conferido no navegador em 1440×900 e 390×844                        |
 | [x] | Retrato da conta: escolhido entre os Tamers e os Digimon que ela tem, guardado e validado no servidor                                                                                                                    | —    | `portrait.test.ts` (servidor), `App.test.tsx`; migration `0025_portrait`                                                            |
 | [x] | Ultimate iniciais da 1.6: habilidades e passivas UT01 a UT07, com a cura contínua da Rapidmon no lugar do dano                                                                                                           | 14   | `map1.test.ts` (jogo), `world.test.ts` (conteúdo), `skill.test.ts`                                                                  |
 | [x] | Mapa 1 da 1.7 à 1.9: habilidades e passivas M1R01 a M1R05, M1C01 a M1C05 e M1U01 a M1U05, com as curvas ALN                                                                                                              | 14   | `map1.test.ts` (jogo), `world.test.ts` (conteúdo), `skill.test.ts`                                                                  |
@@ -494,11 +497,11 @@ fichas do §5) e nas fórmulas, que são a fonte. Resumo:
   DEV-41).
 - Digimon que cai numa batalha vencida ou empatada revive com o HP cheio para a seguinte (decisão do
   responsável).
-- Se a equipe inteira cai num encontro comum, ela volta ao Hub, é curada por completo e o Digimundo
-  para até o jogador mandar de novo. Contra um chefe do Digimundo é igual: a derrota leva ao Hub,
-  revive e cura todos, o Digimundo só volta à mão e o relógio daquele chefe zera. Sair do mapa
-  durante a batalha do chefe conta como derrota. Na vitória, a equipe segue no mapa com o HP que
-  tinha (B7.1).
+- Se a equipe inteira cai, num encontro comum ou contra o chefe do Digimundo, ela não vai ao Hub:
+  uma contagem de 10 s corre sobre o campo e o Digimundo recomeça sozinho no mesmo mapa, numa batalha
+  comum nova, com a equipe revivida e curada. O que ela já ganhou fica. Contra o chefe, o relógio dele
+  volta do zero (decisão do responsável, DEV-75). Sair do mapa durante a batalha do chefe é
+  desistência e também zera o relógio. Na vitória, a equipe segue no mapa com o HP que tinha (B7.1).
 - O Hub é a área inicial, sem combate. Ir ao Hub cura a equipe toda. Com o Digimundo parado, o campo
   mostra a cidade do Hub: o Tamer anda nela pelo teclado (WASD ou setas) ou pelo clique e, perto de
   quem tem placa, fala com E ou com o clique, que abre a tela daquele ponto. Andar nunca é preciso:
@@ -506,11 +509,15 @@ fichas do §5) e nas fórmulas, que são a fonte. Resumo:
   lê.
 - O acerto acontece em toda requisição da conta. Ele simula as batalhas do tempo passado desde o último
   acerto e aplica o que elas renderam.
+- **Online** é o jogo aberto, também em outra aba ou minimizado: a página fala com o servidor a cada
+  30 s, à vista ou não (10 s num Altar). Offline é o jogo fechado, o aparelho desligado ou suspenso, a
+  falta de internet ou a aba que o navegador descartou para poupar memória.
 - **Offline** (decisão do responsável para o alfa, DEV-40; a 0.53 adia, PROG11 a PROG20): a batalha
   que começa depois de um tempo sem requisição da conta é offline. Ela rende metade (experiência,
   bits e DNA), não tem chefe e gasta a cota de 6 h de progressão offline por dia do servidor, que
   não acumula. Acabada a cota, o Digimundo espera o dia seguinte ou a volta do jogador; o tempo de
-  espera não rende. As poções gastam igual, e a derrota para o Digimundo.
+  espera não rende. As poções gastam igual, e a derrota recomeça o Digimundo como no online, com a
+  espera dela gasta da cota.
 - Ao voltar depois de um tempo, o jogo mostra um resumo do que o Digimundo rendeu, com o tempo
   offline.
 
@@ -656,17 +663,19 @@ mapa do Digimundo, por decisão do responsável (DEV-39): a do Gabumon só sai d
 - **Chefe do Digimundo:** só vem quando o jogador chama. Cada mapa tem um relógio de tempo do
   Digimundo online, mostrado como uma barra; com 10 min completos ela enche e o chefe fica garantido,
   sem sorteio. A barra cheia mostra o botão "Enfrentar" e espera o clique pelo tempo que for, com o
-  Digimundo seguindo e sem acumular chefes; o ciclo novo começa depois do encontro (HUNT5). O relógio
+  Digimundo seguindo e sem acumular chefes; o ciclo novo começa depois do encontro (HUNT5). O clique
+  não corta nada: a batalha em curso termina, paga o que rendeu, e o chefe é a seguinte. Sem nenhuma
+  poção no estoque, o botão pergunta antes: comprar poções ou enfrentar assim mesmo. O relógio
   só existe nos mapas do Digimundo. A batalha do chefe não conta no relógio, e offline não há chefe.
   Só o relógio do mapa onde a equipe está anda; os outros esperam pausados, cheios ou não, e ir ao
-  Hub, entrar num Altar ou cair num encontro comum também pausa. Chamar o chefe só vale no mapa dele.
+  Hub ou entrar num Altar também pausa. Chamar o chefe só vale no mapa dele.
   Mais de 1 min sem requisição ou mais de 10 min fora de combate zeram os relógios (HUNT6). A
   batalha usa a barra de energia e as habilidades (B1). A equipe entra com o HP que tinha. Cada
   integrante do chefe rende 5 DNA da própria linha, 5% de chance de um ovo dela (grade pelas chances
   universais, +0), 5 vezes os bits e 3 vezes a experiência de um inimigo do seu nível, sem chip nem
   proteção, e a vitória rende um sorteio de ticket (HUNT2 a HUNT4, HUNT8). Integrante Champion rende
   DNA e ovo do Rookie de origem (o Icemon dá Gotsumon, o Garurumon dá Gabumon), nas mesmas chances
-  (PVE23). Perder para o chefe leva ao Hub (B7.1; o resto em Digimundo e acerto).
+  (PVE23). Perder para o chefe recomeça o Digimundo no mapa (DEV-75; o resto em Digimundo e acerto).
 - **Fila de ovos de chefe** (HUNT2, INV17): todo ovo de chefe vai para uma fila da conta, mesmo com
   espaço entre os ovos, com linha, grade e +0 fixados no drop. A fila não expira e sai na ordem de
   chegada. A fila fica no topo da tela de Ovos, que ganha o ponto dourado no menu, com o botão
@@ -770,7 +779,7 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   em curso e o relatório; e créditos.
 - Sobre a batalha ficam só o nome do mapa e dois números soltos, sem selo: o **rendimento do mapa**
   (bits e DNA desde que a equipe chegou, guardado no servidor e zerado ao trocar de mapa) e o tempo até
-  o chefe, com um filete que enche até a rolagem. Cada um abre um balão curto ao passar o mouse ou
+  o chefe, com um filete que enche até ele ficar pronto. Cada um abre um balão curto ao passar o mouse ou
   tocar: o rendimento por ícones (vitórias, bits, chefes, tickets, ovos e o DNA de cada linha) e o
   chefe com a dupla e a regra do encontro. Não há mais tela de registro nem de chefe. O balão fica
   aberto enquanto o mouse está no número ou no próprio balão, que rola quando não cabe.
@@ -851,8 +860,8 @@ o game design decidir.
 | Energia por básico                              | Vale enquanto o buff próprio da Meteormon está ativo, mesmo com outro buff de frequência mais forte; o básico exatamente na expiração já dá a energia normal (D93.1)                                                                                                                                                                                                                                                           |
 | Acesso aos mapas                                | Só o nível de conta: 1, 10 e 20 nos Mapas 1 a 3 (PVE20), sem pedir o chefe anterior (decisão do responsável, DEV-38)                                                                                                                                                                                                                                                                                                           |
 | Digimon caído no Digimundo                      | Revive com o HP cheio depois da batalha (decisão do responsável); ganha a experiência da batalha em que caiu (BAL2)                                                                                                                                                                                                                                                                                                            |
-| Chefe                                           | Relógio de 10 min contado em tempo do Digimundo online, do começo de cada batalha comum ao fim do intervalo seguinte, só nos mapas do Digimundo. A ausência é a da HUNT6 (mais de 1 min sem requisição), e o reset zera os relógios de todos os mapas. O clique larga a batalha comum em curso, que não paga nada, e o chefe entra depois de um intervalo de 2 s (DEV-72)                                                      |
-| Chefe e Digimundo                               | A batalha de chefe conta como uma batalha do Digimundo: o HP segue e as poções valem no intervalo seguinte. O impasse não rende nada, e o ciclo recomeça. Sem chefe chamado, trocar equipe, Tamer ou preset não mexe no relógio; depois do clique, isso, sair do mapa ou entrar num Altar conta como desistência e zera o relógio dele (B7.1)                                                                                  |
+| Chefe                                           | Relógio de 10 min contado em tempo do Digimundo online, do começo de cada batalha comum ao fim do intervalo seguinte, só nos mapas do Digimundo. A ausência é a da HUNT6 (mais de 1 min sem requisição), e o reset zera os relógios de todos os mapas. A espera depois de uma derrota comum conta nele. O chefe chamado é a batalha seguinte à que está em curso (DEV-72, DEV-75)                                              |
+| Chefe e Digimundo                               | A batalha de chefe conta como uma batalha do Digimundo: o HP segue e as poções valem no intervalo seguinte. O impasse não rende nada, e o ciclo recomeça. Sem chefe chamado, trocar equipe, Tamer ou preset não mexe no relógio; com o chefe na fila, isso, sair do mapa ou cair antes dele desfaz o chamado e a barra segue cheia; com ele em campo, conta como desistência e zera o relógio (B7.1, DEV-75)                   |
 | Trocar equipe, Tamer ou mapa                    | Acerta antes; a batalha em curso é descartada e outra começa: na hora com outro mapa, após 2 s de caminhada com outra equipe ou Tamer. Durante o Altar, recusado (HUNT10)                                                                                                                                                                                                                                                      |
 | Evolução e HP                                   | Evoluir deixa o Digimon com o HP cheio da espécie nova                                                                                                                                                                                                                                                                                                                                                                         |
 | Convidados                                      | Lista de `@` e IDs do Discord na tabela `allowlist`, mantida pelo responsável; a lista vale a cada entrada, e sair dela fecha a conta sem apagar                                                                                                                                                                                                                                                                               |
@@ -874,6 +883,7 @@ o game design decidir.
 | Requisito da Jogress                            | Componentes no nível 75, o da baseline MVP, mesmo com o Ultimate convencional no 45 (J7; DEV-47)                                                                                                                                                                                                                                                                                                                               |
 | Digimon acima do 100                            | A migration `0022_alpha_xp_reserve` leva ao nível 100 quem passou dele, com a experiência excedente na reserva e o HP cheio                                                                                                                                                                                                                                                                                                    |
 | Progressão offline                              | Mantido no alfa por decisão do responsável (DEV-40). Offline começa 2 min depois da última requisição; a cota renova à meia-noite de Brasília; a metade é arredondada para baixo a cada acerto; a batalha começada antes do fim da cota termina e conta inteira; um acerto olha no máximo 3 dias para trás                                                                                                                     |
+| Derrota no Digimundo                            | 14 s até a batalha seguinte, online ou offline: 2,4 s para a palavra, 10 s de contagem (decisão do responsável) e 1,6 s para a equipe voltar andando. Só a equipe é curada, a reserva não. Trocar a equipe durante a contagem recomeça na hora (DEV-75)                                                                                                                                                                        |
 | Sessão                                          | 30 dias                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Ângulo de visão                                 | Diagonal: aliados de costas, virados para cima-esquerda; inimigos de frente, virados para baixo-direita                                                                                                                                                                                                                                                                                                                        |
 | Quadros por segundo da batalha                  | 30                                                                                                                                                                                                                                                                                                                                                                                                                             |

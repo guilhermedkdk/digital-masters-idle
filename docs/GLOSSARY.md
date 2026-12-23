@@ -321,9 +321,9 @@ Um confronto da equipe contra os inimigos, do início até um lado cair.
 _Evite_: luta, combate (é o sistema), round
 
 **Reviver**:
-Voltar com o HP cheio depois de uma batalha em que caiu e que a equipe não perdeu. A queda da equipe
-inteira num encontro comum não revive ninguém: a manda ao Hub. Contra um chefe, a equipe inteira
-revive e fica no mapa. No Altar, quem cai fica fora até o fim da sequência.
+Voltar com o HP cheio depois de uma batalha em que caiu e que a equipe não perdeu. Quando a
+equipe inteira cai no Digimundo, contra um chefe ou não, ela toda revive e recomeça no mesmo mapa
+depois da contagem. No Altar, quem cai fica fora até o fim da sequência.
 _Evite_: ressuscitar, renascer (é a Eclosão)
 
 **Chefe** (`Boss`):

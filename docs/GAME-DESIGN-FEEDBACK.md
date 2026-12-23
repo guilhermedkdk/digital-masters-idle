@@ -261,6 +261,8 @@ Cada item segue este formato:
 - **O que o jogo faz hoje:** o farm offline da fase 8 continua: metade das recompensas, cota de 6 h por
   dia com a virada à meia-noite de Brasília, sem chefe, 2 min de tolerância depois da última
   requisição e no máximo 3 dias por acerto (Lacunas, Farm offline). Os detalhes eram o DEV-17.
+- **Atualização (2026-12-22):** a derrota não encerra mais o offline, e a aba escondida conta como
+  online (DEV-75).
 - **Pergunta:** o alfa pode ter o farm offline com essas referências? Se sim, quais detalhes da
   PROG16 a PROG20 valem para ele?
 
@@ -644,6 +646,8 @@ Cada item segue este formato:
 - **O que o jogo faz hoje (provisório):** o clique larga a batalha comum em curso, que não paga nada, e
   o chefe entra depois do intervalo de 2 s; depois do clique, sair do mapa ou trocar de equipe já
   conta como desistência; no Hub a barra cheia aparece pausada, sem o botão.
+- **Atualização (2026-12-22):** o responsável decidiu a pergunta 3: a batalha em curso termina, paga
+  o que rendeu, e o chefe é a batalha seguinte. As regras novas do chamado estão no DEV-75.
 - **Perguntas:** (1) publicar a HUNT5 e corrigir os trechos acima; (2) com `b = 1`, o teto ideal de
   tickets por hora (`6 × b × p`) sobe de 0,59, 0,99 e 1,39 para 0,90, 1,50 e 2,10 nos Mapas 1 a 3, e
   DNA, ovos, bits e XP de chefe sobem na mesma proporção (até 52%): é o que se quer, ou as chances
@@ -660,6 +664,42 @@ Cada item segue este formato:
   seguem aceitando uma ordem separada, sem tela que a edite.
 - **Pergunta:** o jogador precisa de um controle próprio para a ordem de habilidades, ou ela passa a
   seguir a formação?
+
+### DEV-75 · O Digimundo não para mais: chefe na fila, derrota com contagem e aba escondida
+
+- **Origem:** decisões do responsável pelo desenvolvimento, 2026-12-22, já aplicadas.
+- **O que acontece:** o clique em "Enfrentar" cortava a batalha em curso; uma derrota parava o
+  Digimundo até o jogador voltar à mão, e quem deixava o jogo aberto num canto perdia horas; e a aba
+  escondida ou a janela minimizada virava offline em 2 min, com o jogo aberto.
+- **O que o GDD diz:** B7 e B7.1: derrota ou desistência contra o chefe leva ao Hub, com cura gratuita
+  e retomada manual. PROG17 (adiada): a derrota integral interrompe o offline, sem reinício
+  automático. HUNT5 e HUNT6: nada sobre a batalha em curso nem sobre a aba escondida.
+- **O que mudou, por decisão do responsável:**
+  1. **Chefe na fila.** O clique não interrompe nada: a batalha comum termina, paga normalmente, e o
+     chefe é a seguinte. A equipe entra com o HP que sobrou, depois das poções do intervalo.
+  2. **Aviso sem poções.** Sem nenhuma poção no estoque, o clique pergunta antes: comprar poções ou
+     enfrentar assim mesmo.
+  3. **A derrota não leva ao Hub.** Em batalha comum ou contra o chefe, uma contagem de 10 s corre
+     sobre o campo e o Digimundo recomeça sozinho no mesmo mapa, numa batalha comum nova, com a equipe
+     revivida e curada. O que ela já tinha ganhado fica. Contra o chefe a barra volta do zero, e ele
+     não volta sozinho.
+  4. **Offline também recomeça.** A derrota não encerra mais a progressão offline; a espera gasta a
+     cota de 6 h como o resto do tempo.
+  5. **Aba escondida é online.** Com o jogo aberto em outra aba ou minimizado, o Digimundo rende
+     inteiro e a barra do chefe enche. Offline é só jogo fechado, PC desligado ou suspenso, ou sem
+     internet. A tolerância de 2 min e a ausência de 1 min da HUNT6 seguem iguais.
+- **Escolhas do desenvolvimento, provisórias:** a espera inteira é de 14 s (a palavra "Derrota", os
+  10 s e a caminhada de volta) e conta na barra do chefe depois de uma derrota comum; um chefe chamado
+  que ainda não entrou volta a esperar o clique, com a barra cheia, se a equipe cai antes, sai do mapa
+  ou troca de equipe ou de Tamer; sair no meio da luta contra ele continua sendo desistência, com a
+  barra zerada; trocar a equipe durante a contagem recomeça na hora; só a equipe é curada, e a reserva
+  fica como estava.
+- **O que isso muda no equilíbrio:** a derrota deixou de custar tempo do jogador e passou a custar 14 s.
+  Uma equipe fraca pode ficar num mapa acima dela e aproveitar as vitórias que conseguir, também nas
+  6 h de offline. E a derrota cura de graça, o que tira valor das poções.
+- **Perguntas:** (1) publicar B7, B7.1, HUNT5 e, quando o offline entrar, PROG17 com essas regras;
+  (2) 14 s é o preço certo de uma derrota, ou ela deve custar mais (uma espera que cresce a cada
+  derrota seguida, menos HP na volta)? (3) o offline deve ter um limite de derrotas seguidas?
 
 ## Encerrados
 

@@ -1,5 +1,26 @@
 # Decisões e aprendizados
 
+### 2026-12-22 — O Digimundo não para sozinho
+
+**Pedido do responsável:** o chefe chamado não corta a batalha em curso; a derrota, até para o chefe,
+recomeça o farm no mapa depois de 10 s, sem Hub, também offline; e o jogo aberto em outra aba ou
+minimizado é online. Diverge da B7, da B7.1 e da PROG17 (DEV-75).
+**Escolha:** a derrota é só um intervalo maior (`DEFEAT_REST_MS`) no acerto. A contagem não é estado
+do servidor: o palco a deduz do registro da batalha perdida.
+**Escolha:** o chefe na fila não ganhou coluna nova. `bossCalled` com tempo no relógio do mapa é "à
+espera"; com o relógio vazio, a batalha marcada é a dele.
+**Armadilha:** o registro da batalha chega ao navegador antes de ela ser encenada. O que a tela tira
+dele antes do último golpe conta o fim: o aviso de poções sumia no meio de uma batalha que ainda ia
+ser perdida. Confira o instante, não só o desfecho.
+**Armadilha:** o navegador deixa um timer que rearma a si mesmo numa aba escondida rodar só 1 vez por
+minuto depois de 5 min, mais que a tolerância de um Altar (20 s). Cada batida é armada pela resposta
+da anterior, o que recomeça a cadeia. Trocar por `setInterval` traz o problema de volta.
+**Limite:** o navegador pode descartar uma aba parada para poupar memória, e a página não tem como
+impedir. Aí o farm segue como offline.
+**Custo aceito:** cada aba escondida faz uma requisição a cada 30 s, no banco e no servidor grátis.
+**Onde:** `packages/game/src/farm.ts`, `balance.ts`; `apps/web/src/battle/show.ts`, `DefeatShow.tsx`,
+`game/Game.tsx`, `game/stage-head.tsx`.
+
 ### 2026-12-22 — Uma sombra só: o próprio quadro deitado no chão
 
 **Pedido do responsável:** sombra igual para Digimon, Tamer, NPC e ovo, na batalha e no Hub, sem
