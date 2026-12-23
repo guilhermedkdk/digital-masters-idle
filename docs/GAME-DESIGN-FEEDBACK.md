@@ -336,8 +336,13 @@ Cada item segue este formato:
   o deixam na XP-B): com a mesma curva de níveis (XP4), Tamer e Digimon sobem no mesmo passo. A conta
   segue na XP-B. A reserva dos componentes de uma Jogress é somada na reserva do resultado, sem virar
   XP de progressão. A Jogress pede componentes no nível 75.
-- **Pergunta:** o GDD confirma o Tamer na XP-Alpha? A conta passa a ela também? O que
-  acontece com a reserva na Jogress? O requisito da Jogress muda no Alpha?
+- **A investigar, a conta:** o responsável pelo desenvolvimento manteve a conta na XP-B por enquanto
+  e pede que o game design avalie o melhor. Na XP-B ela ganha por abate 2,7 vezes a XP de cada
+  Digimon e do Tamer até o nível 5 do inimigo e 4,6 vezes no 25, com a mesma curva de níveis (XP4).
+  Na XP-Alpha os três subiriam no mesmo passo, mas os mapas, que abrem pelo nível da conta (PVE20),
+  e os marcos dela (PROG2) demorariam de 2,7 a 4,6 vezes mais nessa faixa.
+- **Pergunta:** o GDD confirma o Tamer na XP-Alpha? A conta fica na XP-B, passa à XP-Alpha ou ganha um
+  valor próprio? O que acontece com a reserva na Jogress? O requisito da Jogress muda no Alpha?
 
 ### DEV-48 · Apropriação da Lillymon na cura contínua e na cura de passiva
 
