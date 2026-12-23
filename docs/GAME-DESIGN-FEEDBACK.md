@@ -665,7 +665,7 @@ Cada item segue este formato:
 - **Origem:** pedido do responsável pelo desenvolvimento, 2026-12-21; retorno dos testers e nova decisão
   dele, 2026-12-23.
 - **O que acontece:** arrastar um Digimon muda a posição em campo, e os testers pediram um lugar próprio
-  para a ordem de habilidades. Ela agora se arrasta numa fila ao lado da mão e na tela de equipe.
+  para a ordem de habilidades. Ela agora se arrasta numa fila na mesa, junto da mão.
 - **O que o GDD diz:** C16: formação e ordem de habilidades são permutações independentes; a ordem de
   campo é o padrão se não houver outra configurada.
   O GDD trava a equipe só na Hunt (HUNT10), não no chefe do Digimundo.
@@ -716,13 +716,35 @@ Cada item segue este formato:
   10 s e a caminhada de volta) e conta na barra do chefe depois de uma derrota comum; um chefe chamado
   que ainda não entrou volta a esperar o clique, com a barra cheia, se a equipe cai antes, sai do mapa
   ou troca de equipe ou de Tamer; sair no meio da luta contra ele continua sendo desistência, com a
-  barra zerada; trocar a equipe durante a contagem recomeça na hora.
+  barra zerada; trocar a equipe durante a contagem recomeça na hora. Se a tela está atrasada em relação
+  ao servidor, a batalha que o jogador ainda não viu começar dá lugar ao chefe chamado e não paga.
 - **O que isso muda no equilíbrio:** a derrota deixou de custar tempo do jogador e passou a custar 14 s.
   Uma equipe fraca pode ficar num mapa acima dela e aproveitar as vitórias que conseguir, também nas
   6 h de offline. E a derrota cura de graça, o que tira valor das poções.
 - **Perguntas:** (1) publicar B7, B7.1, HUNT5 e, quando o offline entrar, PROG17 com essas regras;
   (2) 14 s é o preço certo de uma derrota, ou ela deve custar mais (uma espera que cresce a cada
   derrota seguida, menos HP na volta)? (3) o offline deve ter um limite de derrotas seguidas?
+
+### DEV-76 · Liberar um Digimon por 1.000 bits
+
+- **Origem:** decisão do responsável pelo desenvolvimento, 2026-12-23, já aplicada.
+- **O que acontece:** a coleção não tem limite e só cresce, e o jogador não tinha como se desfazer de um
+  Digimon repetido ou fraco.
+- **O que o GDD diz:** INV16: liberar fica fora do MVP, com uma compensação futura sem valor nem
+  material aprovado. INV8: favorito protegido contra descarte acidental.
+- **O que o jogo faz hoje (provisório):** a prévia da coleção tem o botão "Liberar", com confirmação. O
+  Digimon sai para sempre e a conta recebe 1.000 bits, seja qual for o nível, o estágio, a grade ou o
+  tamanho. Quem está na equipe não pode ser liberado.
+- **Escolhas do desenvolvimento, provisórias:** o favorito e o único Digimon da conta também não saem; os
+  chips e a experiência gastos nele não voltam; a espécie continua no Livro do Conhecimento; a equipe
+  salva que o tinha fica bloqueada, como na J11.
+- **O que isso muda no equilíbrio:** 1.000 bits é o preço de um ovo por DNA (ECO11). Chocar e liberar
+  devolve os bits inteiros, e o ovo passa a custar só os 100 de DNA. Os ovos de chefe e de marco, que não
+  custam bits, viram 1.000 bits cada, contra 10 a 100 de energia na reciclagem (INV4).
+- **Perguntas:** (1) publicar a INV16 com a liberação; (2) o valor fica em 1.000 bits fixos, ou muda com
+  grade, nível e estágio? (3) a compensação é em bits, ou em outro material (DNA da linha, energia)?
+- **Sugestão do desenvolvimento:** pagar menos que o preço do ovo pelo Digimon recém-chocado, para
+  chocar e liberar não virar fonte de bits.
 
 ## Encerrados
 

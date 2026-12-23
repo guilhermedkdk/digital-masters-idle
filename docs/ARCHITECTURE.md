@@ -81,7 +81,7 @@ interface que os testes de TDD passam.
   do servidor. Mais de 1 min sem requisição também zera os relógios (`bossClocksAfterAbsence`). O
   relógio do mapa em farm soma o tempo das batalhas comuns online até encher, e cheio espera.
   `callBoss` (`POST /api/boss`) marca `bossCalled` e deixa a batalha em curso terminar: a seguinte é a
-  do chefe. O relógio do mapa diz em que pé está o chamado: com tempo nele o chefe ainda espera, e
+  do chefe. Uma batalha que o palco ainda não começou (`seen`) dá lugar a ele. O relógio do mapa diz em que pé está o chamado: com tempo nele o chefe ainda espera, e
   sem nada a batalha em `nextBattleAt` já é a dele. Quem caiu numa batalha não perdida revive. Ele aplica as poções em
   rodadas entre as batalhas e devolve o farm atualizado, experiência, bits, DNA, os ovos e os tickets
   do chefe e o tempo offline. A derrota não para o farm: a equipe volta curada no mesmo mapa e a
@@ -176,7 +176,7 @@ Organizado por funcionalidade em `apps/server/src/`:
 | `db/`    | Esquema Drizzle (`schema.ts`) e conexão. Migrations SQL em `apps/server/drizzle/`, aplicadas ao subir. Tabelas: `accounts`, `identities`, `allowlist`, `pending_signups`, `sessions`, `tamers`, `digimon` (com o HP do farm e os pais da Jogress), `eggs`, `incubations`, `inventory` (poções por tipo, proteção, chips, energia e tickets), `line_data` (o DNA, com o nome da época do Data), `farms` (com os relógios do chefe por mapa, a saída de combate e a cota offline do dia), `hunts` (a Hunt em curso ou o relatório da última), `boss_wins`, `known_species` (o Livro do Conhecimento), `milestone_claims`, `presets` e `activity` (o Histórico das contas, 30 dias). As migrations ficam fora do Biome, porque o `drizzle-kit` as gera |
 | `auth/`  | OAuth com PKCE atrás da interface `OAuthProvider` (`oauth.ts`; Discord real em `discord.ts`, falso nos testes; o Google entra como mais um provedor), lista de convidados (`allowlist.ts`: por `@` ou ID, conferida a cada entrada pelo Discord) e o comando `allowlist`, sessão em cookie `httpOnly` com só o hash no banco, convidado, login de desenvolvimento e exclusão de conta                                                                                                                                                                                                                                                                                                                                                               |
 | `admin/` | O painel de admin. `routes.ts`, registrado só com `ADMIN_TOOLS`: comandos que reescrevem a conta logada entre dois acertos no mesmo instante, e a conta de teste descartável. `allowlist.ts`, sempre registrado: `GET /api/admin/access` diz ao cliente o que o painel abre, e as rotas da lista de convidados respondem só às contas de `OWNER_DISCORD_IDS` (ou a qualquer conta com `ADMIN_TOOLS`; a regra é o `access.ts`). `players.ts`, também sempre registrado: a conta de um jogador e o Histórico dela, em transação só de leitura, sem acerto e sem trava                                                                                                                                                                                 |
-| `game/`  | `state.ts`: o acerto da conta (com a eclosão do ovo pronto e a última visita), a criação da conta e a leitura do estado. `routes.ts`: equipe, Tamer ativo, farm, Hunt, poção automática e loja, conversão de DNA, ovos, incubadora, evolução, fusão, favoritos, marcos e equipes salvas. `activity.ts`: o Histórico (`ActivityLog`), que junta em memória o que aconteceu depois de cada transação confirmada e grava em lote                                                                                                                                                                                                                                                                                                                       |
+| `game/`  | `state.ts`: o acerto da conta (com a eclosão do ovo pronto e a última visita), a criação da conta e a leitura do estado. `routes.ts`: equipe, Tamer ativo, farm, Hunt, poção automática e loja, conversão de DNA, ovos, incubadora, evolução, fusão, favoritos, liberação, marcos e equipes salvas. `activity.ts`: o Histórico (`ActivityLog`), que junta em memória o que aconteceu depois de cada transação confirmada e grava em lote                                                                                                                                                                                                                                                                                                            |
 
 **O acerto é a peça central.** Toda requisição autenticada que lê ou muda o jogo começa acertando o farm
 da conta, numa transação que trava a linha do farm (`SELECT ... FOR UPDATE`). Assim, duas abas abertas
@@ -211,7 +211,7 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
   fim da janela de cada skill, e o cliente não recalcula nada pela ficha.
 - Uma batalha de chefe ganha um show em volta, em HTML sobre o canvas (`battle/BossShow.tsx`): o
   corte VS, as placas de energia e o desfecho. `battle/show.ts` (puro e testado) decide a cena que
-  fica no palco (`stageScene`: o chefe pode ser encenado até 2,25 s atrasado e segura o palco até
+  fica no palco (`stageScene`: o chefe abre sempre com o corte, mesmo atrasado, e segura o palco até
   acabar ali) e a fase de cada instante (`showAt`). `battle/field.ts` dá ao canvas e ao show o
   mesmo lugar de cada lutador.
 - A batalha acontece sobre o caminho do mapa. `battle/walk.ts` (puro e testado) diz em que trecho e
@@ -221,8 +221,8 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
   instante do servidor. `field.ts` dá a escala comum ao mapa e aos Digimon (`fieldOf`) e o tamanho
   por estágio (`stageScale`). O recorte do caminho e o palco combinam pelo `walkFrame` e pelo
   `fightSpots` do conteúdo. A engrenagem (`game/stage-options.tsx`) guarda no `localStorage` os
-  efeitos ligados e os passa ao `Battle`, e troca os quadros por segundo do relógio do jogo; o espólio (`game/stage-loot.tsx`) é HTML sobre o palco e
-  voa quando o rendimento do mapa cresce.
+  efeitos ligados e os passa ao `Battle`; o espólio (`game/stage-loot.tsx`) é HTML sobre o palco e voa
+  quando o rendimento do mapa cresce.
 - O Tamer em campo (`battle/tamer.ts`) é uma figura à parte dos lutadores: o `PixiBattle` a desenha
   depois deles, com o lugar de `tamerStand` (`field.ts`), o atraso de `trailAt` (`walk.ts`) e o
   chamado de `orderAt` (`staging.ts`), os três puros e testados. Ela usa a tira de costas do Hub, e
@@ -239,15 +239,13 @@ batalha, experiência, DNA, grade ou tamanho; só escolhas.
   - no build, `versioned-art.ts` põe a versão da arte no endereço dela (`/art/<versão>/…`), que o
     navegador e a Cloudflare guardam por um ano; `src/preload.ts` baixa antes, sem decodificar, a arte
     das escolhas da criação de conta, dos inimigos do mapa e das janelas;
-  - o jogo tem um relógio de quadros só (`src/frames.ts`): 30, 60 (o padrão) ou todos os quadros do
-    monitor, em passos inteiros do monitor, e parado com a aba escondida. Num monitor mais rápido que
-    o pedido ele dorme até o quadro da vez, em vez de pedir todos e pular. Nele andam o palco e o Hub
-    (`src/stage-loop.ts`, 30 por segundo, com o PixiJS sem ticker próprio; palco vazio não é
-    redesenhado), os números que contam (`useCountUp`) e o movimento que toca sozinho
-    (`src/idle-motion.ts`, que pausa e avança o tempo das animações CSS que não terminam e de
-    tudo o que anima sob `data-paced`: as barras e o loot). Sem isso, uma animação rodando faz o
-    navegador montar a tela inteira a cada quadro do monitor. O que o jogador dispara (abrir,
-    trocar, passar o mouse) segue com o navegador;
+  - o jogo tem um relógio de quadros só (`src/frames.ts`), a 30 por segundo em passos inteiros do
+    monitor, e parado com a aba escondida. Ele dorme até o quadro da vez, em vez de pedir todos e
+    pular. Nele andam o palco e o Hub (`src/stage-loop.ts`, com o PixiJS sem ticker próprio; palco
+    vazio não é redesenhado), os números que contam (`useCountUp`) e toda animação da página
+    (`src/page-motion.ts`, que pausa e avança o tempo das animações e transições CSS e das de
+    `element.animate`, sem nada a marcar no elemento). Sem isso, uma animação rodando faz o navegador
+    montar a tela inteira a cada quadro do monitor;
   - nenhuma placa usa `backdrop-filter`: ele é refeito a cada quadro montado;
   - a memória de texturas por Digimon é medida no navegador contra a meta da SPEC.
 - Textos vêm de `texts` do `content`, nunca escritos direto no componente.

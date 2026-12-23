@@ -141,6 +141,10 @@ _Evite_: Pokédex, bestiário, enciclopédia
 A marca que protege um Digimon ou um ovo de ser descartado.
 _Evite_: fixado, travado
 
+**Liberar** (`release`):
+Deixar um Digimon ir embora da coleção para sempre, em troca de bits.
+_Evite_: descartar, vender, soltar, eliminar
+
 **Equipe** (`Team`):
 Até três Digimon, em posições, que lutam e ganham experiência. Cada forma entra até o seu limite na
 equipe.

@@ -1,5 +1,66 @@
 # Decisões e aprendizados
 
+### 2026-12-23 — Os ganhos do chefe cobriam a palavra em janela baixa
+
+**Causa:** a faixa do desfecho desceu para baixo do cabeçalho e engrossou, mas a placa dos ganhos ficou
+presa ao pé do palco. Em 1280 × 585 e 800 × 600 ela tapava metade do "Vitória!".
+**Escolha:** nessas janelas a palavra, a faixa e a placa encolhem juntas, só no palco (`.stage`); o
+relatório do Altar tem as medidas dele.
+**Para conferir:** a derrota não tem placa, então olhar só a derrota não mostra isso. Para fotografar o
+desfecho, congele `Date.now` e `requestAnimationFrame`: as animações da página param com o relógio.
+
+### 2026-12-23 — O jogo inteiro a 30 quadros por segundo, sem opção
+
+**Decisão do responsável:** 30 em tudo, e a opção de quadros sai da engrenagem: ele não via diferença
+entre 30, 60 e o máximo. Isso substitui, na decisão de 2026-12-22 sobre o peso em repouso, a escolha de
+taxa, o `data-paced` e o "o que o jogador dispara segue nativo".
+**Escolha:** o limite mora num lugar só. `page-motion.ts` segura toda animação que
+`document.getAnimations()` devolve (CSS, transição, `element.animate`), sem marca no elemento. Só um laço
+em JavaScript ainda precisa entrar à mão, por `onFrame`.
+**Custo aceito:** abrir e trocar de janela (170 a 220 ms) passa de uns 25 a 40 desenhos, a 144 Hz, para 5
+a 8. O consumo em repouso é o mesmo de antes a 30 (Chrome 22%, Brave 23%, Edge 35%, Firefox 53% de um
+núcleo, com uns 10 pontos de variação entre rodadas).
+**Armadilha:** animação no relógio fica `paused` enquanto toca. Para saber se ela ainda toca, compare
+`playState` com `finished`, nunca com `running` (o `Projected` soltava a luz no meio).
+**Outros idle de navegador, pelo código-fonte:** Cookie Clicker tem `Game.fps=30`; Antimatter Dimensions
+atualiza a cada 33 ms por padrão, que é também o mínimo da opção; Trimps roda a 10 por segundo e Kittens
+Game a 5.
+
+### 2026-12-23 — O chefe chamado que não vinha, ou vinha sem introdução
+
+**Relato:** com a barra cheia, às vezes vinham batalhas comuns no lugar do chefe, e às vezes ele entrava
+sem o corte VS. O servidor nunca perdeu o chamado: os defeitos eram do palco.
+**Causa 1:** o corte só tocava se o cliente soubesse do chefe antes de a luta começar no servidor. Com o
+palco atrasado (depois de outro chefe) ou uma resposta mais lenta que o descanso de 2 s, ele entrava no
+meio. Agora o chefe que segue uma batalha do palco sempre abre com o corte, por mais atrasado que fique.
+**Causa 2:** no palco atrasado, o clique valia para a batalha em curso no servidor, que o jogador ainda
+nem tinha visto. `POST /api/boss` leva `seen`, a última batalha começada no palco; uma que ele não viu dá
+lugar ao chefe, sem pagar.
+**Causa 3:** chamado durante a contagem da derrota, o chefe começa no instante da batalha comum que
+substitui. A chave da cena era a mesma, e numa página aberta no meio da contagem o palco encenava a
+comum. A chave leva o modo.
+**Armadilha:** uma resposta pode chegar depois da de um pedido mais novo e devolver a tela ao estado
+velho. `apply` (`Game.tsx`) descarta a ultrapassada.
+**Para testar o palco:** ligar o `Game` a um servidor falso com `settleFarm` e `callBoss` e relógio falso,
+em passos de 50 ms. Um passo longo dentro de um `act` só redesenha no fim e inventa batalhas perdidas.
+
+### 2026-12-23 — Liberar um Digimon, antes de o GDD ter a regra
+
+**Decisão do responsável:** a prévia da coleção libera um Digimon por 1.000 bits, e a coleção passa a
+destacar quem está na equipe. Isso substitui a INV16 (fora do MVP) até o game design responder ao DEV-76.
+**Escolha:** a recusa é uma função só (`releaseRefusal`, em `packages/game`), que o servidor aplica e a
+tela usa para apagar o botão. O último Digimon da conta entra nela porque uma Jogress pode esvaziar a
+equipe, e a conta ficaria sem ninguém para pôr em campo.
+**Armadilha:** `.collection-peek-foot` gruda no pé em janela baixa por uma regra que vem **antes** da
+regra base no `layout.css`. Um `position` na regra base a anula, e os botões somem em 1280 × 585. Por
+isso o `position: relative` dele fica em `:where()`.
+
+### 2026-12-23 — A ordem de habilidades só se muda na mesa
+
+**Decisão do responsável:** a fila de habilidades sai da janela da Equipe e fica só na mesa, junto da mão.
+Na janela ela trocava de lugar e de formato com o tamanho da tela, e ele não gostou. Isso substitui, na
+decisão de baixo, a fila na janela e o lugar dela no cabeçalho.
+
 ### 2026-12-23 — Encontros que o Git não acusa ao juntar threads
 
 **O que houve:** o merge do Digimundo que não para com a fila de habilidades, o relógio de quadros e as
