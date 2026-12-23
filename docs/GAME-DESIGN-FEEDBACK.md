@@ -331,11 +331,13 @@ Cada item segue este formato:
   componentes de Jogress no nível 75 ("não reduzir automaticamente a 45"), mesmo com o Ultimate
   convencional no 45 (E11, ECO22).
 - **O que o GDD diz:** XP9, XP10, T12, BAL2, J4 e J7.
-- **O que o jogo faz hoje (provisório):** conta e Tamer recebem a XP-B por abate e os Digimon, a
-  XP-Alpha. A reserva dos componentes de uma Jogress é somada na reserva do resultado, sem virar
+- **O que o jogo faz hoje (provisório):** o Tamer ativo recebe por abate a mesma XP-Alpha de cada
+  Digimon, por decisão do responsável pelo desenvolvimento em 2026-12-22, à frente do GDD (XP10 e T12
+  o deixam na XP-B): com a mesma curva de níveis (XP4), Tamer e Digimon sobem no mesmo passo. A conta
+  segue na XP-B. A reserva dos componentes de uma Jogress é somada na reserva do resultado, sem virar
   XP de progressão. A Jogress pede componentes no nível 75.
-- **Pergunta:** a conta e o Tamer passam à XP-Alpha? O que acontece com a reserva na Jogress? O
-  requisito da Jogress muda no Alpha?
+- **Pergunta:** o GDD confirma o Tamer na XP-Alpha? A conta passa a ela também? O que
+  acontece com a reserva na Jogress? O requisito da Jogress muda no Alpha?
 
 ### DEV-48 · Apropriação da Lillymon na cura contínua e na cura de passiva
 

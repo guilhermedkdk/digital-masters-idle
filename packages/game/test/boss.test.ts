@@ -148,10 +148,10 @@ test('beating a farm boss pays 5 DNA, five times the bits and three times the ex
     nextBattleAt: boss.log.endMs + 2000,
     bossClocks: {},
     bossCalled: false,
-    // Three times the XP-Alpha of level 5, 11.93, and three times its XP-B, 32.2, for the Tamer
-    // and the account (HUNT3, XP10).
+    // Three times the XP-Alpha of level 5, 11.93, for the Digimon and the Tamer, and three times
+    // its XP-B, 32.2, for the account (HUNT3, XP10).
     team: [{ digimon: { level: 50, xp: 35.79 }, hp: boss.log.end.allies[0] }],
-    tamer: { level: 1, xp: 96.6 },
+    tamer: { level: 1, xp: 35.79 },
     account: { level: 1, xp: 96.6 },
   })
   // The boss counts as a boss victory, not among the common enemies beaten.

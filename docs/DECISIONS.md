@@ -1,5 +1,15 @@
 # Decisões e aprendizados
 
+### 2026-12-22 — O Tamer ganha a mesma XP que cada Digimon
+
+**Pedido do responsável:** o custo de cada nível já era igual para Tamer e Digimon (XP4), mas o ganho
+não: a XP-Alpha tinha baixado só a do Digimon, e o Tamer, na XP-B, recebia 2,7 vezes a dele até o
+nível 5 e 4,6 vezes no 25.
+**Escolha:** o Tamer ativo passa à XP-Alpha, inteira e uma vez por inimigo, à frente do GDD (DEV-47).
+A conta segue na XP-B, porque os mapas abrem pelo nível dela (PVE20).
+**Fica como estava:** o nível e a XP que cada Tamer já tem. O passo é igual daqui para a frente.
+**Onde:** `packages/game/src/farm.ts`.
+
 ### 2026-12-22 — Uma sombra só: o próprio quadro deitado no chão
 
 **Pedido do responsável:** sombra igual para Digimon, Tamer, NPC e ovo, na batalha e no Hub, sem

@@ -528,14 +528,14 @@ export function settleFarm(input: {
       const experienceWorth = farmBoss ? FARM_BOSS.experience : 1
       const bitsWorth = farmBoss ? FARM_BOSS.bits : 1
       // Every member that started the battle earns the whole reward, even if it fell in it; the
-      // Tamer and the account earn it once (XP9, BAL2). The Digimon earn the XP-Alpha; the Tamer
-      // and the account keep the XP-B (provisional, DEV-47). Bits and DNA come once per enemy
+      // Tamer and the account earn it once (XP9, BAL2). Each Digimon and the Tamer earn the same
+      // XP-Alpha; the account keeps the XP-B (provisional, DEV-47). Bits and DNA come once per enemy
       // (ECO14), and a boss member draws its bits as a common enemy before the multiplier (HUNT3).
       for (const enemy of battle.enemies) {
-        const experience = experienceWorth * experiencePerEnemy(enemy.level)
-        const digimonExperience = experienceWorth * alphaExperiencePerEnemy(enemy.level)
+        const experience = experienceWorth * alphaExperiencePerEnemy(enemy.level)
+        const accountExperience = experienceWorth * experiencePerEnemy(enemy.level)
         for (const member of fighters) {
-          const amount = pay(`xp:${team.indexOf(member)}`, digimonExperience, factor, 0.01)
+          const amount = pay(`xp:${team.indexOf(member)}`, experience, factor, 0.01)
           const before = fullHp(world, member)
           member.digimon = gainDigimonExperience(member.digimon, amount)
           // A level up keeps the share of HP (VIT1); HP stays whole for now (DEV-41).
@@ -543,7 +543,7 @@ export function settleFarm(input: {
           if (after !== before) member.hp = Math.ceil((after * member.hp) / before)
         }
         tamer = gainExperience(tamer, pay('tamer', experience, factor, 0.01))
-        account = gainExperience(account, pay('account', experience, factor, 0.01))
+        account = gainExperience(account, pay('account', accountExperience, factor, 0.01))
         report.bits += pay('bits', bitsWorth * bitsPerEnemy(enemy.level, random), factor)
         const { line } = speciesOf(world, enemy.species)
         const hit = (chance: number) => random.integer(1, DROP_SCALE) <= chance

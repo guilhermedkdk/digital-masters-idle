@@ -153,9 +153,9 @@ export const DNA_ODDS = [
 ] as const
 
 /**
- * XP-B (XP10): experience per defeated enemy of `level` for each eligible Digimon, whatever the
- * player's level. The credit keeps two decimals, rounded up (BAL3); where to round is provisional
- * (DEV-41).
+ * XP-B (XP10): experience per defeated enemy of `level` for the account (provisional, DEV-47),
+ * whatever the player's level. The credit keeps two decimals, rounded up (BAL3); where to round is
+ * provisional (DEV-41).
  */
 export function experiencePerEnemy(level: number): number {
   // (4N² + 84N + 446) / 30 in hundredths, kept whole so the rounding sees no float error.
@@ -163,9 +163,9 @@ export function experiencePerEnemy(level: number): number {
 }
 
 /**
- * XP-Alpha (XP10, Formulas §5): experience per defeated enemy of `level` for each eligible Digimon,
- * x(M) / (2.7 + 8.9 · max(0, (M − 5)/95)). Same precision as the XP-B; the account and the Tamer
- * keep the XP-B (provisional, DEV-47).
+ * XP-Alpha (XP10, Formulas §5): experience per defeated enemy of `level` for each eligible Digimon
+ * and, by the responsible's decision, for the active Tamer (provisional, DEV-47),
+ * x(M) / (2.7 + 8.9 · max(0, (M − 5)/95)). Same precision as the XP-B.
  */
 export function alphaExperiencePerEnemy(level: number): number {
   // x(M) · 95 / (256.5 + 8.9 · max(0, M − 5)), scaled to whole numbers so the rounding is exact.
