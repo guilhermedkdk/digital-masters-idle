@@ -1,16 +1,19 @@
 # Decisões e aprendizados
 
-### 2026-12-23 — Três encontros que o Git não acusa ao juntar threads
+### 2026-12-23 — Encontros que o Git não acusa ao juntar threads
 
-**O que houve:** o merge do Digimundo que não para com a fila de habilidades e o relógio de quadros
-compilava, mas três regras se cruzavam.
+**O que houve:** o merge do Digimundo que não para com a fila de habilidades, o relógio de quadros e as
+janelas pequenas compilava, mas as regras se cruzavam.
 **Escolha:** a trava da equipe olha `isBossUp` (`packages/game/src/farm.ts`), e não `bossCalled`, que
 passou a valer também com o chefe na fila.
 **Escolha:** a derrota usa o mesmo `healAll` do Hub, menos a equipe. Um acerto pode conter a derrota e as
 batalhas de depois, e curar a equipe ali apagaria o dano delas.
 **Escolha:** o `BossShow` tinha um `requestAnimationFrame` próprio e desenhava a luta inteira na taxa do
 monitor, por fora do teto. Agora usa `onFrame`, e a contagem da derrota fica sob `data-paced`.
-**Regra ao juntar:** procurar no código que chega `requestAnimationFrame`, `backdrop-filter` e animação
+**Armadilha:** a inclinação da faixa do desfecho segue a largura do palco, e a grossura seguia só a
+altura. No palco baixo das janelas pequenas (800 × 600, 1280 × 585) o corte comia a faixa. `--band` e
+`--band-top`, em `.boss-outro`, dão o mínimo.
+**Regra ao juntar:** conferir as telas que chegam também nos tamanhos que a outra thread criou, e procurar no código que chega `requestAnimationFrame`, `backdrop-filter` e animação
 que toca sozinha. Fora do relógio só fica o que o jogador dispara.
 
 ### 2026-12-23 — Posição e ordem de habilidades são duas coisas, com dois controles

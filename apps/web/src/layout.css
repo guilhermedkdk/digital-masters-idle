@@ -2781,6 +2781,14 @@
   visibility: hidden;
 }
 
+/* The slant follows the width: on a wide, short stage the band grows, or the cut would eat it, and
+   it starts under the stage's head. */
+.boss-outro {
+  --band: max(32%, calc(var(--slant) + min(20cqw, 96px)));
+  --band-top: max(13%, min(8cqw, 62px));
+  --band-mid: calc(var(--band-top) + var(--band) / 2);
+}
+
 .boss-show[data-vs] .boss-vs,
 .boss-show[data-outro] .boss-outro {
   visibility: visible;
@@ -2812,8 +2820,8 @@
   /* Where the band's middle line meets its left and right edges. */
   --mid-l: calc(50% + var(--slant) / 2);
   --mid-r: calc(50% - var(--slant) / 2);
-  top: 13%;
-  height: 32%;
+  top: var(--band-top);
+  height: var(--band);
   clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
 }
 
@@ -3210,7 +3218,7 @@
    else; whoever won stays in sight on the field under it. */
 .boss-rays {
   position: absolute;
-  top: 29%;
+  top: var(--band-mid);
   left: 50%;
   width: 170%;
   aspect-ratio: 1;
@@ -3245,7 +3253,7 @@
 /* The result and the line over it, along the band's slant; its size is the word's. */
 .boss-title {
   position: absolute;
-  top: 29%;
+  top: var(--band-mid);
   left: 50%;
   display: grid;
   justify-items: center;
@@ -3478,7 +3486,7 @@
 /* Data bits thrown by a victory. */
 .boss-bits {
   position: absolute;
-  top: 29%;
+  top: var(--band-mid);
   left: 50%;
 }
 
