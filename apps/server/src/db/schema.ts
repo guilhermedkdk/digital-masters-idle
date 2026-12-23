@@ -308,6 +308,21 @@ export const bossWins = pgTable(
   (t) => [primaryKey({ columns: [t.accountId, t.map] })],
 )
 
+/**
+ * Species that stay in the account's book although no Digimon of the account may have them: the ones
+ * it defeated, and the forms its Digimon left behind.
+ */
+export const knownSpecies = pgTable(
+  'known_species',
+  {
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    species: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.species] })],
+)
+
 /** A milestone the account claimed, on its own track or on one Tamer's (PROG5). */
 export const milestoneClaims = pgTable(
   'milestone_claims',

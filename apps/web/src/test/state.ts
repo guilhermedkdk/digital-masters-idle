@@ -44,6 +44,7 @@ export function sampleState(): GameState {
         favorite: false,
       },
     ],
+    knownSpecies: ['agumon', 'gabumon'],
     eggs: [],
     bossEggs: [],
     incubator: null,

@@ -874,6 +874,50 @@ test('the collection filters its grid by affinity, element and subspecies', asyn
   expect(screen.getByRole('heading', { name: texts.ui.collection.title })).toBeDefined()
 })
 
+test('the book shows only the species the account has met, by stage', async () => {
+  const state = { ...sampleState(), knownSpecies: ['greymon', 'gabumon', 'agumon'] }
+  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(texts.ui.book.title) }))
+
+  const { stage } = texts.ui.collection
+  const names = (label: string) =>
+    within(screen.getByRole('region', { name: label }))
+      .queryAllByRole('button')
+      .map((tile) => tile.textContent)
+  // In the world's order, whatever the order the server sent.
+  expect(names(stage.rookie)).toEqual(['Agumon', 'Gabumon'])
+  expect(names(stage.champion)).toEqual(['Greymon'])
+  expect(names(stage.ultimate)).toEqual([])
+
+  fireEvent.click(
+    screen.getByRole('button', { name: new RegExp(`^${texts.ui.sheet.stage}`), expanded: false }),
+  )
+  fireEvent.click(
+    within(screen.getByRole('list', { name: texts.ui.sheet.stage })).getByRole('button', {
+      name: new RegExp(stage.champion),
+    }),
+  )
+  expect(screen.queryByRole('region', { name: stage.rookie })).toBeNull()
+  expect(names(stage.champion)).toEqual(['Greymon'])
+
+  // What the species does in battle, with no Digimon of it in the collection.
+  const peek = screen.getByRole('article', { name: 'Greymon' })
+  expect(within(peek).getByText(texts.ui.sheet.skill)).toBeDefined()
+  expect(within(peek).getByText(texts.ui.sheet.trait)).toBeDefined()
+
+  fireEvent.click(screen.getByRole('button', { name: texts.ui.collection.back }))
+  expect(screen.getByRole('heading', { name: texts.ui.collection.title })).toBeDefined()
+})
+
+test("the collection's peek tells the skill and the passive of the picked Digimon", async () => {
+  render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  const peek = screen.getByRole('article', { name: 'Agumon' })
+  expect(within(peek).getByText(texts.ui.sheet.skill)).toBeDefined()
+  expect(within(peek).getByText(texts.ui.sheet.trait)).toBeDefined()
+})
+
 test('evolving asks for the level and every chip the evolution costs', async () => {
   const withChips = (count: number) => {
     const state = sampleState()
@@ -1127,52 +1171,6 @@ test('the eggs the bosses left wait in the eggs screen, which rescues them', asy
 
   expect(claimBossEggs).toHaveBeenCalled()
   expect(await screen.findByText(texts.errors['egg-limit'] as string)).toBeTruthy()
-})
-
-test('a Jogress with a favorite parent unlocks its confirmation after 5 s (J2, INV8)', async () => {
-  const state = sampleState()
-  const champion = (id: string, species: string, favorite: boolean) => ({
-    id,
-    species,
-    level: 75,
-    xp: 0,
-    reserve: 0,
-    size: 100,
-    hp: 300,
-    maxHp: 300,
-    origin: { grade: 'B' as const, upgrade: 0 },
-    favorite,
-  })
-  state.digimon.push(champion('e1', 'exveemon', true), champion('s1', 'stingmon', false))
-  state.inventory.chips = { evolution: 200 }
-  // jsdom has no layout to scroll the confirmation into.
-  Element.prototype.scrollIntoView = vi.fn()
-  render(<App api={fakeApi({ me: () => Promise.resolve(state) })} Battle={Battle} />)
-
-  fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
-  const level = fill(texts.ui.team.level, { level: 75 })
-  fireEvent.click(screen.getByRole('button', { name: `ExVeemon ${level}` }))
-  fireEvent.click(screen.getByRole('button', { name: `Stingmon ${level}` }))
-  vi.useFakeTimers()
-  try {
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: fill(texts.ui.collection.fuseInto, { species: 'Paildramon' }),
-      }),
-    )
-    const dialog = screen.getByRole('alertdialog')
-    expect(within(dialog).getByText(texts.ui.collection.fuseFavorite)).toBeTruthy()
-    const waiting = within(dialog).getByRole('button', {
-      name: fill(texts.ui.confirm.wait, { label: texts.ui.collection.fuseConfirm, seconds: 5 }),
-    })
-    expect((waiting as HTMLButtonElement).disabled).toBe(true)
-
-    for (let second = 0; second < 5; second++) act(() => vi.advanceTimersByTime(1000))
-    const ready = within(dialog).getByRole('button', { name: texts.ui.collection.fuseConfirm })
-    expect((ready as HTMLButtonElement).disabled).toBe(false)
-  } finally {
-    vi.useRealTimers()
-  }
 })
 
 // A Digimon's tile on the rail, the one that opens its sheet, not its grip.

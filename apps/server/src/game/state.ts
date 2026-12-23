@@ -45,6 +45,7 @@ import {
   identities,
   incubations,
   inventory,
+  knownSpecies,
   milestoneClaims,
   presets,
   tamers,
@@ -131,6 +132,15 @@ export async function addDna(tx: Database, accountId: string, line: string, amou
       target: [dna.accountId, dna.line],
       set: { amount: sql`greatest(0, ${dna.amount} + ${amount})` },
     })
+}
+
+/** Puts species in the account's book for good; one already there stays as it is. */
+export async function learnSpecies(tx: Database, accountId: string, species: readonly string[]) {
+  if (species.length === 0) return
+  await tx
+    .insert(knownSpecies)
+    .values([...new Set(species)].map((each) => ({ accountId, species: each })))
+    .onConflictDoNothing()
 }
 
 /** The inventory item of a potion kind. */
@@ -321,6 +331,14 @@ async function settleHunting(
   const [chip] = world.chips
   if (chip) await addItem(tx, accountId, `chip:${chip}`, result.chips)
   await addItem(tx, accountId, 'protection', result.protections)
+  if (result.victories > 0) {
+    const pair = world.hunts.find(({ id }) => id === row.hunt)?.boss ?? []
+    await learnSpecies(
+      tx,
+      accountId,
+      pair.map(({ species }) => species),
+    )
+  }
   await tx
     .update(hunts)
     .set({
@@ -513,6 +531,12 @@ export async function settleAccount(
       })
   }
 
+  const boss = result.bossVictories > 0 ? world.maps.find(({ id }) => id === row.map)?.boss : null
+  await learnSpecies(tx, accountId, [
+    ...Object.keys(result.beaten),
+    ...(boss ?? []).map(({ species }) => species),
+  ])
+
   await storePotions(tx, accountId, potions, result.farm.potions)
   await addItem(tx, accountId, 'ticket', result.tickets)
   for (const [line, amount] of Object.entries(result.dna)) await addDna(tx, accountId, line, amount)
@@ -614,6 +638,10 @@ export async function readState(
     .select()
     .from(milestoneClaims)
     .where(eq(milestoneClaims.accountId, accountId))
+  const known = await tx
+    .select({ species: knownSpecies.species })
+    .from(knownSpecies)
+    .where(eq(knownSpecies.accountId, accountId))
   const presetRows = await tx
     .select()
     .from(presets)
@@ -655,6 +683,7 @@ export async function readState(
         favorite: row.favorite,
       }
     }),
+    knownSpecies: [...new Set([...digimonRows, ...known].map(({ species }) => species))],
     eggs: eggRows.map(({ id, line, grade, upgrade, favorite }) => ({
       id,
       line,

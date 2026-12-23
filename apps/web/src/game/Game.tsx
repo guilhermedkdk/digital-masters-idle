@@ -681,7 +681,7 @@ const GameMenu = memo(function GameMenu(props: {
           key={id}
           type="button"
           className="menu-button"
-          aria-pressed={shown === id}
+          aria-pressed={shown === id || (id === 'collection' && shown === 'book')}
           onClick={() => onToggle(id)}
         >
           <ArtIcon name={icon} size={56} />

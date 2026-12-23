@@ -421,7 +421,7 @@ const ui = {
     fuseFavorite: 'Um dos dois é favorito. Confira antes de fundir.',
     fuseLevel: 'Os dois precisam estar no nível {level}.',
     fuseChips: 'Faltam chips: custa {chips}, você tem {have}.',
-    allOf: { affinity: 'Todas', element: 'Todos', subspecies: 'Todas' },
+    allOf: { stage: 'Todos', affinity: 'Todas', element: 'Todos', subspecies: 'Todas' },
     none: 'Nenhum Digimon com esses filtros.',
     clear: 'Limpar filtros',
     next: 'Digievolui para',
@@ -431,7 +431,12 @@ const ui = {
     affinity: { vaccine: 'Vaccine', data: 'Data', virus: 'Virus', free: 'Free' },
     stage: { rookie: 'Rookie', champion: 'Champion', ultimate: 'Ultimate' },
   },
+  book: {
+    title: 'Livro do Conhecimento',
+    count: '{known}/{total}',
+  },
   sheet: {
+    stage: 'Estágio',
     affinity: 'Afinidade',
     element: 'Elemento',
     subspecies: 'Subespécie',

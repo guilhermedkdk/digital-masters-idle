@@ -337,6 +337,8 @@ export interface GameState {
   }
   tamers: { id: string; level: number; xp: number }[]
   digimon: DigimonView[]
+  /** Every species the account has or had, and every one it defeated, in no order. */
+  knownSpecies: string[]
   eggs: { id: string; line: string; grade: Grade; upgrade: number; favorite: boolean }[]
   /** Boss eggs waiting for room, oldest first (HUNT2, INV17). */
   bossEggs: { id: string; line: string; grade: Grade }[]

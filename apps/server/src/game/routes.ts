@@ -72,6 +72,7 @@ import {
   healAll,
   huntEnded,
   itemCount,
+  learnSpecies,
   potionItem,
   potionStock,
   readState,
@@ -539,6 +540,8 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: A
       if (result.kind === 'refused')
         throw new HttpError(409, result.reason === 'levelTooLow' ? 'level-too-low' : 'missing-chip')
       note({ kind: 'evolved', from: row.species, to: result.digimon.species })
+      // The form it leaves stays in the book, as the parents of a Jogress do.
+      await learnSpecies(tx, accountId, [row.species])
       await addItem(tx, accountId, `chip:${result.chip}`, -result.chipCost)
       // A new species changes max HP, so evolving leaves the Digimon at full HP (provisional).
       await tx
@@ -623,6 +626,7 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: A
         .returning({ id: digimon.id })
       if (!row) throw new Error('fusion insert returned nothing')
       note({ kind: 'fused', parents: [a.species, b.species], into: fused.digimon.species })
+      await learnSpecies(tx, accountId, [a.species, b.species])
       return { digimon: row.id }
     })
     if (!result) throw new Error('fusion produced no result')

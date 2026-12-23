@@ -713,3 +713,14 @@ export function useDismiss(open: boolean, area: RefObject<HTMLElement | null>, c
     }
   }, [open, area])
 }
+
+/** Brings up the detail that a phone keeps under its list, out of sight of the tile just tapped. */
+export function revealOnPhone(id: string) {
+  if (!window.matchMedia?.('(max-width: 1080px)').matches) return
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  requestAnimationFrame(() =>
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }),
+  )
+}

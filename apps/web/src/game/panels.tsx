@@ -473,7 +473,6 @@ export function DigimonFace(props: {
     species ? naturalStats({ ...species, level: each.level, size: each.size }) : null
   const stats = statsOf(digimon)
   const name = texts.species[digimon.species] ?? digimon.species
-  const element = classification[digimon.species]?.element
   const hp = useStageHp(digimon)
   const fallen = hp === 0
   const toNext = experienceToNext(digimon.level)
@@ -563,9 +562,20 @@ export function DigimonFace(props: {
           <span key={`sweep-${rise.key}`} className="member-sweep" aria-hidden="true" />
         ) : null}
       </span>
+      <FacePlate species={digimon.species} />
+    </>
+  )
+}
+
+// The painted frame of a face, over it the element and the name.
+function FacePlate({ species }: { species: string }) {
+  const name = texts.species[species] ?? species
+  const element = classification[species]?.element
+  return (
+    <>
       <img
         className="member-frame"
-        src={`/frames/${species?.affinity ?? 'free'}.webp`}
+        src={`/frames/${affinityOf({ species })}.webp`}
         alt=""
         draggable={false}
       />
@@ -577,6 +587,20 @@ export function DigimonFace(props: {
       <span className="member-name" data-long={longestWord(name) > 11}>
         {name}
       </span>
+    </>
+  )
+}
+
+/** The framed portrait of a species nobody in particular has: no level, no meters. */
+export function SpeciesFace({ species }: { species: string }) {
+  return (
+    <>
+      <span className="member-window">
+        <span className="member-art">
+          <Portrait species={species} height={176} art={1.5} animate />
+        </span>
+      </span>
+      <FacePlate species={species} />
     </>
   )
 }

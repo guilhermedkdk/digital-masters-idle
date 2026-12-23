@@ -10,7 +10,15 @@ import { migrate } from 'drizzle-orm/pglite/migrator'
 import { afterEach, expect, test } from 'vitest'
 import { digest } from '../src/auth/sessions'
 import * as schema from '../src/db/schema'
-import { bossWins, digimon, farms, pendingSignups, sessions } from '../src/db/schema'
+import {
+  bossWins,
+  digimon,
+  dna,
+  farms,
+  knownSpecies,
+  pendingSignups,
+  sessions,
+} from '../src/db/schema'
 
 const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url))
 
@@ -325,4 +333,35 @@ test('0023 sends a team farming the cave back to the Hub, healed, in the forest'
   ])
   const hp = await db.select({ hp: digimon.hp }).from(digimon).orderBy(asc(digimon.seq))
   expect(hp).toEqual([{ hp: null }, { hp: 5 }])
+})
+
+test('0029 opens the book on what an account already met', async () => {
+  const db = await databaseAt(28)
+  const [owner] = await db
+    .insert(accountsBefore25)
+    .values({ nickname: 'taichi', starterGroup: 'adventure', activeTamer: 'tai' })
+    .returning({ id: accountsBefore25.id })
+  if (!owner) throw new Error('no account')
+  const mine = { accountId: owner.id }
+  await db.insert(digimon).values({ ...mine, species: 'paildramon', level: 75, size: 100 })
+  await db.insert(dna).values([
+    { ...mine, line: 'palmon', amount: 0 },
+    // The glacier's Garurumon pays it too, so it does not prove a Gabumon was met.
+    { ...mine, line: 'gabumon', amount: 30 },
+  ])
+  await db.insert(bossWins).values({ ...mine, map: 'forest', lastWinAt: 0 })
+
+  await migrate(db, { migrationsFolder })
+
+  const rows = await db.select().from(knownSpecies).orderBy(asc(knownSpecies.species))
+  expect(rows.map(({ species }) => species)).toEqual([
+    'exveemon',
+    'goblimon',
+    'impmon',
+    'paildramon',
+    'palmon',
+    'stingmon',
+    'veemon',
+    'wormmon',
+  ])
 })
