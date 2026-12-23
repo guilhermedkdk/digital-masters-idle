@@ -681,7 +681,7 @@ Cada item segue este formato:
      enfrentar assim mesmo.
   3. **A derrota não leva ao Hub.** Em batalha comum ou contra o chefe, uma contagem de 10 s corre
      sobre o campo e o Digimundo recomeça sozinho no mesmo mapa, numa batalha comum nova, com a equipe
-     revivida e curada. O que ela já tinha ganhado fica. Contra o chefe a barra volta do zero, e ele
+     revivida e todos os Digimon da conta curados, como no Hub. O que ela já tinha ganhado fica. Contra o chefe a barra volta do zero, e ele
      não volta sozinho.
   4. **Offline também recomeça.** A derrota não encerra mais a progressão offline; a espera gasta a
      cota de 6 h como o resto do tempo.
@@ -692,8 +692,7 @@ Cada item segue este formato:
   10 s e a caminhada de volta) e conta na barra do chefe depois de uma derrota comum; um chefe chamado
   que ainda não entrou volta a esperar o clique, com a barra cheia, se a equipe cai antes, sai do mapa
   ou troca de equipe ou de Tamer; sair no meio da luta contra ele continua sendo desistência, com a
-  barra zerada; trocar a equipe durante a contagem recomeça na hora; só a equipe é curada, e a reserva
-  fica como estava.
+  barra zerada; trocar a equipe durante a contagem recomeça na hora.
 - **O que isso muda no equilíbrio:** a derrota deixou de custar tempo do jogador e passou a custar 14 s.
   Uma equipe fraca pode ficar num mapa acima dela e aproveitar as vitórias que conseguir, também nas
   6 h de offline. E a derrota cura de graça, o que tira valor das poções.

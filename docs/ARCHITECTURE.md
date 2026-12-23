@@ -86,7 +86,7 @@ interface que os testes de TDD passam.
   rodadas entre as batalhas e devolve o farm atualizado, experiência, bits, DNA, os ovos e os tickets
   do chefe e o tempo offline. A derrota não para o farm: a equipe volta curada no mesmo mapa e a
   batalha seguinte espera `DEFEAT_REST_MS` em vez de `REST_MS`; `defeats` e `bossDefeats` contam as
-  derrotas. O palco tira a contagem do registro da batalha perdida (`fallOf`, em `battle/show.ts`), ou
+  derrotas, e com alguma o servidor cura também quem está fora da equipe. O palco tira a contagem do registro da batalha perdida (`fallOf`, em `battle/show.ts`), ou
   da espera longa quando a página abre no meio dela. O acerto também soma o que rendeu ao rendimento do mapa
   (`farms.earnings`), que a troca de mapa zera. O servidor grava só os ovos que cabem no limite.
 - `settleHunt` acerta a Hunt em curso como o farm: as batalhas que terminam até `now`, uma atrás da

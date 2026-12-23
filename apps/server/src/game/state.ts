@@ -31,7 +31,7 @@ import type {
   MapEarnings,
   SinceLastVisit,
 } from '@dmi/protocol'
-import { and, asc, count, eq, inArray, isNull, like, lte, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, like, lte, notInArray, sql } from 'drizzle-orm'
 import type { Database } from '../db/client'
 import {
   accounts,
@@ -224,6 +224,14 @@ export async function storeHp(
       })
       .where(eq(digimon.id, stored.id))
   }
+}
+
+// A defeat heals whoever is off the team too, as the Hub does; the rules already heal the team.
+async function healBench(tx: Database, accountId: string, team: string[]) {
+  await tx
+    .update(digimon)
+    .set({ hp: null })
+    .where(and(eq(digimon.accountId, accountId), notInArray(digimon.id, team)))
 }
 
 /** The potions the account holds, by kind. */
@@ -467,6 +475,7 @@ export async function settleAccount(
   })
 
   await storeHp(tx, world, members, result.farm.team)
+  if (result.defeats + result.bossDefeats > 0) await healBench(tx, accountId, row.team)
   await tx
     .update(tamers)
     .set({ level: result.farm.tamer.level, xp: result.farm.tamer.xp })

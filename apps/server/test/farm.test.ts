@@ -185,6 +185,31 @@ test('a team that falls while the player is away farms on, and the time away is 
   expect(row?.status).toBe('farming')
 })
 
+test('a defeat heals who is off the team too, and a victory does not', async () => {
+  const { browser } = await newPlayer(server, 'taichi')
+  await fixSeed()
+  const me = async () => (await browser.request('GET', '/api/me')).json<GameState>()
+  const [fighter, bench] = (await me()).digimon
+  if (!fighter || !bench) throw new Error('no pair')
+  await browser.request('PUT', '/api/team', { digimon: [fighter.id] })
+  await server.db.update(digimon).set({ hp: 1 }).where(eq(digimon.id, bench.id))
+  const benchHp = (state: GameState) => state.digimon.find(({ id }) => id === bench.id)?.hp
+
+  await server.db.update(digimon).set({ level: 60 }).where(eq(digimon.id, fighter.id))
+  server.advance(60_000)
+  const won = await me()
+  expect(won.sinceLastVisit).toMatchObject({ defeats: 0 })
+  expect(won.sinceLastVisit.victories).toBeGreaterThan(0)
+  expect(benchHp(won)).toBe(1)
+
+  await server.db.update(digimon).set({ level: 1 }).where(eq(digimon.id, fighter.id))
+  await server.db.update(farms).set({ map: 'glacier' })
+  server.advance(60_000)
+  const lost = await me()
+  expect(lost.sinceLastVisit.defeats).toBeGreaterThan(0)
+  expect(benchHp(lost)).toBe(bench.maxHp)
+})
+
 test('the map tally adds up what the farm pays there, survives the Hub and starts over on another map', async () => {
   const { browser } = await newPlayer(server, 'taichi')
   await fixSeed()
