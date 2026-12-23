@@ -122,7 +122,6 @@ export const Screens = memo(function Screens(
       <header className="screen-head">
         <ArtIcon name={icon} size={44} />
         <h2 id={titleId}>{title}</h2>
-        <div className="screen-head-slot" />
         <button
           className="button button-small screen-close"
           type="button"
@@ -161,13 +160,13 @@ function CollectionPeek(props: {
   state: GameState
   api: Api
   act: Act
-  onRelease: () => void
   onOpen: () => void
+  onRelease: () => void
 }) {
   const { id, digimon, state, api, act, onOpen } = props
+  const hp = useStageHp(digimon)
   const [releasing, setReleasing] = useState(false)
   const refusal = releaseRefusal({ digimon, team: state.farm.team, owned: state.digimon.length })
-  const hp = useStageHp(digimon)
   const species = world.species[digimon.species]
   if (!species) return null
   const name = texts.species[digimon.species] ?? digimon.species
@@ -209,6 +208,7 @@ function CollectionPeek(props: {
           onClick={onOpen}
         >
           {texts.ui.collection.open}
+        </button>
         <button
           className="button collection-peek-release"
           type="button"
@@ -236,7 +236,6 @@ function CollectionPeek(props: {
             </p>
           </Confirm>
         ) : null}
-        </button>
       </div>
     </article>
   )
@@ -275,12 +274,12 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
   const pick = (id: string) => {
     setSelected(id)
     revealOnPhone(peekId)
+  }
   // The next tile takes the place of the one that left.
   const release = async (id: string) => {
     const at = shown.findIndex((each) => each.id === id)
     const next = shown[at + 1] ?? shown[at - 1]
     if ((await act(() => api.releaseDigimon(id))) && next) setSelected(next.id)
-  }
   }
   // Either view swaps in where the other was scrolled to, so each opens at its own top.
   const read = (open: boolean) => {
@@ -327,8 +326,8 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
                 <li key={each.id}>
                   <DigimonTile
                     digimon={each}
-                    onTeam={state.farm.team.includes(each.id)}
                     pressed={each.id === digimon?.id}
+                    onTeam={state.farm.team.includes(each.id)}
                     onClick={() => pick(each.id)}
                   />
                 </li>
@@ -347,8 +346,8 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
                 state={state}
                 api={api}
                 act={act}
-                onRelease={() => void release(each.id)}
                 onOpen={() => read(true)}
+                onRelease={() => void release(each.id)}
               />
             )}
           </Projected>

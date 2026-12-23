@@ -427,7 +427,6 @@ test('a full boss bar waits with its button, and the click calls the boss for th
   expect(screen.getByTestId('battle').textContent).toBe(fighting)
 })
 
-test('with no potion left the button asks first: buy some, or go in anyway', async () => {
 test('an answer overtaken by the boss call never puts the common battle back on the stage', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
@@ -462,6 +461,7 @@ test('an answer overtaken by the boss call never puts the common battle back on 
   }
 })
 
+test('with no potion left the button asks first: buy some, or go in anyway', async () => {
   const words = texts.ui.boss
   const state = sampleState()
   state.farm.bossClocks = { forest: 10 * 60_000 }
@@ -841,7 +841,7 @@ test('the rail sets the order on the field, in place', async () => {
     { key: ' ' },
   )
 
-  expect(setTeam).toHaveBeenCalledWith(['d2', 'd1'], undefined)
+  expect(setTeam).toHaveBeenCalledWith(['d2', 'd1'])
   // The window stays: the next change is made on the same screen.
   expect(
     await teamWindow().findByText(fill(texts.ui.teamScreen.dropped, { name: 'Gabumon', turn: 1 })),
@@ -879,7 +879,7 @@ test('the hand on the table reorders and takes out a Digimon without opening the
   expect(screen.queryByRole('heading', { name: texts.ui.teamScreen.title })).toBeNull()
 })
 
-test('the skills change turns on the table and in the window, and the field stays as it is', async () => {
+test('the skills change turns on the table alone, and the field stays as it is', async () => {
   const setTeam = vi.fn(() => Promise.resolve(sampleState()))
   render(
     <App api={fakeApi({ me: () => Promise.resolve(sampleState()), setTeam })} Battle={Battle} />,
@@ -891,25 +891,20 @@ test('the skills change turns on the table and in the window, and the field stay
       species,
     }),
   )
-  const swapTurns = (queue: HTMLElement) => {
-    const at = (name: string | undefined, turn: number) =>
-      within(queue).getByRole('button', {
-        name: fill(texts.ui.skillOrder.turnOf, { name: name ?? '', turn, count: 2 }),
-      })
-    const grip = at(second, 2)
-    fireEvent.keyDown(grip, { key: ' ' })
-    fireEvent.keyDown(grip, { key: 'ArrowLeft' })
-    expect(at(first, 2)).toBeDefined()
-    fireEvent.keyDown(at(second, 1), { key: ' ' })
-  }
-
-  swapTurns(await screen.findByRole('list', { name: texts.ui.skillOrder.list }))
+  const queue = await screen.findByRole('list', { name: texts.ui.skillOrder.list })
+  const at = (name: string | undefined, turn: number) =>
+    within(queue).getByRole('button', {
+      name: fill(texts.ui.skillOrder.turnOf, { name: name ?? '', turn, count: 2 }),
+    })
+  const grip = at(second, 2)
+  fireEvent.keyDown(grip, { key: ' ' })
+  fireEvent.keyDown(grip, { key: 'ArrowLeft' })
+  expect(at(first, 2)).toBeDefined()
+  fireEvent.keyDown(at(second, 1), { key: ' ' })
   expect(setTeam).toHaveBeenLastCalledWith(['d1', 'd2'], ['d2', 'd1'])
 
   await openTeam()
-  setTeam.mockClear()
-  swapTurns(await teamWindow().findByRole('list', { name: texts.ui.skillOrder.list }))
-  await waitFor(() => expect(setTeam).toHaveBeenCalledWith(['d1', 'd2'], ['d2', 'd1']))
+  expect(teamWindow().queryByRole('list', { name: texts.ui.skillOrder.list })).toBeNull()
 })
 
 test('the key on a card opens the box over the field, without opening the team', async () => {
@@ -1101,6 +1096,11 @@ test('the book shows only the species the account has met, by stage', async () =
 test("the collection's peek tells the skill and the passive of the picked Digimon", async () => {
   render(<App api={fakeApi({ me: () => Promise.resolve(sampleState()) })} Battle={Battle} />)
   fireEvent.click(await screen.findByRole('button', { name: texts.ui.nav.collection }))
+  const peek = screen.getByRole('article', { name: 'Agumon' })
+  expect(within(peek).getByText(texts.ui.sheet.skill)).toBeDefined()
+  expect(within(peek).getByText(texts.ui.sheet.trait)).toBeDefined()
+})
+
 test('the collection marks the team, and releases only who is off it, after a question', async () => {
   const state = sampleState()
   const [first] = state.digimon
@@ -1133,11 +1133,6 @@ test('the collection marks the team, and releases only who is off it, after a qu
   await waitFor(() => expect(within(grid).queryByRole('button', { name: /Greymon/ })).toBeNull())
   expect(releaseDigimon).toHaveBeenCalledWith('d3')
   expect(screen.getByRole('article', { name: 'Garurumon' })).toBeDefined()
-})
-
-  const peek = screen.getByRole('article', { name: 'Agumon' })
-  expect(within(peek).getByText(texts.ui.sheet.skill)).toBeDefined()
-  expect(within(peek).getByText(texts.ui.sheet.trait)).toBeDefined()
 })
 
 test('evolving asks for the level and every chip the evolution costs', async () => {
@@ -1444,7 +1439,7 @@ test('the box beside the rail holds a form to its limit and swaps in place', asy
   fireEvent.click(railCard('Agumon'))
   fireEvent.click(second)
 
-  await waitFor(() => expect(setTeam).toHaveBeenCalledWith(['d3', 'd2'], undefined))
+  await waitFor(() => expect(setTeam).toHaveBeenCalledWith(['d3', 'd2']))
   // Saved, the box closes and the window stays on the team.
   await waitFor(() => expect(screen.queryByRole('region', { name: /^Trocar/ })).toBeNull())
   expect(screen.getByRole('heading', { name: texts.ui.teamScreen.title })).toBeDefined()

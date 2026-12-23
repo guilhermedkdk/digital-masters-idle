@@ -4,23 +4,17 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { isHunting, isTeamLocked } from '../battle/scene'
 import { ArtIcon } from '../ui'
-import { useMedia } from '../use-media'
 import type { ScreenProps } from './screens'
 import { DigimonSheet } from './sheet'
-import { SkillQueue } from './skill-queue'
 import { MAX_TEAM, nameOf, TeamRemove, teamOf, useTeamOrder } from './team-order'
 import { fieldIn, type Picker, TeamPicker } from './team-picker'
 import { DigimonTile } from './tile'
 
-// On a PC the sheet already fills the window, so the skills go up to its top bar.
-const PC = '(min-width: 1081px)'
-
 /**
  * The team in play as a rail beside the sheet of the chosen one, edited where it stands: the rail
  * is the order on the field and a drag sets it; the tab on a Digimon opens a box beside the rail
- * that swaps it or fills a place. Every change starts the battle again (SPEC, "Equipe"). At the
- * window's top, or under the rail on a phone, the skills in the order they fire, which is another
- * one (C16).
+ * that swaps it or fills a place. Every change starts the battle again (SPEC, "Equipe"). The order
+ * of the skills is another one (C16), set on the table alone.
  */
 export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) {
   const { state, api, act } = props
@@ -30,7 +24,6 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
   const [picker, setPicker] = useState<Picker | null>(null)
   const [busy, setBusy] = useState(false)
   const [host, setHost] = useState<Element | null>(null)
-  const [head, setHead] = useState<Element | null>(null)
   const [edge, setEdge] = useState<number | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const pickerId = useId()
@@ -45,12 +38,6 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
   useLayoutEffect(() => {
     if (boxed) setHost(root.current?.closest('.screen') ?? null)
   }, [boxed])
-
-  const pc = useMedia(PC)
-  useLayoutEffect(() => {
-    const slot = root.current?.closest('.screen')?.querySelector('.screen-head-slot')
-    setHead(pc ? (slot ?? null) : null)
-  }, [pc])
 
   // The box starts where the rail ends, whatever width the window leaves the rail.
   useLayoutEffect(() => {
@@ -68,9 +55,9 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
     return () => observer.disconnect()
   }, [open, host])
 
-  const save = async (next: string[], skillOrder?: string[]) => {
+  const save = async (next: string[]) => {
     setBusy(true)
-    const saved = await act(() => api.setTeam(next, skillOrder))
+    const saved = await act(() => api.setTeam(next))
     setBusy(false)
     return saved !== null
   }
@@ -89,15 +76,6 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
     setSelected(id)
   }
 
-  const skills = (
-    <SkillQueue
-      state={state}
-      locked={locked}
-      busy={busy}
-      onOrder={(skillOrder) => save(state.farm.team, skillOrder)}
-    />
-  )
-
   return (
     <div ref={root} className="screen-body team-screen">
       <div className="team-layout">
@@ -112,7 +90,7 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
           onVacant={() => setPicker((current) => (current === 'add' ? null : 'add'))}
           onSwap={swap}
           onRemove={remove}
-          onOrder={(next) => save(next)}
+          onOrder={save}
         />
         <div className="team-main">
           {locked ? (
@@ -122,7 +100,6 @@ export function TeamScreen(props: ScreenProps & { focus?: string | undefined }) 
           ) : null}
           {digimon ? <DigimonSheet {...props} digimon={digimon} /> : null}
         </div>
-        {head ? createPortal(skills, head) : skills}
       </div>
       {open && host
         ? createPortal(

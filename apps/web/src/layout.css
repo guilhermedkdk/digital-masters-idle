@@ -4419,21 +4419,6 @@
     left: 2px;
     height: 30px;
   }
-
-  .screen-head-slot .skill-turn-face {
-    grid-template-rows: 26px minmax(0, 1fr);
-    height: 56px;
-    padding: 2px 4px;
-  }
-
-  .screen-head-slot .move-icon {
-    width: 26px;
-    height: 26px;
-  }
-
-  .screen-head-slot .turn-numeral {
-    font-size: 36px;
-  }
 }
 
 /* The skill under the pointer lights whose it is. */
@@ -5276,26 +5261,6 @@
 
 .screen-close:hover:not(:disabled) {
   --tab-w: calc(100% - 16px);
-}
-
-/* What a screen puts beside its title, for lack of height under it. */
-.screen-head-slot {
-  flex: 1;
-  min-width: 0;
-}
-
-.screen-head-slot:empty {
-  display: none;
-}
-
-/* It may run into the head's own padding, so the head stays as low as on every screen. */
-.screen-head-slot > .skill-queue {
-  max-width: 600px;
-  margin: -6px 0 -6px auto;
-}
-
-.screen-head-slot .skill-queue-title {
-  display: none;
 }
 
 .screen-scroll {
@@ -11654,11 +11619,6 @@ button.incubator-pod[data-state="free"]:hover {
   .team-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-  }
-
-  .team-layout > .skill-queue {
-    grid-row: 2;
-    grid-column: 1;
   }
 
   /* Two classes: the tile's own rule comes later in the file. */

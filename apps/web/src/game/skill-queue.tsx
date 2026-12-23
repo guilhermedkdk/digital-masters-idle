@@ -24,7 +24,7 @@ export function SkillQueue(props: {
   busy: boolean
   onOrder: (skillOrder: string[]) => Promise<boolean>
   /** Tells whose skill the pointer or the focus is on. */
-  onPoint?: (id: string | null) => void
+  onPoint: (id: string | null) => void
 }) {
   const { state, locked, busy, onOrder, onPoint } = props
   const titleId = useId()
@@ -62,10 +62,10 @@ export function SkillQueue(props: {
               key={id}
               className="skill-turn"
               {...order.slotProps(id, index)}
-              onPointerEnter={() => onPoint?.(id)}
-              onPointerLeave={() => onPoint?.(null)}
-              onFocus={() => onPoint?.(id)}
-              onBlur={() => onPoint?.(null)}
+              onPointerEnter={() => onPoint(id)}
+              onPointerLeave={() => onPoint(null)}
+              onFocus={() => onPoint(id)}
+              onBlur={() => onPoint(null)}
             >
               <span className="skill-turn-face">
                 <span className="turn-numeral numeric" aria-hidden="true">
