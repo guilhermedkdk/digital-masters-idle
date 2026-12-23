@@ -39,12 +39,17 @@ test('a full bar waits for the player: no boss comes until the call, and one cal
     const { sinceLastVisit } = await me()
     expect(sinceLastVisit).toMatchObject({ bossVictories: 0, bossDefeats: 0 })
   }
+  // A battle just begun: the call leaves it running, to the same start, and waits for its end.
+  await fullBar('forest')
+  server.advance(100)
+  const before = await me()
   const called = (await callBoss()).json<GameState>()
   expect(called.farm).toMatchObject({
     status: 'farming',
     bossCalled: true,
-    nextBattleAt: server.now() + 2000,
-    bossClocks: {},
+    nextBattleAt: before.farm.nextBattleAt,
+    battleIndex: before.farm.battleIndex,
+    bossClocks: { forest: 10 * 60_000 },
   })
   expect((await callBoss()).json()).toEqual({ error: 'boss-not-ready' })
 })
@@ -80,8 +85,9 @@ test('the forest boss, once called, pays DNA and opens no map', async () => {
   expect(state.farm.bossClocks.forest).toBeLessThan(60_000)
 })
 
-test('losing to the boss sends the team to the Hub, healed, with the clock at zero', async () => {
-  // B7.1. A level-5 pair cannot beat the glacier boss, Icemon and Garurumon at level 25.
+test('losing to the boss starts the farm over on the map, healed, with the clock at zero', async () => {
+  // The responsible's decision over B7.1 (DEV-75). A level-5 pair cannot beat the glacier boss,
+  // Icemon and Garurumon at level 25.
   await fullBar('glacier')
   await callBoss()
   let state = await me()
@@ -90,16 +96,34 @@ test('losing to the boss sends the team to the Hub, healed, with the clock at ze
     state = await me()
   }
 
-  expect(state.sinceLastVisit).toMatchObject({ bossVictories: 0, bossDefeats: 1, defeated: false })
-  expect(state.farm).toMatchObject({ status: 'stopped', map: 'glacier', bossClocks: {} })
+  expect(state.sinceLastVisit).toMatchObject({ bossVictories: 0, bossDefeats: 1, defeats: 0 })
+  expect(state.farm).toMatchObject({
+    status: 'farming',
+    map: 'glacier',
+    bossClocks: {},
+    bossCalled: false,
+    leftAt: null,
+  })
+  // The count and the walk back are still ahead.
+  expect(state.farm.nextBattleAt - server.now()).toBeGreaterThan(12_000)
   expect(state.bosses).toEqual({})
   expect(state.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
 
-  // The return is manual: the farm stays put until the player sends the team out.
-  server.advance(5 * 60_000)
+  // Nobody sends the team out: it fights on, against common enemies.
+  server.advance(60_000)
   const after = await me()
-  expect(after.sinceLastVisit).toMatchObject({ victories: 0, bossDefeats: 0, defeated: false })
-  expect(after.farm).toMatchObject({ status: 'stopped', map: 'glacier' })
+  expect(after.farm.status).toBe('farming')
+  expect(after.farm.battleIndex).toBeGreaterThan(state.farm.battleIndex)
+  expect(after.sinceLastVisit.bossDefeats).toBe(0)
+})
+
+test('leaving while the called boss still waits keeps the bar full', async () => {
+  await server.db.update(digimon).set({ level: 50 })
+  await fullBar('forest')
+  server.advance(100)
+  await callBoss()
+  const hub = (await browser.request('POST', '/api/hub')).json<GameState>()
+  expect(hub.farm).toMatchObject({ bossCalled: false, bossClocks: { forest: 10 * 60_000 } })
 })
 
 test('leaving the map in the middle of the boss fight gives it up and zeroes its clock', async () => {
@@ -109,6 +133,7 @@ test('leaving the map in the middle of the boss fight gives it up and zeroes its
   await server.db.update(farms).set({ bossClocks: { forest: 10 * 60_000, mountain: 120_000 } })
   await callBoss()
   server.advance(2500)
+  expect((await me()).farm).toMatchObject({ bossCalled: true, bossClocks: { mountain: 120_000 } })
 
   await browser.request('POST', '/api/hub')
   const state = await me()
@@ -182,27 +207,21 @@ test('nine and a half minutes, the Hub, then back: the tenth minute farmed fills
   expect((await callBoss()).json<GameState>().farm.bossCalled).toBe(true)
 })
 
-test('a team that falls to common enemies keeps its clock at the Hub, paused where it fell', async () => {
-  // HUNT6: the defeat takes the team out of combat, which pauses the clock; only a boss defeat
-  // zeroes it (B7.1). Level-1 starters fall on Map 1 within minutes.
+test('a team that falls to common enemies keeps farming, and its clock keeps running', async () => {
+  // The responsible's decision over B7 (DEV-75). Level-1 starters fall on Map 1 within minutes.
   await browser.request('POST', '/api/hub')
   await server.db.update(digimon).set({ level: 1 })
-  const sent = (await browser.request('PUT', '/api/farm', { map: 'forest' })).json<GameState>()
-  let state = sent
-  for (let step = 0; step < 54 && state.farm.status === 'farming'; step++) {
+  await browser.request('PUT', '/api/farm', { map: 'forest' })
+  let defeats = 0
+  for (let step = 0; step < 54; step++) {
     server.advance(10_000)
-    state = await me()
+    const state = await me()
+    expect(state.farm.status).toBe('farming')
+    defeats += state.sinceLastVisit.defeats
   }
-  expect(state.farm.status).toBe('stopped')
-  const fellAt = state.farm.leftAt ?? 0
-  expect(state.farm.bossClocks).toEqual({ forest: fellAt - sent.now })
-
-  // Online at the Hub, a request every 10 s: five minutes later the clock still waits there.
-  for (let step = 0; step < 30; step++) {
-    server.advance(10_000)
-    await me()
-  }
-  expect((await me()).farm.bossClocks).toEqual({ forest: fellAt - sent.now })
+  expect(defeats).toBeGreaterThan(0)
+  const hub = (await browser.request('POST', '/api/hub')).json<GameState>()
+  expect(hub.farm.bossClocks).toEqual({ forest: 540_000 })
 })
 
 test('short stays on a map add up on its clock to the second, battle or not', async () => {

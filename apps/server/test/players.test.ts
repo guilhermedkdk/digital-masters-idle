@@ -118,6 +118,19 @@ test('the farm of an hour is one line of the history, with the enemies beaten', 
   expect(kinds(await history(owner, id))).toEqual(['battles', 'battles'])
 })
 
+test('the defeats of an hour of farm go on its line, not one line each', async () => {
+  const { owner, player, id } = await start()
+  // The farm goes on by itself after each defeat (DEV-75), so a weak team falls again and again.
+  await server.db.update(digimon).set({ level: 1 }).where(eq(digimon.accountId, id))
+  await server.db.update(farms).set({ map: 'glacier' }).where(eq(farms.accountId, id))
+  await play(player, 10)
+
+  const page = await history(owner, id)
+  expect(kinds(page)).toEqual(['battles'])
+  const event = page.entries[0]?.event
+  expect(event?.kind === 'battles' && event.defeats).toBeGreaterThan(2)
+})
+
 test('what the player does shows newest first, and a refused action does not', async () => {
   const { owner, player, id } = await start()
   await player.request('POST', '/api/shop/potions', { potion: 'small', quantity: 2 })

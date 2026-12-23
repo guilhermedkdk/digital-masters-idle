@@ -60,7 +60,7 @@ export const NOTHING_NEW: SinceLastVisit = {
   victories: 0,
   bossVictories: 0,
   bossDefeats: 0,
-  defeated: false,
+  defeats: 0,
   bits: 0,
   dna: {},
   tickets: 0,
@@ -529,16 +529,17 @@ function farmEvents(
   result: ReturnType<typeof settleFarm>,
 ): AccountEvent[] {
   const { map, settledAt } = farm
-  const { victories, beaten, tickets, eggs: won } = result
+  const { victories, defeats, beaten, tickets, eggs: won } = result
   return [
-    ...(victories ? [{ kind: 'battles' as const, map, from: settledAt, victories, beaten }] : []),
+    ...(victories || defeats
+      ? [{ kind: 'battles' as const, map, from: settledAt, victories, defeats, beaten }]
+      : []),
     ...(result.bossVictories
       ? [{ kind: 'boss' as const, map, won: true, tickets, eggs: won }]
       : []),
     ...(result.bossDefeats
       ? [{ kind: 'boss' as const, map, won: false, tickets: 0, eggs: [] }]
       : []),
-    ...(result.defeated ? [{ kind: 'fell' as const, map }] : []),
   ]
 }
 

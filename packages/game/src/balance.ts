@@ -128,6 +128,12 @@ export const DAY_START_MS = 3 * 3_600_000 // provisional (DEV-40): the server da
 export const SETTLEMENT_LOOKBACK_MS = 3 * DAY_MS
 
 export const REST_MS = 2000 // approved (Digi-C11): interval between farm battles, potions included
+// The responsible's decision of 2026-12-22 over B7 and B7.1 (DEV-75): a lost farm battle, the boss's
+// too, starts over by itself after a count of ten seconds.
+export const DEFEAT_COUNT_MS = 10_000
+// The defeat is told before the count, and the team walks back in after it (provisional, DEV-75).
+export const DEFEAT_TOLD_MS = 2400
+export const DEFEAT_REST_MS = DEFEAT_TOLD_MS + DEFEAT_COUNT_MS + 1600
 
 // Price in bits and heal of each potion: absolute HP plus a share of max HP (ECO7, ECO8, ECO37),
 // from the largest, which the automatic potion drinks first (ECO10).

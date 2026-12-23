@@ -24,7 +24,12 @@ function join(stretch: Battles, next: Battles): Battles {
   for (const [species, count] of Object.entries(next.beaten)) {
     beaten[species] = (beaten[species] ?? 0) + count
   }
-  return { ...stretch, victories: stretch.victories + next.victories, beaten }
+  return {
+    ...stretch,
+    victories: stretch.victories + next.victories,
+    defeats: (stretch.defeats ?? 0) + (next.defeats ?? 0),
+    beaten,
+  }
 }
 
 /**

@@ -106,7 +106,8 @@ async function farmOf(tx: Database, accountId: string) {
 }
 
 // The boss once the battle under way is dropped, by leaving the map or changing the team or the
-// Tamer: the clock keeps the time farmed up to now, and a boss fight is given up (B7.1).
+// Tamer: the clock keeps the time farmed up to now, a boss fight is given up (B7.1) and a boss still
+// waiting for its turn is called off.
 async function bossOnDrop(tx: Database, accountId: string, now: number, world: World) {
   const farm = await farmOf(tx, accountId)
   return { bossClocks: bossClocksOnLeave({ farm, world, now }), bossCalled: false }

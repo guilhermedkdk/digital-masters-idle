@@ -170,7 +170,7 @@ test('the automatic potion is the player’s: under which HP, in steps of ten, a
   expect(odd.statusCode).toBe(400)
 })
 
-test('farming stores HP between requests and a fall of the whole team stops the farm', async () => {
+test('a team that falls while the player is away farms on, and the time away is not lost', async () => {
   const { browser } = await newPlayer(server, 'taichi')
   await fixSeed()
   // A level-1 pair cannot hold the line against the glacier forever.
@@ -178,11 +178,11 @@ test('farming stores HP between requests and a fall of the whole team stops the 
   server.advance(HOUR)
 
   const state = (await browser.request('GET', '/api/me')).json<GameState>()
-  expect(state.sinceLastVisit.defeated).toBe(true)
-  expect(state.farm.status).toBe('stopped')
-  expect(state.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
+  expect(state.sinceLastVisit.defeats).toBeGreaterThan(1)
+  expect(state.sinceLastVisit.offlineMs).toBeGreaterThan(HOUR - 4 * 60_000)
+  expect(state.farm).toMatchObject({ status: 'farming', map: 'glacier', leftAt: null })
   const [row] = await server.db.select().from(farms).where(eq(farms.map, 'glacier'))
-  expect(row?.status).toBe('stopped')
+  expect(row?.status).toBe('farming')
 })
 
 test('the map tally adds up what the farm pays there, survives the Hub and starts over on another map', async () => {
