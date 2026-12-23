@@ -15,21 +15,10 @@ import { ArtIcon, Bar, Closeup, Emblem, formatNumber, formatSize, MoveIcon } fro
 import { type EvolutionGain, EvolutionSequence } from './evolution'
 import type { Act, Run } from './Game'
 import { type LineageStep, lineageOf } from './lineage'
-import { Move } from './move'
+import { Move, SkillMove, TraitMove } from './move'
 import { DigimonFace } from './panels'
-import {
-  basicMark,
-  describeBasic,
-  describeEffects,
-  describeTiming,
-  describeTrait,
-  describeTraits,
-  type MoveChange,
-  moveChanges,
-  skillKind,
-  skillMark,
-  traitMark,
-} from './skill'
+import { basicMark, describeBasic, type MoveChange, moveChanges } from './skill'
+import { useStageHp } from './stage-hp'
 
 const SIZE_MIN = Math.min(...Object.values(SIZE_RANGES).map(({ min }) => min))
 const SIZE_MAX = Math.max(...Object.values(SIZE_RANGES).map(({ max }) => max))
@@ -336,6 +325,16 @@ function readyOf(step: LineageStep, digimon: DigimonView, state: GameState) {
   return digimon.level >= evolution.level && have >= evolution.chipCost
 }
 
+/** A form further on in a line, with only the level it opens at and its Jogress partner. */
+export function LaterForm({ step, compact }: { step: LineageStep; compact: boolean }) {
+  return (
+    <LineForm species={step.species} tone="later" compact={compact}>
+      {levelNote(step.level)}
+      {step.partner ? jogressText(step.partner) : null}
+    </LineForm>
+  )
+}
+
 /**
  * One way forward from a Digimon as a form of the line, with what it still asks for. A form two
  * steps ahead (`ahead`) only says where it opens: its meters would measure the wrong Digimon. With
@@ -367,13 +366,7 @@ export function StepForm(props: {
         {jogressText(step.partner)}
       </LineForm>
     )
-  if (!evolution || ahead)
-    return (
-      <LineForm species={step.species} tone="later" compact={compact}>
-        {fill(texts.ui.sheet.atLevel, { level: step.level })}
-        {step.partner ? jogressText(step.partner) : null}
-      </LineForm>
-    )
+  if (!evolution || ahead) return <LaterForm step={step} compact={compact} />
   const have = state.inventory.chips[evolution.chip] ?? 0
   const ready = readyOf(step, digimon, state)
   const needs = (
@@ -562,6 +555,7 @@ export function DigimonSheet(props: {
   run: Run
 }) {
   const { digimon, state, api, act, run } = props
+  const hp = useStageHp(digimon)
   const [removed, setRemoved] = useState<string[]>([])
   const [sequence, setSequence] = useState<{
     from: string
@@ -574,7 +568,6 @@ export function DigimonSheet(props: {
   if (!species) return null
   const kind = classification[digimon.species]
   const stats = naturalStats({ ...species, level: digimon.level, size: digimon.size })
-  const trait = describeTrait(species)
   const name = nameOf(digimon.species)
   const toNext = experienceToNext(digimon.level)
   const capped = digimon.level >= MAX_DIGIMON_LEVEL
@@ -606,19 +599,19 @@ export function DigimonSheet(props: {
     <div ref={root} className="sheet-room">
       <div className="sheet" data-affinity={species.affinity}>
         <div className="sheet-side">
-          <span className={`member sheet-face ${digimon.hp === 0 ? 'member-fallen' : ''}`}>
+          <span className={`member sheet-face ${hp === 0 ? 'member-fallen' : ''}`}>
             <DigimonFace digimon={digimon} bare />
           </span>
           <div className="sheet-meters">
             <span className="sheet-meter">
               <span className="sheet-meter-label">{texts.ui.collection.statNames.hp}</span>
               <Bar
-                value={digimon.hp}
+                value={hp}
                 max={digimon.maxHp}
                 label={fill(texts.ui.team.hp, { species: name })}
               />
               <span className="numeric">
-                {formatNumber(digimon.hp)} / {formatNumber(digimon.maxHp)}
+                {formatNumber(hp)} / {formatNumber(digimon.maxHp)}
               </span>
             </span>
             <span className="sheet-meter">
@@ -696,40 +689,8 @@ export function DigimonSheet(props: {
               >
                 <p>{describeBasic(species)}</p>
               </Move>
-              <Move
-                kind="skill"
-                label={texts.ui.sheet.skill}
-                hint={texts.ui.sheet.skillHint}
-                name={texts.skills[digimon.species] ?? texts.ui.sheet.skillUnnamed}
-                icon={
-                  kind ? (
-                    <MoveIcon element={kind.element} kind={skillKind(species)} size={44} />
-                  ) : null
-                }
-                mark={skillMark(species, executor)}
-              >
-                <ul className="sheet-effects">
-                  {describeEffects(species, executor).map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-                {describeTraits(species).map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-                <p className="sheet-move-note">{describeTiming(species)}</p>
-              </Move>
-              {trait ? (
-                <Move
-                  kind="trait"
-                  label={texts.ui.sheet.trait}
-                  hint={texts.ui.sheet.traitHint}
-                  name={texts.traits[digimon.species] ?? ''}
-                  icon={<ArtIcon name="trait" size={44} />}
-                  mark={traitMark(species)}
-                >
-                  <p>{trait}</p>
-                </Move>
-              ) : null}
+              <SkillMove species={digimon.species} executor={executor} />
+              <TraitMove species={digimon.species} />
             </div>
           </div>
           <Lineage digimon={digimon} state={state} onEvolve={evolve} />

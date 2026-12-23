@@ -20,12 +20,13 @@ import {
   Texture,
 } from 'pixi.js'
 import { useEffect, useRef } from 'react'
+import { castShadow, createShadow } from '../battle/figure'
 import { usePlace } from '../motion'
+import { runStage } from '../stage-loop'
 import { textures as cache } from '../textures'
 import type { HubView } from './view'
 import { createGrid, facingOf, groundDistance, route, type Spot, step, type Walker } from './walk'
 
-const MAX_FPS = 30
 // How close, on the ground, the Tamer has to be to talk to a point.
 const REACH = 150
 // The farm's zoom: the city at its own size on a PC, a little smaller on a phone.
@@ -113,6 +114,7 @@ export const PixiHub: HubView = ({ tamer, onPoint }) => {
         antialias: true,
         autoDensity: true,
         resolution: window.devicePixelRatio,
+        autoStart: false,
       }),
       loading,
       fonts,
@@ -124,10 +126,14 @@ export const PixiHub: HubView = ({ tamer, onPoint }) => {
         return
       }
       element.appendChild(app.canvas)
-      app.ticker.maxFPS = MAX_FPS
       observer.observe(element)
       const textures = new Map(urls.map((url, index) => [url, loaded[index] ?? Texture.EMPTY]))
-      detach = play(app, element, art, textures, (id) => callbacks.current.onPoint(id))
+      const leave = play(app, element, art, textures, (id) => callbacks.current.onPoint(id))
+      const stop = runStage(app)
+      detach = () => {
+        stop()
+        leave()
+      }
       arrive()
     })
 
@@ -176,7 +182,7 @@ function play(
 
   const world = new Container()
   const ground = new Sprite(texture(hubArt.ground.file))
-  const shadows = new Graphics()
+  const shadows = new Container()
   const floor = new Graphics()
   const actors = new Container()
   actors.sortableChildren = true
@@ -203,7 +209,7 @@ function play(
     actors.addChild(sprite)
   }
 
-  const npcs: { sprite: Sprite; frames: Texture[]; fps: number }[] = []
+  const npcs: { sprite: Sprite; shade: Sprite; frames: Texture[]; fps: number }[] = []
   for (const point of hub.points) {
     const strip = point.npc ? hubArt.npcs[point.npc] : undefined
     if (!strip) continue
@@ -219,8 +225,9 @@ function play(
       goTo(point)
     })
     actors.addChild(sprite)
-    npcs.push({ sprite, frames, fps: strip.fps })
-    shadow(shadows, point.x, point.y, Math.min(30, strip.frameWidth * 0.22))
+    const shade = createShadow()
+    shadows.addChild(shade)
+    npcs.push({ sprite, shade, frames, fps: strip.fps })
     for (const egg of point.eggs ?? []) {
       const sprite = new Sprite(texture(eggFile(egg.line)))
       sprite.anchor.set(0.5, 0.95)
@@ -228,7 +235,9 @@ function play(
       sprite.position.set(point.x + egg.x, point.y + egg.y)
       sprite.zIndex = point.y + egg.y
       actors.addChild(sprite)
-      shadow(shadows, point.x + egg.x, point.y + egg.y, 13)
+      const shade = createShadow()
+      castShadow(shade, sprite, sprite.x, sprite.y)
+      shadows.addChild(shade)
     }
   }
 
@@ -238,6 +247,8 @@ function play(
   }))
   const body = new Sprite(facings[2]?.frames[0])
   actors.addChild(body)
+  const shade = createShadow()
+  shadows.addChild(shade)
 
   const plates = hub.points.map((point) =>
     makePlate(point, texture(iconFile(POINT_ICON[point.id]))),
@@ -324,14 +335,9 @@ function play(
   }
   const onKeyUp = (event: KeyboardEvent) => held.delete(event.code)
   const onBlur = () => held.clear()
-  const onVisibility = () => {
-    if (document.visibilityState === 'hidden') app.ticker.stop()
-    else app.ticker.start()
-  }
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
-  document.addEventListener('visibilitychange', onVisibility)
 
   app.ticker.add((ticker) => {
     const seconds = Math.min(0.05, ticker.deltaMS / 1000)
@@ -362,15 +368,16 @@ function play(
     }
     body.position.set(me.x, me.y)
     body.zIndex = me.y
+    castShadow(shade, body, me.x, me.y)
     for (const npc of npcs) {
       npc.sprite.texture =
         npc.frames[Math.floor(time * npc.fps) % npc.frames.length] ?? Texture.EMPTY
+      castShadow(npc.shade, npc.sprite, npc.sprite.x, npc.sprite.y)
     }
 
     const now = performance.now()
     const calm = still()
     floor.clear()
-    shadow(floor, me.x, me.y, 20)
     const pulse = calm ? 1 : 0.5 + 0.5 * Math.sin(time * 2.4)
     for (const point of hub.points) {
       if (point.npc) continue
@@ -427,7 +434,6 @@ function play(
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
     window.removeEventListener('blur', onBlur)
-    document.removeEventListener('visibilitychange', onVisibility)
   }
 }
 
@@ -440,10 +446,6 @@ function framesOf(base: Texture, strip: SpriteStrip): Texture[] {
         frame: new Rectangle(index * strip.frameWidth, 0, strip.frameWidth, strip.frameHeight),
       }),
   )
-}
-
-function shadow(graphics: Graphics, x: number, y: number, wide: number) {
-  graphics.ellipse(x, y, wide, wide * 0.42).fill({ color: 0x0a1410, alpha: 0.3 })
 }
 
 // Green crosses rise around the Tamer for a moment after it arrives: the team was healed.

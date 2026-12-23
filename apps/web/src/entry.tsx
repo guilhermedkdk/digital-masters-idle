@@ -17,6 +17,7 @@ import {
   TamerFigure,
   TamerPortrait,
 } from './ui'
+import { useMedia } from './use-media'
 
 function errorText(error: unknown): string {
   const code = error instanceof ApiError ? error.code : 'unknown'
@@ -150,19 +151,6 @@ const PHONE_TILE_ART = { width: 84, height: 70 }
 const FIRST_LEVEL = 1
 // As long as `create-leave` in the stylesheet.
 const LEAVE_MS = 180
-
-function useMedia(query: string): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false)
-  useEffect(() => {
-    const media = window.matchMedia?.(query)
-    if (!media) return
-    const update = () => setMatches(media.matches)
-    update()
-    media.addEventListener('change', update)
-    return () => media.removeEventListener('change', update)
-  }, [query])
-  return matches
-}
 
 // The forms a starter grows into along its first path, the next one first.
 function aheadOf(species: string): string[] {

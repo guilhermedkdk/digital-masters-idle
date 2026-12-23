@@ -37,6 +37,14 @@ async function ready({ level = 15, tickets = 3, digimonLevel = 60 } = {}) {
     await server.db.insert(inventory).values({ accountId, item: 'ticket', quantity: tickets })
 }
 
+// Leaves one of the pair out of the team, wounded: the Hub heals them too.
+async function benchWounded() {
+  const [benched, fighter] = await server.db.select().from(digimon)
+  if (!benched || !fighter) throw new Error('no team')
+  await server.db.update(digimon).set({ hp: 5 }).where(eqId(benched.id))
+  await server.db.update(farms).set({ team: [fighter.id], skillOrder: [fighter.id] })
+}
+
 // Asks every 5 s, as a client watching the Hunt would, until it ends.
 async function watch(): Promise<GameState[]> {
   const states: GameState[] = []
@@ -135,6 +143,7 @@ test('while hunting, the team, the Tamer, a preset and the map stay locked', asy
 
 test('giving up ends the Hunt in the Hub, the battle under way spending no ticket', async () => {
   await ready({ tickets: 3 })
+  await benchWounded()
   await enter('hr1', 'all')
   server.advance(1000)
 
@@ -155,6 +164,7 @@ test('giving up ends the Hunt in the Hub, the battle under way spending no ticke
 test('a defeat ends the Hunt without spending a ticket or paying anything', async () => {
   // A level-5 pair cannot beat Tentomon and Terriermon at level 20 and 120%.
   await ready({ tickets: 2, digimonLevel: 5 })
+  await benchWounded()
   await enter('hr1', 'all')
 
   const end = (await watch()).at(-1)

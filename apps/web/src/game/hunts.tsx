@@ -29,7 +29,7 @@ import {
 import type { Act, Run } from './Game'
 import { POTION_ICONS } from './panels'
 import type { Open } from './screens'
-import { teamOf } from './team'
+import { teamOf } from './team-order'
 
 const words = texts.ui.huntsScreen
 

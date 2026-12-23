@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formConflicts, hasRepeatedForm } from '../src'
+import { carrySkillOrder, formConflicts, hasRepeatedForm, releaseRefusal } from '../src'
 
 // Every form fields once; Dracomon declares a limit of two (H24).
 const species = { dracomon: { teamLimit: 2 } }
@@ -75,4 +75,27 @@ test('past a limit of two, only the excess leaves, and a tie at the edge takes t
       species,
     ),
   ).toEqual(['a', 'c'])
+})
+
+test('the skill order follows the field until the player sets another (C16)', () => {
+  const field = { team: ['a', 'b', 'c'], skillOrder: ['a', 'b', 'c'] }
+  expect(carrySkillOrder({ ...field, next: ['c', 'a', 'b'] })).toEqual(['c', 'a', 'b'])
+
+  const set = { team: ['a', 'b', 'c'], skillOrder: ['c', 'a', 'b'] }
+  expect(carrySkillOrder({ ...set, next: ['b', 'a', 'c'] })).toEqual(['c', 'a', 'b'])
+  // Whoever comes in takes the turn of who left; one more goes last, and a gap closes.
+  expect(carrySkillOrder({ ...set, next: ['a', 'b', 'd'] })).toEqual(['d', 'a', 'b'])
+  expect(carrySkillOrder({ ...set, next: ['b', 'c'] })).toEqual(['c', 'b'])
+  expect(
+    carrySkillOrder({ team: ['a', 'b'], skillOrder: ['b', 'a'], next: ['a', 'b', 'd'] }),
+  ).toEqual(['b', 'a', 'd'])
+})
+
+test('a Digimon is released only off the team, out of the favorites and never the last one', () => {
+  const refusal = (favorite: boolean, team: string[], owned: number) =>
+    releaseRefusal({ digimon: { id: 'a', favorite }, team, owned })
+  expect(refusal(false, ['b'], 2)).toBeNull()
+  expect(refusal(true, ['a', 'b'], 2)).toBe('in-team')
+  expect(refusal(true, ['b'], 2)).toBe('favorite')
+  expect(refusal(false, [], 1)).toBe('last-digimon')
 })

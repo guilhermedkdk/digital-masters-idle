@@ -23,58 +23,10 @@ export function AccountScreen(props: {
   onSignedOut: () => void
 }) {
   const { state } = props
-  const { nickname, level, xp, activeTamer } = state.account
-  const tamer = state.tamers.find(({ id }) => id === activeTamer)
-  const toNext = experienceToNext(level)
-  const ground = sprites.backgrounds[state.farm.map]
   const [deleting, setDeleting] = useState(false)
-  const stats: { art: IconArt; count: number; label: string }[] = [
-    { art: 'collection', count: state.digimon.length, label: words.statDigimon },
-    { art: 'egg', count: state.eggs.length, label: words.statEggs },
-    { art: 'tamers', count: state.tamers.length, label: words.statTamers },
-    { art: 'maps', count: state.maps.length, label: words.statMaps },
-  ]
   return (
     <div className="screen-body account">
-      <section
-        className="account-hero"
-        style={ground ? ({ '--ground': `url("${ground}")` } as CSSProperties) : undefined}
-        aria-label={nickname}
-      >
-        <span className="account-hero-tamer" aria-hidden="true">
-          <span className="account-hero-feet">
-            <TamerFigure tamer={activeTamer} />
-          </span>
-        </span>
-        <div className="account-hero-id">
-          <h3 className="account-nick">{nickname}</h3>
-          {tamer ? (
-            <p className="account-tamer">
-              <b>{texts.tamers[tamer.id]}</b> ·{' '}
-              <span className="numeric">
-                {fill(words.tamerLevel, { level: formatNumber(tamer.level) })}
-              </span>
-            </p>
-          ) : null}
-          <p className="account-level numeric">
-            <b>{fill(words.level, { level: formatNumber(level) })}</b> ·{' '}
-            {fill(texts.ui.tamer.toNext, {
-              percent: Math.floor((xp / toNext) * 100),
-              next: formatNumber(level + 1),
-            })}
-          </p>
-          <Bar value={xp} max={toNext} tone="xp" label={texts.ui.tamer.accountXp} />
-        </div>
-        <ul className="account-stats">
-          {stats.map((stat) => (
-            <li key={stat.art}>
-              <ArtIcon name={stat.art} size={32} />
-              <strong className="numeric">{formatNumber(stat.count)}</strong>
-              <span>{stat.label}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <AccountHero state={state} />
 
       <Portraits
         state={state}
@@ -107,6 +59,61 @@ export function AccountScreen(props: {
       </div>
       {deleting ? <DeleteAccount {...props} onCancel={() => setDeleting(false)} /> : null}
     </div>
+  )
+}
+
+/** Who plays the account: the active Tamer on the farmed map, the level and what it holds. */
+export function AccountHero({ state }: { state: GameState }) {
+  const { nickname, level, xp, activeTamer } = state.account
+  const tamer = state.tamers.find(({ id }) => id === activeTamer)
+  const toNext = experienceToNext(level)
+  const ground = sprites.backgrounds[state.farm.map]
+  const stats: { art: IconArt; count: number; label: string }[] = [
+    { art: 'collection', count: state.digimon.length, label: words.statDigimon },
+    { art: 'egg', count: state.eggs.length, label: words.statEggs },
+    { art: 'tamers', count: state.tamers.length, label: words.statTamers },
+    { art: 'maps', count: state.maps.length, label: words.statMaps },
+  ]
+  return (
+    <section
+      className="account-hero"
+      style={ground ? ({ '--ground': `url("${ground}")` } as CSSProperties) : undefined}
+      aria-label={nickname}
+    >
+      <span className="account-hero-tamer" aria-hidden="true">
+        <span className="account-hero-feet">
+          <TamerFigure tamer={activeTamer} />
+        </span>
+      </span>
+      <div className="account-hero-id">
+        <h3 className="account-nick">{nickname}</h3>
+        {tamer ? (
+          <p className="account-tamer">
+            <b>{texts.tamers[tamer.id]}</b> ·{' '}
+            <span className="numeric">
+              {fill(words.tamerLevel, { level: formatNumber(tamer.level) })}
+            </span>
+          </p>
+        ) : null}
+        <p className="account-level numeric">
+          <b>{fill(words.level, { level: formatNumber(level) })}</b> ·{' '}
+          {fill(texts.ui.tamer.toNext, {
+            percent: Math.floor((xp / toNext) * 100),
+            next: formatNumber(level + 1),
+          })}
+        </p>
+        <Bar value={xp} max={toNext} tone="xp" label={texts.ui.tamer.accountXp} />
+      </div>
+      <ul className="account-stats">
+        {stats.map((stat) => (
+          <li key={stat.art}>
+            <ArtIcon name={stat.art} size={32} />
+            <strong className="numeric">{formatNumber(stat.count)}</strong>
+            <span>{stat.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

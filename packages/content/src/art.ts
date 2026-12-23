@@ -38,6 +38,7 @@ export const iconArt = {
   hunts: 'menu-desafios',
   ticket: 'safari-ticket',
   collection: 'colecao',
+  book: 'livro-conhecimento',
   items: 'hud-mochila',
   tamers: 'hud-perfil',
   credits: 'gennai',

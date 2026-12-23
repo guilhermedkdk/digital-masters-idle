@@ -23,6 +23,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { onFrame } from './frames'
 import { useTurned } from './motion'
 
 const ICONS = {
@@ -121,7 +122,6 @@ export function RemoveButton(props: {
         type="button"
         disabled={props.disabled}
         aria-label={name}
-        title={name}
         onBlur={onBlur}
         onClick={() => (armed ? props.onRemove() : setArmed(true))}
       >
@@ -132,7 +132,6 @@ export function RemoveButton(props: {
           className="button button-small button-quiet"
           type="button"
           aria-label={props.cancel}
-          title={props.cancel}
           onBlur={onBlur}
           onClick={() => {
             setArmed(false)
@@ -647,17 +646,16 @@ export function useCountUp(target: number, ms = COUNT_MS): number {
       setShown(target)
       return
     }
-    const started = performance.now()
-    let frame = 0
-    const step = (now: number) => {
+    let started = 0
+    const stop = onFrame((now) => {
+      started ||= now
       const progress = Math.min(1, (now - started) / ms)
       const next = Math.round(from + (target - from) * (1 - (1 - progress) ** 3))
       current.current = next
       setShown(next)
-      if (progress < 1) frame = requestAnimationFrame(step)
-    }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
+      if (progress === 1) stop()
+    })
+    return stop
   }, [target, ms])
   return shown
 }
@@ -714,4 +712,15 @@ export function useDismiss(open: boolean, area: RefObject<HTMLElement | null>, c
       document.removeEventListener('keydown', onKey, true)
     }
   }, [open, area])
+}
+
+/** Brings up the detail that a phone keeps under its list, out of sight of the tile just tapped. */
+export function revealOnPhone(id: string) {
+  if (!window.matchMedia?.('(max-width: 1080px)').matches) return
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  requestAnimationFrame(() =>
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }),
+  )
 }

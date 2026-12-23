@@ -8,20 +8,6 @@ export type Animation = 'idle' | 'hit' | 'skill' | 'fall'
 /** One direction of a species; the allies' side (`nw`) also walks toward the next battle. */
 export type DirectionStrips = Record<Animation, SpriteStrip> & { walk?: SpriteStrip }
 
-/**
- * The artist's shadows of a strip, frame for frame, black on clear: drawn under it with both
- * anchors on one spot, the shadow lies where the art's light casts it.
- */
-export interface ShadowStrip {
-  file: string
-  frameWidth: number
-  frameHeight: number
-  /** The strip's ground point, in pixels from the shadow frame's top-left corner. */
-  anchor: { x: number; y: number }
-  bytes: number
-  scale: number
-}
-
 /** One animation as `pnpm assets` wrote it: a WebP strip of equal frames. */
 export interface SpriteStrip {
   /** Path under the site root. */
@@ -42,11 +28,10 @@ export interface SpriteStrip {
   scale: number
   /**
    * Present when each frame was cut to its own drawing: where it starts in the file (all at the
-   * top) and the box it covers inside the full `frameWidth` × `frameHeight` frame.
+   * top), the box it covers inside the full `frameWidth` × `frameHeight` frame and `centre`, the
+   * middle of the drawing's weight across that frame. The first frame is the standing pose.
    */
-  trim?: { x: number; left: number; top: number; width: number; height: number }[]
-  /** A Digimon standing or walking brings its shadows; an action borrows the standing ones. */
-  shadow?: ShadowStrip
+  trim?: { x: number; left: number; top: number; width: number; height: number; centre: number }[]
 }
 
 /** A combat effect: a strip of frames centred on where it lands. */

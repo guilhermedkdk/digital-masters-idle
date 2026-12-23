@@ -2,6 +2,9 @@ export {
   BITS_PER_EGG,
   BOSS_CYCLE_MS,
   BOSS_START_ENERGY,
+  DEFEAT_COUNT_MS,
+  DEFEAT_REST_MS,
+  DEFEAT_TOLD_MS,
   DNA_PER_EGG,
   DROP_SCALE,
   EGG_LIMIT,
@@ -16,6 +19,7 @@ export {
   ONLINE_GRACE_MS,
   OUT_OF_COMBAT_MS,
   POTIONS,
+  RELEASE_BITS,
   REST_MS,
   SIZE_RANGES,
   START_BITS,
@@ -49,14 +53,22 @@ export {
   bossClocksOnLeave,
   callBoss,
   hasBossClock,
+  isBossUp,
   nextFarmBattle,
+  restartFarm,
   serverDay,
   settleFarm,
 } from './farm'
 export { nextHuntBattle, openHunts, prepareHunt, settleHunt } from './hunt'
 export { openMaps, openMilestones } from './progression'
 export { growth, linearIntensity, maxHp, naturalStats } from './stats'
-export { formConflicts, hasRepeatedForm } from './team'
+export {
+  carrySkillOrder,
+  formConflicts,
+  hasRepeatedForm,
+  type ReleaseRefusal,
+  releaseRefusal,
+} from './team'
 export type {
   Affinity,
   AllyTarget,

@@ -6,6 +6,7 @@ import {
   type Farm,
   type FarmMember,
   type FighterRef,
+  isBossUp,
   nextFarmBattle,
   nextHuntBattle,
   type World,
@@ -14,6 +15,8 @@ import type { GameState } from '@dmi/protocol'
 import type { ReactNode } from 'react'
 
 export interface SceneFighter {
+  /** Told for the allies: whose HP the cards follow through the battle. */
+  id?: string
   species: string
   size: number
   /** Told for the enemies, whose level the stage announces. */
@@ -51,6 +54,10 @@ export interface BattleScene {
   lagMs?: number
   /** The stop the team walks in from, when not the one before: the stage skipped battles. */
   from?: number
+  /** Set when who fights changed under a battle: the stage closes and opens on the team walking. */
+  fresh?: boolean
+  /** Set when the page opened before the battle, in the count after a defeat. */
+  waits?: boolean
   /** Set on the battle that ends its Hunt, whose outcome the report tells. */
   huntEnds?: boolean
 }
@@ -144,6 +151,7 @@ function toFarmTeam(members: FarmMember[]): Farm['team'] | null {
 export function fieldTeam(state: GameState) {
   const present = state.farm.team.flatMap((id) => state.digimon.filter((each) => each.id === id))
   const members = present.map((digimon) => ({
+    id: digimon.id,
     digimon: {
       species: digimon.species,
       level: digimon.level,
@@ -161,8 +169,12 @@ export function fieldTeam(state: GameState) {
   // Only living members fight, in slot order, as the log numbers them.
   const allies = members
     .filter(({ hp }) => hp > 0)
-    .map(({ digimon }) => ({ species: digimon.species, size: digimon.size }))
-  return { team: toFarmTeam(members), skillOrder, allies }
+    .map(({ id, digimon }) => ({ id, species: digimon.species, size: digimon.size }))
+  return {
+    team: toFarmTeam(members.map(({ digimon, hp }) => ({ digimon, hp }))),
+    skillOrder,
+    allies,
+  }
 }
 
 /** The farm battle running now, rebuilt from the state exactly as the server will settle it. */
@@ -201,8 +213,9 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
   return {
     // The count goes on across maps, so the map tells a battle on the new one from the old. A
     // battle the player started again (another team, order or Tamer) keeps its count, so its
-    // start tells it from the one it replaced.
-    key: `farm-${state.farm.id}-${state.farm.map}-${battle.index}@${battle.startsAt}`,
+    // start tells it from the one it replaced. A boss called in the count after a defeat takes the
+    // start of the common battle, so only the mode tells the two apart.
+    key: `farm-${state.farm.id}-${state.farm.map}-${battle.index}@${battle.startsAt}:${battle.mode}`,
     index: battle.index,
     kind: 'farm',
     mode: battle.mode,
@@ -216,6 +229,16 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
 
 /** Whether the team is locked in a Hunt sequence (HUNT10). */
 export const isHunting = (state: GameState) => state.hunt?.status === 'hunting'
+
+/**
+ * Whether the battle on the farm is its boss's: until it ends the team stays as it is. A boss still
+ * waiting for its turn locks nothing.
+ */
+export const isFacingBoss = (state: GameState) =>
+  state.farm.status === 'farming' && isBossUp(state.farm)
+
+/** Whether nobody may change place, turn or Digimon: against the farm's boss or in a Hunt. */
+export const isTeamLocked = (state: GameState) => isHunting(state) || isFacingBoss(state)
 
 // The old resource map's ground, kept as the backdrop of every Hunt.
 const HUNT_GROUND = 'cave'
@@ -280,19 +303,4 @@ export function nextAction(state: GameState): NextAction {
   }
   if (!state.incubator && state.eggs.length > 0) return { kind: 'incubate' }
   return { kind: 'nothing' }
-}
-
-/**
- * Whether the stopped stage stamps a defeat: the latest response with any news decides, so a
- * quiet heartbeat keeps the stamp and the next victory clears it.
- */
-export function defeatAfter(stamped: boolean, state: GameState): boolean {
-  const earned = state.sinceLastVisit
-  const quiet =
-    earned.victories === 0 &&
-    earned.bossDefeats === 0 &&
-    !earned.defeated &&
-    earned.bits === 0 &&
-    !earned.hatched.length
-  return quiet ? stamped : earned.defeated || earned.bossDefeats > 0
 }

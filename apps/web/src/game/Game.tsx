@@ -12,18 +12,18 @@ import {
   useState,
 } from 'react'
 import { type Api, ApiError } from '../api'
+import { DefeatShow } from '../battle/DefeatShow'
 import { OutcomeWord } from '../battle/OutcomeWord'
 import {
   type BattleScene,
   type BattleView,
   type BossSpoils,
-  defeatAfter,
   farmScene,
   huntScene,
   isHunting,
   nextAction,
 } from '../battle/scene'
-import { heldUntil, stageScene } from '../battle/show'
+import { fallOf, heldUntil, stageScene } from '../battle/show'
 import { walkMsTo } from '../battle/walk'
 import type { HubView } from '../hub/view'
 import { moves, Projected, whenDrawn } from '../motion'
@@ -35,6 +35,7 @@ import { type LevelUp, levelUps, newborn } from './moments'
 import { ChatPanel, IncubatorPanel, type PlateOption, TamerPanel, TeamDock } from './panels'
 import { type Open, type ScreenId, Screens } from './screens'
 import { type BossClock, BossComing, MapEarningsPeek, NextNotice } from './stage-head'
+import { StageHpProvider } from './stage-hp'
 import { useStageLoot } from './stage-loot'
 import { StageOptions, useStageEffects } from './stage-options'
 
@@ -45,8 +46,6 @@ const AFTER_BATTLE_MS = 800
 const RETRY_MS = 4000
 // A Hunt battle's result: shorter than the rest before the next battle, which already shows behind it.
 const BOSS_RESULT_MS = 2500
-// The Hub that follows a boss's outcome within this long comes in quietly, its result already up.
-const AFTER_OUTRO_MS = 1500
 const TOAST_MS = 3500
 // The table lights up once, as the game comes in: its last part is lit by then.
 const ARRIVAL_MS = 900
@@ -55,6 +54,13 @@ const LEVEL_UP_MS = 2000
 const ACCOUNT_UP_MS = 1500
 
 const walkMs = (map: string, index: number) => walkMsTo(sprites.walks[map], index)
+
+// Who fights and under which Tamer: another answer means the server dropped the battle under way.
+const lineupOf = ({ farm, digimon, account }: GameState) =>
+  [
+    account.activeTamer,
+    ...farm.team.map((id) => `${id}:${digimon.find((each) => each.id === id)?.species}`),
+  ].join()
 
 /** Runs a request and hands back the new state, or the player-facing reason it was refused. */
 export type Run = <T>(request: () => Promise<T>) => Promise<T | null>
@@ -95,7 +101,6 @@ export function Game(props: {
   const { api, Battle, Hub, onSignedOut } = props
   const [state, setState] = useState(props.initial)
   const [offset, setOffset] = useState(props.initial.now - Date.now())
-  const [defeated, setDefeated] = useState(() => defeatAfter(false, props.initial))
   // `request` counts the openings, so asking again for the window already open starts it afresh.
   const [open, setOpen] = useState<{
     screen: ScreenId
@@ -158,16 +163,19 @@ export function Game(props: {
 
   // The boss fight on the stage, for what a response says it paid.
   const stagedRef = useRef<BattleScene | null>(null)
+  // When the battle of a team that just changed starts, for the stage to open afresh on it.
+  const restartAt = useRef<number | null>(null)
   const [spoils, setSpoils] = useState<(BossSpoils & { key: string }) | null>(null)
 
+  // When the request behind the state on screen left.
+  const appliedAt = useRef(0)
+
   const apply = useCallback((next: GameState, sentAt: number) => {
-    setState(next)
     // The server read its clock somewhere between the request leaving and its answer arriving. The
     // offset holds still while it fits that window, so no clock on the screen twitches with each
     // answer's delay.
     const receivedAt = Date.now()
     setOffset((current) => Math.min(next.now - sentAt, Math.max(next.now - receivedAt, current)))
-    setDefeated((current) => defeatAfter(current, next))
     const earned = next.sinceLastVisit
     const boss = stagedRef.current
     // The response that settles a staged farm boss tells its spoils, for the outcome to count.
@@ -176,7 +184,14 @@ export function Game(props: {
       setSpoils({ key: boss.key, bits, dna, tickets, eggs })
     }
     const before = stateRef.current
+    // An answer overtaken by a later request tells the farm as it was before it.
+    if (sentAt <= appliedAt.current && next.now < before.now) return
+    appliedAt.current = sentAt
     stateRef.current = next
+    setState(next)
+    if (before.farm.status === 'farming' && lineupOf(before) !== lineupOf(next)) {
+      restartAt.current = next.farm.nextBattleAt
+    }
     const hatched = newborn(next)
     if (hatched) setBorn({ id: hatched.id, egg: before.incubator })
     // A new egg takes the incubator back.
@@ -224,37 +239,51 @@ export function Game(props: {
 
   const refresh = useCallback(() => act(() => api.me()), [act, api])
 
-  // A slow heartbeat keeps the incubator honest; the farm itself asks for the new state when each
-  // staged battle ends.
+  const hunting = isHunting(state)
+  // A slow heartbeat, in a hidden tab too: the game open is the player online, and a Hunt or a farm
+  // that stops asking counts as a disconnection (HUNT6, HUNT10, DEV-40). Each beat is armed by the
+  // answer to the one before: a browser wakes timers that arm each other in a hidden tab only once a
+  // minute, longer than either tolerance.
+  const beatMs = hunting ? HUNT_POLL_MS : POLL_MS
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void refresh()
-    }, POLL_MS)
+    let live = true
+    let timer = 0
+    const arm = () => {
+      timer = window.setTimeout(async () => {
+        await refresh()
+        if (live) arm()
+      }, beatMs)
+    }
+    arm()
+    return () => {
+      live = false
+      window.clearTimeout(timer)
+    }
+  }, [refresh, beatMs])
+
+  useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') void refresh()
     }
     const clock = window.setInterval(() => setTick((tick) => tick + 1), 1000)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
-      window.clearInterval(interval)
       window.clearInterval(clock)
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [refresh])
 
-  const hunting = isHunting(state)
-  // Hidden or not, the tab keeps asking while a Hunt runs, or the server ends it as a disconnection.
-  useEffect(() => {
-    if (!hunting) return
-    const interval = window.setInterval(() => void refresh(), HUNT_POLL_MS)
-    return () => window.clearInterval(interval)
-  }, [hunting, refresh])
-
   const live = useMemo(() => huntScene(state, world) ?? farmScene(state, world), [state])
   const liveRef = useRef<BattleScene | null>(null)
   liveRef.current = live
   // What the stage shows: a boss fight a little late, and any battle until it is over on it.
-  const scene = stageScene({ shown: stagedRef.current, live, now: serverNow(), walkMs })
+  const scene = stageScene({
+    shown: stagedRef.current,
+    live,
+    now: serverNow(),
+    walkMs,
+    restartAt: restartAt.current,
+  })
   stagedRef.current = scene
   const held = scene !== null && scene.key !== live?.key
   const heldKey = held ? scene.key : null
@@ -272,8 +301,11 @@ export function Game(props: {
   const paidRef = useRef({ map: state.farm.map, earnings: state.farm.earnings })
   if (!held) paidRef.current = { map: state.farm.map, earnings: state.farm.earnings }
   const paid = paidRef.current
-  const outroSeenAt = useRef(Number.NEGATIVE_INFINITY)
-  if (scene?.staging?.outro) outroSeenAt.current = serverNow()
+  // The same object while the defeat is the same, so what tells it is not redrawn for nothing.
+  const falling = fallOf(scene, serverNow())
+  const fallEndsAt = falling?.endsAt
+  // biome-ignore lint/correctness/useExhaustiveDependencies: when it ends tells one from another.
+  const fall = useMemo(() => falling, [fallEndsAt])
 
   // A Hunt that ends while the player watches opens its report, once its last battle has played.
   const huntWas = useRef(state.hunt?.status)
@@ -475,9 +507,24 @@ export function Game(props: {
   )
   const farmMap = state.farm.map
   const onResume = useCallback(() => void act(() => api.farm(farmMap)), [act, api, farmMap])
-  const onCallBoss = useCallback(() => act(() => api.callBoss()), [act, api])
+  const onTeam = useCallback(
+    async (team: string[], skillOrder?: string[]) =>
+      (await act(() => api.setTeam(team, skillOrder))) !== null,
+    [act, api],
+  )
+  const onCallBoss = useCallback(() => {
+    const shown = stagedRef.current
+    if (shown?.kind !== 'farm') return act(() => api.callBoss())
+    // A battle the team still walks to has not been seen: the boss may take its place.
+    const seen = serverNow() < shown.startsAt ? shown.index - 1 : shown.index
+    return act(() => api.callBoss(seen))
+  }, [act, api, serverNow])
 
   const now = serverNow()
+  // The count after a defeat brings the team back whole, so there the boss is met with full HP. A
+  // battle still being fought tells nothing of how it ends.
+  const down = falling !== null && now >= falling.opensAt
+  const dry = !down && Object.values(state.inventory.potions).every((count) => count === 0)
   // What follows is kept between renders, so each part is redrawn by what it shows and not by the
   // clock's every second.
   const next = useMemo(() => nextAction(state), [state])
@@ -517,127 +564,125 @@ export function Game(props: {
   )
 
   return (
-    <div className={`game${open ? ' game-open' : ''}${arriving ? ' game-arriving' : ''}`}>
-      <HoloBackdrop />
-      <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
-      <TamerPanel state={state} options={options} onPortrait={onPortrait} rose={rose} />
+    <StageHpProvider scene={scene} fall={fall} serverNow={serverNow}>
+      <div className={`game${open ? ' game-open' : ''}${arriving ? ' game-arriving' : ''}`}>
+        <HoloBackdrop />
+        <img className="game-logo" src="/brand/logo.webp" alt={texts.gameTitle} />
+        <TamerPanel state={state} options={options} onPortrait={onPortrait} rose={rose} />
 
-      <aside className="game-left">
-        <GameMenu shown={shownScreen} badge={badge} onToggle={toggle} ref={menuRef} />
-        <IncubatorPanel
-          state={state}
-          serverNow={serverNow}
-          onOpen={onOpen}
-          born={born}
-          onMeet={onMeet}
-        />
-      </aside>
+        <aside className="game-left">
+          <GameMenu shown={shownScreen} badge={badge} onToggle={toggle} ref={menuRef} />
+          <IncubatorPanel
+            state={state}
+            serverNow={serverNow}
+            onOpen={onOpen}
+            born={born}
+            onMeet={onMeet}
+          />
+        </aside>
 
-      <main className="game-center">
-        <section className="stage" aria-label={mapName} ref={stageRef}>
-          <div className="stage-head">
-            <h2 className="stage-map">{stageTitle}</h2>
-            {state.hunt && hunting ? (
-              <HuntStatus state={state} hunt={state.hunt} api={api} act={act} />
-            ) : (
-              <MapEarningsPeek map={paid.map} earnings={paid.earnings} landed={loot.landed} />
-            )}
-            {
-              // With the boss on the stage there is no clock left to read.
-              mapDef?.boss?.length && !bossShown ? (
-                <BossComing
-                  map={mapDef.id}
-                  clock={bossClock}
-                  serverNow={serverNow}
-                  onCall={onCallBoss}
-                />
-              ) : null
-            }
-            {bossShown ? null : <NextNotice action={next} onOpen={onOpen} />}
-            {scene ? <StageOptions effects={effects} onChange={setEffects} /> : null}
-          </div>
-          <div className="stage-view">
-            <Battle
-              scene={scene}
-              serverNow={serverNow}
-              onEnd={onEnd}
-              effects={effects}
-              risen={fieldRisen}
-              tamer={stageTamer}
-              bill={bill}
-            />
-            {!scene && state.farm.status === 'stopped' && !hunting ? (
-              <StageHub
-                state={state}
-                defeated={defeated}
-                Hub={Hub}
-                settled={now - outroSeenAt.current < AFTER_OUTRO_MS}
-                onResume={onResume}
-                onOpen={onOpen}
-              />
-            ) : null}
-            {bossResult && now < bossResult.until ? (
-              <div className="stage-result">
-                <OutcomeWord
-                  outcome={bossResult.outcome}
-                  text={texts.ui.battle[bossResult.outcome]}
-                />
-              </div>
-            ) : null}
-            {toast ? (
-              <p key={toast.key} className="stage-toast" role="status">
-                {toast.text}
-              </p>
-            ) : null}
-          </div>
-          {loot.layer}
-          {arriving ? <span className="stage-light" aria-hidden="true" /> : null}
-        </section>
-
-        <TeamDock state={state} onOpen={onOpen} risen={risen} />
-
-        {error ? <Alert className="game-error">{error}</Alert> : null}
-      </main>
-
-      {open ? (
-        <div
-          className={`float${closing ? ' float-closing' : ''}`}
-          ref={floatRef}
-          onAnimationEnd={(event) => {
-            if (closing && event.target === event.currentTarget) closed()
-          }}
-        >
-          {
-            // One window gives way to the next without closing: the new one is projected over it.
-            <Projected id={open.screen} item={open} className="float-stack">
-              {(each) => (
-                <Screens
-                  key={`${each.screen}-${each.focus ?? ''}-${each.request ?? 0}`}
-                  screen={each.screen}
-                  focus={each.focus}
-                  state={state}
-                  api={api}
-                  act={act}
-                  run={run}
-                  serverNow={serverNow}
-                  onOpen={onOpen}
-                  onClose={close}
-                  access={access}
-                  onNotify={notify}
-                  onLogout={onLogout}
-                  onSignedOut={onSignedOut}
-                />
+        <main className="game-center">
+          <section className="stage" aria-label={mapName} ref={stageRef}>
+            <div className="stage-head">
+              <h2 className="stage-map">{stageTitle}</h2>
+              {state.hunt && hunting ? (
+                <HuntStatus state={state} hunt={state.hunt} api={api} act={act} />
+              ) : (
+                <MapEarningsPeek map={paid.map} earnings={paid.earnings} landed={loot.landed} />
               )}
-            </Projected>
-          }
-          <span className="float-light" aria-hidden="true" />
-        </div>
-      ) : null}
+              {
+                // With the boss on the stage there is no clock left to read.
+                mapDef?.boss?.length && !bossShown ? (
+                  <BossComing
+                    map={mapDef.id}
+                    clock={bossClock}
+                    serverNow={serverNow}
+                    dry={dry}
+                    onCall={onCallBoss}
+                    onOpen={onOpen}
+                  />
+                ) : null
+              }
+              {bossShown ? null : <NextNotice action={next} onOpen={onOpen} />}
+              {scene ? <StageOptions effects={effects} onChange={setEffects} /> : null}
+            </div>
+            <div className="stage-view">
+              <Battle
+                scene={scene}
+                serverNow={serverNow}
+                onEnd={onEnd}
+                effects={effects}
+                risen={fieldRisen}
+                tamer={stageTamer}
+                bill={bill}
+              />
+              {fall ? <DefeatShow fall={fall} serverNow={serverNow} /> : null}
+              {!scene && state.farm.status === 'stopped' && !hunting ? (
+                <StageHub state={state} Hub={Hub} onResume={onResume} onOpen={onOpen} />
+              ) : null}
+              {bossResult && now < bossResult.until ? (
+                <div className="stage-result">
+                  <OutcomeWord
+                    outcome={bossResult.outcome}
+                    text={texts.ui.battle[bossResult.outcome]}
+                  />
+                </div>
+              ) : null}
+              {toast ? (
+                <p key={toast.key} className="stage-toast" role="status">
+                  {toast.text}
+                </p>
+              ) : null}
+            </div>
+            {loot.layer}
+            {arriving ? <span className="stage-light" aria-hidden="true" /> : null}
+          </section>
 
-      <aside className="game-chat">
-        <ChatPanel />
-      </aside>
-    </div>
+          <TeamDock state={state} onOpen={onOpen} onTeam={onTeam} risen={risen} />
+
+          {error ? <Alert className="game-error">{error}</Alert> : null}
+        </main>
+
+        {open ? (
+          <div
+            className={`float${closing ? ' float-closing' : ''}`}
+            ref={floatRef}
+            onAnimationEnd={(event) => {
+              if (closing && event.target === event.currentTarget) closed()
+            }}
+          >
+            {
+              // One window gives way to the next without closing: the new one is projected over it.
+              <Projected id={open.screen} item={open} className="float-stack">
+                {(each) => (
+                  <Screens
+                    key={`${each.screen}-${each.focus ?? ''}-${each.request ?? 0}`}
+                    screen={each.screen}
+                    focus={each.focus}
+                    state={state}
+                    api={api}
+                    act={act}
+                    run={run}
+                    serverNow={serverNow}
+                    onOpen={onOpen}
+                    onClose={close}
+                    access={access}
+                    onNotify={notify}
+                    onLogout={onLogout}
+                    onSignedOut={onSignedOut}
+                  />
+                )}
+              </Projected>
+            }
+            <span className="float-light" aria-hidden="true" />
+          </div>
+        ) : null}
+
+        <aside className="game-chat">
+          <ChatPanel />
+        </aside>
+      </div>
+    </StageHpProvider>
   )
 }
 
@@ -656,7 +701,7 @@ const GameMenu = memo(function GameMenu(props: {
           key={id}
           type="button"
           className="menu-button"
-          aria-pressed={shown === id}
+          aria-pressed={shown === id || (id === 'collection' && shown === 'book')}
           onClick={() => onToggle(id)}
         >
           <ArtIcon name={icon} size={56} />
@@ -675,38 +720,29 @@ const GameMenu = memo(function GameMenu(props: {
 function bossClockOf(state: GameState, live: BattleScene | null): BossClock {
   const { farm } = state
   const ms = farm.bossClocks[farm.map] ?? 0
-  const runs = farm.status === 'farming' && live?.mode === 'farm'
+  const runs = farm.status === 'farming' && !farm.bossCalled && live?.mode === 'farm'
   const resetsAt =
     farm.status === 'stopped' && farm.leftAt !== null ? farm.leftAt + OUT_OF_COMBAT_MS : null
-  return { ms, since: runs ? farm.nextBattleAt : null, resetsAt }
+  return { ms, since: runs ? farm.nextBattleAt : null, resetsAt, called: farm.bossCalled }
 }
 
-// The stopped farm: the Tamer walking the Hub's city with the team healed, stamped after a
-// defeat. Walking is never needed: farming again and every screen stay one click away.
+// The stopped farm: the Tamer walking the Hub's city with the team healed. Walking is never
+// needed: farming again and every screen stay one click away.
 const StageHub = memo(function StageHub(props: {
   state: GameState
-  defeated: boolean
   Hub: HubView
-  /** Whether a boss's outcome has just played over the field. */
-  settled: boolean
   onResume: () => void
   onOpen: Open
 }) {
-  const { state, defeated, Hub, onOpen } = props
-  // As it was when the Hub came in: dropping the class later would land the result again.
-  const [settled] = useState(props.settled)
+  const { state, Hub, onOpen } = props
   const tamer = state.account.activeTamer
   const onPoint = useCallback((point: HubPointId) => onOpen(HUB_SCREEN[point]), [onOpen])
   return (
-    <div
-      className={`stage-hub${defeated ? ' stage-hub-defeat' : ''}${settled ? ' stage-hub-settled' : ''}`}
-    >
+    <div className="stage-hub">
       <Hub key={tamer} tamer={tamer} onPoint={onPoint} />
-      {defeated ? <OutcomeWord outcome="defeat" text={texts.ui.battle.defeat} /> : null}
       <div className="stage-hub-foot">
         <p className="stage-hub-hint">
-          {defeated ? texts.ui.battle.defeatHint : texts.ui.battle.stoppedHint}{' '}
-          <span className="stage-hub-keys">{texts.ui.hub.hint}</span>
+          {texts.ui.battle.stoppedHint} <span className="stage-hub-keys">{texts.ui.hub.hint}</span>
           <span className="stage-hub-touch">{texts.ui.hub.hintTouch}</span>
         </p>
         <div className="stage-hub-actions">

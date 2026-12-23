@@ -1,6 +1,7 @@
 import type { PotionKind } from '@dmi/game'
 import type {
   AccountPortrait,
+  ActivityPage,
   AdminAccess,
   AdminCommand,
   EvolveResponse,
@@ -8,6 +9,7 @@ import type {
   HatchResponse,
   InvitedView,
   PendingSignup,
+  PlayerView,
   SignInOptions,
   UpgradeResponse,
 } from '@dmi/protocol'
@@ -39,14 +41,17 @@ export interface Api {
   logout(): Promise<void>
   /** Deletes the signed-in account; its nickname, typed again, confirms it. */
   deleteAccount(nickname: string): Promise<void>
-  setTeam(digimon: string[], skillOrder: string[]): Promise<GameState>
+  /** Fields the team in this order; the skills run in the same one. */
+  /** Without a skill order, the one the player set stays. */
+  setTeam(digimon: string[], skillOrder?: string[]): Promise<GameState>
   setTamer(tamer: string): Promise<GameState>
   /** Picks the account's portrait; null goes back to the active Tamer. */
   setPortrait(portrait: AccountPortrait | null): Promise<GameState>
   farm(map: string): Promise<GameState>
   hub(): Promise<GameState>
   /** Calls the boss of the farmed map, its bar full (HUNT5). */
-  callBoss(): Promise<GameState>
+  /** `seen` is the last battle begun on the stage, which may run behind the farm. */
+  callBoss(seen?: number): Promise<GameState>
   /** Enters a Hunt with the farm team: a number of victories, or every ticket (HUNT10). */
   hunt(hunt: string, target: number | 'all'): Promise<GameState>
   giveUpHunt(): Promise<GameState>
@@ -62,6 +67,8 @@ export interface Api {
   recycleEggs(ids: string[]): Promise<GameState>
   setEggFavorite(id: string, favorite: boolean): Promise<GameState>
   setDigimonFavorite(id: string, favorite: boolean): Promise<GameState>
+  /** Lets a Digimon go for good, for bits; never one on the team nor a favorite. */
+  releaseDigimon(id: string): Promise<GameState>
   incubate(egg: string): Promise<GameState>
   evolve(id: string, to: string): Promise<EvolveResponse>
   fuse(first: string, second: string): Promise<HatchResponse>
@@ -73,8 +80,14 @@ export interface Api {
   allowlist(): Promise<InvitedView[]>
   /** Invites a Discord handle or user id; the answer is the list with it. */
   invite(who: string, note: string): Promise<InvitedView[]>
+  /** Rewrites the note of an entry; an empty one takes it off. */
+  setInviteNote(id: string, note: string): Promise<InvitedView[]>
   /** Takes an entry off the list, which signs that player out. */
   uninvite(id: string): Promise<InvitedView[]>
+  /** A guest's account, only read: asking never settles their game. */
+  player(id: string): Promise<PlayerView>
+  /** A page of that account's history, newest first; `before` is the `older` of the last one. */
+  playerActivity(id: string, before?: number): Promise<ActivityPage>
   /** The admin panel, in development only: a change to the signed-in account. */
   admin(command: AdminCommand): Promise<GameState>
   /** The admin panel: a throwaway account, signed in in place of the current one. */
@@ -124,7 +137,7 @@ export const httpApi: Api = {
   setPortrait: (portrait) => call('PUT', '/api/portrait', { portrait }),
   farm: (map) => call('PUT', '/api/farm', { map }),
   hub: () => call('POST', '/api/hub'),
-  callBoss: () => call('POST', '/api/boss'),
+  callBoss: (seen) => call('POST', '/api/boss', { seen }),
   hunt: (hunt, target) => call('POST', '/api/hunt', { hunt, target }),
   giveUpHunt: () => call('POST', '/api/hunt/give-up'),
   setPotions: (settings) => call('PUT', '/api/potions', settings),
@@ -136,6 +149,7 @@ export const httpApi: Api = {
   recycleEggs: (ids) => call('POST', '/api/eggs/recycle', { eggs: ids }),
   setEggFavorite: (id, favorite) => call('PUT', `/api/eggs/${id}/favorite`, { favorite }),
   setDigimonFavorite: (id, favorite) => call('PUT', `/api/digimon/${id}/favorite`, { favorite }),
+  releaseDigimon: (id) => call('POST', `/api/digimon/${id}/release`),
   incubate: (egg) => call('POST', '/api/incubator', { egg }),
   evolve: (id, to) => call('POST', `/api/digimon/${id}/evolve`, { to }),
   fuse: (first, second) => call('POST', '/api/fusion', { first, second }),
@@ -144,7 +158,14 @@ export const httpApi: Api = {
   adminAccess: () => call('GET', '/api/admin/access'),
   allowlist: () => call('GET', '/api/admin/allowlist'),
   invite: (who, note) => call('POST', '/api/admin/allowlist', { who, note }),
+  setInviteNote: (id, note) => call('PUT', `/api/admin/allowlist/${id}/note`, { note }),
   uninvite: (id) => call('DELETE', `/api/admin/allowlist/${id}`),
+  player: (id) => call('GET', `/api/admin/players/${id}`),
+  playerActivity: (id, before) =>
+    call(
+      'GET',
+      `/api/admin/players/${id}/activity${before === undefined ? '' : `?before=${before}`}`,
+    ),
   admin: (command) => call('POST', '/api/admin/commands', command),
   createTestAccount: (input) => call('POST', '/api/admin/accounts', input),
 }

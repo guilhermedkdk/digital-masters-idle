@@ -739,11 +739,14 @@ export interface Farm {
    * combat (HUNT6).
    */
   bossClocks: Record<string, number>
-  /** Whether the player called the boss: the battle at `nextBattleAt` is against it (HUNT5). */
+  /**
+   * Whether the player called the boss of the map (HUNT5). With the bar still full on its clock the
+   * boss waits for the battle under way; with no clock left, the battle at `nextBattleAt` is its own.
+   */
   bossCalled: boolean
-  /** When the team left combat for the Hub or a defeat; null while it farms (HUNT6). */
+  /** When the team left combat for the Hub; null while it farms (HUNT6). */
   leftAt: number | null
-  /** A farm stops when the whole team falls to common enemies, until the player sends it out again. */
+  /** A farm stops when the player takes the team out of the map; a defeat never stops it. */
   status: 'farming' | 'stopped'
 }
 
@@ -751,11 +754,13 @@ export interface Farm {
 export interface Settlement {
   farm: Farm
   victories: number
+  /** Common enemies beaten, by species. */
+  beaten: Record<string, number>
   bossVictories: number
-  /** Boss fights lost; the team stays on the map (B7). */
+  /** Boss fights lost; the farm starts over on the map. */
   bossDefeats: number
-  /** Whether the team fell to common enemies and went back to the Hub. */
-  defeated: boolean
+  /** Battles lost to common enemies; the farm starts over on the map. */
+  defeats: number
   bits: number
   dna: Record<string, number>
   /** Hunt tickets the farm bosses gave (HUNT8). */

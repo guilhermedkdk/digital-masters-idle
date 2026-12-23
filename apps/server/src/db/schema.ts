@@ -1,5 +1,5 @@
 import type { Grade } from '@dmi/game'
-import type { AccountPortrait, MapEarnings } from '@dmi/protocol'
+import type { AccountEvent, AccountPortrait, MapEarnings } from '@dmi/protocol'
 import { sql } from 'drizzle-orm'
 import {
   bigint,
@@ -258,9 +258,10 @@ export const farms = pgTable('farms', {
   battleIndex: integer().notNull().default(0),
   // Online farm time toward the next boss, per map (HUNT5, HUNT6).
   bossClocks: jsonb().$type<Record<string, number>>().notNull().default({}),
-  // Whether the battle at `nextBattleAt` is against the boss the player called (HUNT5).
+  // Whether the player called the boss (HUNT5): it waits for the battle under way while its map keeps
+  // a clock above, and the battle at `nextBattleAt` is its own once that clock is gone.
   bossCalled: boolean().notNull().default(false),
-  // When the team left combat for the Hub or a defeat; null while it farms (HUNT6).
+  // When the team left combat for the Hub; null while it farms (HUNT6).
   leftAt: epochMs('left_at'),
   // The server day and the offline farm time spent on it, out of the daily quota (PROG14).
   offlineDay: integer().notNull().default(0),
@@ -308,6 +309,21 @@ export const bossWins = pgTable(
   (t) => [primaryKey({ columns: [t.accountId, t.map] })],
 )
 
+/**
+ * Species that stay in the account's book although no Digimon of the account may have them: the ones
+ * it defeated, and the forms its Digimon left behind.
+ */
+export const knownSpecies = pgTable(
+  'known_species',
+  {
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    species: text().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.species] })],
+)
+
 /** A milestone the account claimed, on its own track or on one Tamer's (PROG5). */
 export const milestoneClaims = pgTable(
   'milestone_claims',
@@ -320,6 +336,21 @@ export const milestoneClaims = pgTable(
     level: integer().notNull(),
   },
   (t) => [primaryKey({ columns: [t.accountId, t.track, t.level] })],
+)
+
+/** What each account did lately, for the owners' admin panel; written by `game/activity.ts`. */
+export const activity = pgTable(
+  'activity',
+  {
+    id: uuid().primaryKey(),
+    seq: bigint({ mode: 'number' }).generatedAlwaysAsIdentity(),
+    accountId: uuid()
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    at: epochMs('at').notNull(),
+    event: jsonb().$type<AccountEvent>().notNull(),
+  },
+  (t) => [index().on(t.accountId, t.seq), index().on(t.at)],
 )
 
 /** A saved team and its settings, put back in play outside a battle (INV9, INV14). */

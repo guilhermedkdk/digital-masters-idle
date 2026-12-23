@@ -18,6 +18,8 @@ export interface FrameTrim {
   top: number
   width: number
   height: number
+  /** The middle of the drawing's weight, across the full frame. */
+  centre: number
 }
 
 /** One prepared animation: a horizontal strip of frames and where it stands on the ground. */
@@ -205,14 +207,18 @@ export async function prepareStrip(
         width: info.width,
         height: info.height,
       }) ?? { left: 0, top: 0, width: 1, height: 1 }
-      return { own, buffer: await sharp(whole).extract(own).png().toBuffer() }
+      return {
+        own,
+        centre: massCentre(data, info.width, own),
+        buffer: await sharp(whole).extract(own).png().toBuffer(),
+      }
     }),
   )
   const height = Math.max(...pieces.map(({ own }) => own.height))
   const placed: FrameTrim[] = []
   let x = 0
-  for (const { own } of pieces) {
-    placed.push({ x, left: own.left, top: own.top, width: own.width, height: own.height })
+  for (const { own, centre } of pieces) {
+    placed.push({ x, left: own.left, top: own.top, width: own.width, height: own.height, centre })
     x += own.width
   }
   if (x > MAX_TEXTURE) throw new Error(`${input.output} would be ${x} px wide`)
@@ -233,16 +239,6 @@ export interface ShadowSheet {
   source: string
   /** Where a shadow cell lies over the body's cell, in shares of that cell: x, y, width, height. */
   rect: readonly [number, number, number, number]
-}
-
-/** The prepared shadows of a strip, frame for frame. */
-export interface Shadow {
-  frameWidth: number
-  frameHeight: number
-  /** The strip's ground point, in pixels from the shadow frame's top-left corner. */
-  anchor: { x: number; y: number }
-  bytes: number
-  scale: number
 }
 
 // The ground starts where the shadow's bulk does: the lowest row that holds this share of the
@@ -282,70 +278,18 @@ export async function measureGround(
   return { ground, reach: drawing.box.top + drawing.box.height - ground }
 }
 
-/**
- * Cuts the shadows of the frames `body` names, crops them to the box they share and writes them
- * side by side, black on clear. They keep at most `scale` of the art's resolution and never more
- * than their own sheet has; the anchor is the body's ground point, so both land on one spot.
- */
-export async function prepareShadow(input: {
-  body: SheetCut
-  shadow: ShadowSheet
-  /** The ground line, in the body's cell pixels. */
-  ground: number
-  scale: number
-  output: string
-}): Promise<Shadow> {
-  const { body, shadow } = input
-  const { width = 0, height = 0 } = await sharp(body.source).metadata()
-  const cellWidth = Math.floor(width / body.columns)
-  const cellHeight = Math.floor(height / body.rows)
-  const cast = await cut({ ...body, source: shadow.source })
-  const { box } = cast
-  const [left, top, wide, tall] = shadow.rect
-  // Art pixels a shadow pixel covers.
-  const stretchX = (wide * cellWidth) / cast.cellWidth
-  const stretchY = (tall * cellHeight) / cast.cellHeight
-  const scale = Math.min(input.scale, 1 / stretchX, 1 / stretchY)
-  const frameWidth = Math.max(1, Math.round(box.width * stretchX * scale))
-  const frameHeight = Math.max(1, Math.round(box.height * stretchY * scale))
-  const raw = { raw: { width: cast.width, height: cast.height, channels: 4 as const } }
-  const frames = await Promise.all(
-    cast.cells.map(async (cell) => {
-      const alpha = await sharp(cast.data, raw)
-        .extract({
-          left: cell.left + box.left,
-          top: cell.top + box.top,
-          width: box.width,
-          height: box.height,
-        })
-        .resize(frameWidth, frameHeight, { fit: 'fill' })
-        .extractChannel('alpha')
-        .png()
-        .toBuffer()
-      return sharp({
-        create: {
-          width: frameWidth,
-          height: frameHeight,
-          channels: 3,
-          background: { r: 0, g: 0, b: 0 },
-        },
-      })
-        .joinChannel(alpha)
-        .png()
-        .toBuffer()
-    }),
-  )
-  await writeStrip(frames, frameWidth, frameHeight, input.output)
-  return {
-    frameWidth,
-    frameHeight,
-    anchor: {
-      x: Math.round((cellWidth / 2 - (left * cellWidth + box.left * stretchX)) * scale),
-      y: Math.round((input.ground - (top * cellHeight + box.top * stretchY)) * scale),
-    },
-    bytes: frameWidth * frames.length * frameHeight * 4,
-    scale,
+// The centre of a drawing's weight across, in pixels from the left of `data`, to a tenth.
+function massCentre(data: Buffer, width: number, box: Box): number {
+  let weight = 0
+  let moment = 0
+  for (let y = box.top; y < box.top + box.height; y++) {
+    for (let x = box.left; x < box.left + box.width; x++) {
+      const alpha = data[(y * width + x) * 4 + 3] ?? 0
+      weight += alpha
+      moment += alpha * (x + 0.5)
+    }
   }
+  return weight > 0 ? Math.round((moment / weight) * 10) / 10 : box.left + box.width / 2
 }
 
 /**

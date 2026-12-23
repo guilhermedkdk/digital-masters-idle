@@ -38,6 +38,9 @@ export const inviteRequest = z.object({
   note: z.string().trim().max(60).optional(),
 })
 
+/** Rewrites the note of an entry; an empty one takes it off. */
+export const inviteNoteRequest = inviteRequest.pick({ note: true }).required()
+
 /** One entry of the alpha's guest list. */
 export interface InvitedView {
   id: string
@@ -47,7 +50,13 @@ export interface InvitedView {
   discordId: string | null
   note: string | null
   /** The account this Discord user made, if any. */
-  nickname: string | null
+  account: {
+    id: string
+    nickname: string
+    lastSeenAt: number | null
+    /** The portrait the game shows for them: the one they picked, or their active Tamer. */
+    portrait: AccountPortrait
+  } | null
 }
 
 /** A signed-in identity still choosing its nickname, with a suggestion from the provider. */
@@ -66,7 +75,7 @@ export type SignInError =
 
 /**
  * The farm team, one to three Digimon in field order, and the same Digimon in the order their
- * skills run (C16); the skill order follows the field order when omitted.
+ * skills run (C16). When omitted, the skill order stays as the player set it, or follows the field.
  */
 export const teamRequest = z
   .object({
@@ -96,6 +105,12 @@ export type AccountPortrait = z.infer<typeof portrait>
 export const portraitRequest = z.object({ portrait: portrait.nullable() })
 
 export const farmRequest = z.object({ map: id })
+
+/**
+ * Calls the boss of the farmed map (HUNT5). `seen` is the index of the last battle begun on the
+ * player's stage, which may run behind the farm.
+ */
+export const bossRequest = z.object({ seen: z.number().int().min(-1).optional() })
 
 /**
  * Enters a Hunt with the farm team, skill order and Tamer, locked until it ends: a number of
@@ -228,10 +243,10 @@ export const testAccountRequest = z.object({ starterGroup: id, tamer: id })
 export interface SinceLastVisit {
   victories: number
   bossVictories: number
-  /** Boss fights lost; the team went back to the Hub, healed (B7.1). */
+  /** Boss fights lost; the farm started over on the map. */
   bossDefeats: number
-  /** Whether the team fell to common enemies and went back to the Hub. */
-  defeated: boolean
+  /** Battles lost to common enemies; the farm started over on the map. */
+  defeats: number
   bits: number
   dna: Record<string, number>
   /** Hunt tickets the farm bosses gave (HUNT8). */
@@ -328,6 +343,8 @@ export interface GameState {
   }
   tamers: { id: string; level: number; xp: number }[]
   digimon: DigimonView[]
+  /** Every species the account has or had, and every one it defeated, in no order. */
+  knownSpecies: string[]
   eggs: { id: string; line: string; grade: Grade; upgrade: number; favorite: boolean }[]
   /** Boss eggs waiting for room, oldest first (HUNT2, INV17). */
   bossEggs: { id: string; line: string; grade: Grade }[]
@@ -359,9 +376,12 @@ export interface GameState {
     battleIndex: number
     /** Online farm time toward the next boss per map, out of a 10-minute cycle (HUNT5, HUNT6). */
     bossClocks: Record<string, number>
-    /** Whether the player called the boss: the battle at `nextBattleAt` is against it (HUNT5). */
+    /**
+     * Whether the player called the boss (HUNT5). With time on the map's clock it waits for the
+     * battle under way; with none, the battle at `nextBattleAt` is against it.
+     */
     bossCalled: boolean
-    /** When the team left combat for the Hub or a defeat; null while it farms. */
+    /** When the team left combat for the Hub; null while it farms. */
     leftAt: number | null
     earnings: MapEarnings
   }
@@ -378,6 +398,105 @@ export interface GameState {
   milestones: { account: number[]; tamers: Record<string, number[]> }
   presets: PresetView[]
   sinceLastVisit: SinceLastVisit
+}
+
+/**
+ * A player's account as its owner of the alpha sees it: read as the player's last request left it,
+ * never settled, so looking changes nothing in their game.
+ */
+export interface PlayerView {
+  id: string
+  createdAt: number
+  lastSeenAt: number | null
+  starterGroup: string
+  state: GameState
+  /** What each Hunt they finished added up to, whatever its end; a Hunt never entered is absent. */
+  hunts: HuntTotal[]
+}
+
+/** Every finished run of one Hunt together. */
+export interface HuntTotal {
+  hunt: string
+  runs: number
+  victories: number
+  chips: number
+  protections: number
+}
+
+/** Something the player did or the game did for them, as the account's history keeps it. */
+export type AccountEvent =
+  /**
+   * A stretch of farm on one map, up to an hour, with the common enemies beaten by species and how
+   * many times the team fell to them.
+   */
+  | {
+      kind: 'battles'
+      map: string
+      from: number
+      victories: number
+      defeats?: number
+      beaten: Record<string, number>
+    }
+  | {
+      kind: 'boss'
+      map: string
+      won: boolean
+      tickets: number
+      eggs: { line: string; grade: Grade }[]
+    }
+  /** The first request after a while away. */
+  | { kind: 'returned'; awayMs: number }
+  | { kind: 'map'; map: string }
+  | { kind: 'hub' }
+  | { kind: 'huntStarted'; hunt: string; target: number | null }
+  | {
+      kind: 'huntEnded'
+      hunt: string
+      result: HuntResult
+      victories: number
+      chips: number
+      protections: number
+    }
+  /** The species fielded, in field order. */
+  | { kind: 'team'; species: string[] }
+  | { kind: 'tamer'; tamer: string }
+  | { kind: 'bought'; potion: PotionKind; quantity: number }
+  | { kind: 'eggMade'; line: string; grade: Grade }
+  | { kind: 'energyMade'; line: string; quantity: number }
+  | {
+      kind: 'upgraded'
+      line: string
+      grade: Grade
+      /** The egg's upgrade after a success, or the one it tried from. */
+      upgrade: number
+      outcome: 'success' | 'failure' | 'protected' | 'destroyed'
+    }
+  | { kind: 'recycled'; eggs: number; energy: number }
+  | { kind: 'incubated'; line: string; grade: Grade; upgrade: number }
+  | { kind: 'hatched'; species: string }
+  | { kind: 'evolved'; from: string; to: string }
+  | { kind: 'fused'; parents: [string, string]; into: string }
+  | { kind: 'released'; species: string; bits: number }
+  | { kind: 'bossEggs'; eggs: number }
+  /** `track` is `account` or a Tamer's id. */
+  | { kind: 'milestone'; track: string; level: number }
+
+/** One line of an account's history; `at` is its last moment. */
+export interface ActivityEntry {
+  id: string
+  at: number
+  event: AccountEvent
+}
+
+/** Which page of the history to read: the entries older than `before`. */
+export const activityQuery = z.object({
+  before: z.coerce.number().int().positive().optional(),
+})
+
+/** A page of an account's history, newest first; `older` asks for the next one, null at the end. */
+export interface ActivityPage {
+  entries: ActivityEntry[]
+  older: number | null
 }
 
 /** An action that produced a result besides the new state. */

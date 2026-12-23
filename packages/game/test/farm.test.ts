@@ -1,6 +1,19 @@
 import { expect, test } from 'vitest'
-import { maxHp, nextFarmBattle, serverDay, settleFarm, type World } from '../src'
-import { alphaExperiencePerEnemy, bitsPerEnemy, experiencePerEnemy } from '../src/balance'
+import {
+  DEFEAT_REST_MS,
+  type Farm,
+  maxHp,
+  nextFarmBattle,
+  serverDay,
+  settleFarm,
+  type World,
+} from '../src'
+import {
+  alphaExperiencePerEnemy,
+  bitsPerEnemy,
+  cumulativeExperience,
+  experiencePerEnemy,
+} from '../src/balance'
 import { createRandom } from '../src/random'
 import { agumon } from './fixtures'
 import { digimon, farm, potions, testWorld } from './world'
@@ -19,9 +32,10 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
   // Two battles ended (2 s and 6 s); the third, from 8 s, has not finished.
   expect(report).toEqual({
     victories: 2,
+    beaten: { gabumon: 2 },
     bossVictories: 0,
     bossDefeats: 0,
-    defeated: false,
+    defeats: 0,
     bits: expect.any(Number),
     dna: expect.any(Object),
     tickets: 0,
@@ -34,10 +48,10 @@ test('battles that ended since the last settlement pay DNA, bits and experience'
     battleIndex: 2,
     lastSettledAt: 9000,
     status: 'farming',
-    // XP-Alpha of a level-1 enemy, 17.8 / 2.7 = 6.6, for the Digimon, and its XP-B, (4 + 84 +
-    // 446) / 30 = 17.8, for the Tamer and the account (XP10; provisional, DEV-47).
+    // XP-Alpha of a level-1 enemy, 17.8 / 2.7 = 6.6, for the Digimon and the Tamer, and its XP-B,
+    // (4 + 84 + 446) / 30 = 17.8, for the account (XP10; provisional, DEV-47).
     team: [{ digimon: { level: 50, xp: 13.2 }, hp: 362 - 38 }],
-    tamer: { level: 1, xp: 35.6 },
+    tamer: { level: 1, xp: 13.2 },
     account: { level: 1, xp: 35.6 },
   })
   // ECO33: 8 to 11 bits for each level-1 enemy.
@@ -79,7 +93,7 @@ test('a Digimon earns the XP-Alpha of the enemy level, with two decimals rounded
 })
 
 test('the Tamer and the account earn the reward once, whatever the team size', () => {
-  // XP9: x for each eligible Digimon, and the same x once for the active Tamer and the account.
+  // XP9: each eligible Digimon and the active Tamer earn the same amount, never split nor added up.
   const { farm: after } = settleFarm({
     farm: farm({
       team: [
@@ -92,9 +106,9 @@ test('the Tamer and the account earn the reward once, whatever the team size', (
     seed: 'farm-1',
   })
 
-  // Two victories: 6.6 XP-Alpha for each Digimon, 17.8 XP-B for the Tamer and the account.
+  // Two victories: 6.6 XP-Alpha for each Digimon and for the Tamer, 17.8 XP-B for the account.
   expect(after.team.map((member) => member.digimon.xp)).toEqual([13.2, 13.2])
-  expect(after.tamer.xp).toBe(35.6)
+  expect(after.tamer.xp).toBe(13.2)
   expect(after.account.xp).toBe(35.6)
 })
 
@@ -233,7 +247,7 @@ test('an impasse earns nothing and the farm goes on to the next battle', () => {
     seed: 'farm-1',
   })
 
-  expect(report).toMatchObject({ victories: 0, defeated: false, bits: 0, dna: {} })
+  expect(report).toMatchObject({ victories: 0, defeats: 0, bits: 0, dna: {} })
   expect(after).toMatchObject({ status: 'farming', battleIndex: 1, nextBattleAt: 122_000 })
 })
 
@@ -279,17 +293,46 @@ test('a fallen Digimon revives with full HP between battles, before any potion',
   expect(after.team[0]?.hp).toBe(maxHp({ sheet: agumon, level: 1, size: 100 }))
 })
 
-test('when the whole team falls, it goes back to the Hub healed and the farm stops', () => {
+// A level-1 Agumon against the level-50 enemies of the arena: it loses every battle.
+const doomed = (overrides: Partial<Farm> = {}) =>
+  farm({ map: 'arena', team: [{ digimon: digimon('agumon', 1), hp: 130 }], ...overrides })
+
+test('when the whole team falls, the farm starts over on the map after the count, healed', () => {
+  // The responsible's decision of 2026-12-22 over B7 (DEV-75): no Hub, nothing earned is lost.
+  const start = doomed()
+  const lost = nextFarmBattle({ farm: start, world: testWorld, seed: 'farm-1' })
+  if (!lost) throw new Error('no battle')
   const { farm: after, ...report } = settleFarm({
-    farm: farm({ map: 'arena', team: [{ digimon: digimon('agumon', 1), hp: 130 }] }),
-    now: 3_600_000,
+    farm: start,
+    now: lost.log.endMs + 1000,
     world: testWorld,
     seed: 'farm-1',
   })
 
-  expect(report).toMatchObject({ victories: 0, defeated: true, dna: {}, bits: 0 })
-  expect(after.status).toBe('stopped')
-  expect(after.team[0]?.hp).toBe(130)
+  expect(lost.log.outcome).toBe('defeat')
+  expect(report).toMatchObject({ victories: 0, defeats: 1, potionsUsed: 0, dna: {}, bits: 0 })
+  expect(after).toMatchObject({
+    status: 'farming',
+    leftAt: null,
+    map: 'arena',
+    battleIndex: 1,
+    nextBattleAt: lost.log.endMs + DEFEAT_REST_MS,
+    team: [{ hp: 130 }],
+  })
+})
+
+test('offline the farm goes on after each defeat too, and the counts spend the quota', () => {
+  const { farm: after, ...report } = settleFarm({
+    farm: doomed({ onlineUntil: 0, nextBattleAt: dayStart, lastSettledAt: dayStart }),
+    now: dayStart + 2 * hours,
+    world: testWorld,
+    seed: 'farm-1',
+  })
+  expect(after.status).toBe('farming')
+  expect(report.defeats).toBeGreaterThan(100)
+  expect(report).toMatchObject({ victories: 0, bits: 0, dna: {} })
+  // Only the battle still running at the return is left out.
+  expect(report.offlineMs).toBeGreaterThan(2 * hours - 60_000)
 })
 
 test('a stopped farm yields nothing', () => {
@@ -333,6 +376,10 @@ test('offline battles pay half and spend the offline quota', () => {
   // At level 100 it all goes to the reserve: 900 × 6.6 online, and half of it offline (XP5).
   expect(online.farm.team[0]?.digimon).toMatchObject({ level: 100, xp: 0, reserve: 5940 })
   expect(offline.farm.team[0]?.digimon).toMatchObject({ level: 100, xp: 0, reserve: 2970 })
+  // The Tamer, with no cap, earns that same amount as progression (DEV-47).
+  const earned = ({ level, xp }: { level: number; xp: number }) => cumulativeExperience(level) + xp
+  expect(earned(online.farm.tamer)).toBe(5940)
+  expect(earned(offline.farm.tamer)).toBe(2970)
   expect(offline.farm.offline).toEqual({ day: serverDay(0), usedMs: hours })
 })
 

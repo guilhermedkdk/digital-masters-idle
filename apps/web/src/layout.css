@@ -1442,8 +1442,6 @@
     var(--k) 100%,
     0 calc(100% - var(--k))
   );
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
   color: var(--ink);
   font-family: var(--head);
   font-size: 16px;
@@ -1905,6 +1903,10 @@
   }
 }
 
+.boss-coming-called .boss-figure {
+  color: var(--gold-hi);
+}
+
 .boss-coming-ready .boss-figure {
   color: var(--gold-hi);
   animation: boss-near 1.6s ease-in-out infinite;
@@ -1947,6 +1949,29 @@
     opacity: 0;
     translate: 0 -6px;
   }
+}
+
+/* The question under the button that calls the boss: what is missing, then the two ways on. */
+.boss-ask {
+  position: relative;
+}
+
+.boss-ask-panel {
+  left: auto;
+  right: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  width: 300px;
+}
+
+.boss-ask-panel > .art-icon {
+  width: 40px;
+  height: 40px;
+  filter: grayscale(1) brightness(0.7);
+}
+
+.boss-ask-panel > .button {
+  grid-column: 1 / -1;
 }
 
 /* The mark may stand anywhere along the head, so its words open centred under it. It comes after
@@ -2151,8 +2176,9 @@
   margin-left: auto;
 }
 
-/* A boss show takes the whole stage: the gear waits for the field to come back. */
-.stage:has(.boss-show:not([data-mood="none"])) .stage-options {
+/* A boss show takes the whole stage: the gear waits for the field to come back. The count after a
+   defeat is long, so there it stays. */
+.stage:has(.boss-show:not([data-mood="none"], [data-mood="defeat"])) .stage-options {
   display: none;
 }
 
@@ -2311,36 +2337,6 @@
   touch-action: none;
 }
 
-/* After a defeat the city arrives darkened under the result, and both clear by themselves. */
-.stage-hub-defeat::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 52%, rgb(70 10 22 / 0.1), rgb(36 6 14 / 0.8));
-  pointer-events: none;
-  animation: hub-clear 800ms 1800ms var(--ease-out) forwards;
-}
-
-.stage-hub .outcome-word {
-  --word: 48px;
-  position: absolute;
-  top: 34%;
-  left: 50%;
-  z-index: 1;
-  translate: -50% -50%;
-  pointer-events: none;
-  animation:
-    stamp-in 220ms var(--ease-out),
-    hub-clear 800ms 1800ms var(--ease-out) forwards;
-}
-
-/* A delay and not a longer fade, so a reduced motion still clears it, at once. */
-@keyframes hub-clear {
-  to {
-    opacity: 0;
-  }
-}
-
 /* Its shade runs on through the strip under the cards, so it ends in the stage's foot and not in a
    hard edge above it. */
 .stage-hub-foot {
@@ -2421,7 +2417,7 @@
 }
 
 /* On a PC the cards lie over the stage's foot, so the foot's words and buttons go down into its
-   corners: the buttons stacked over Editar and Trocar, as wide as they are, and the words beside
+   corners: the buttons stacked over the skill queue, as wide as it is, and the words beside
    the cards while the hand leaves room for them, otherwise over the buttons. */
 @media (min-width: 1081px) {
   .stage-hub-foot {
@@ -2452,24 +2448,6 @@
 
   .stage-hub-actions {
     grid-row: 1;
-  }
-}
-
-/* After a boss's outcome played over the field, the Hub comes in quietly: its result already
-   landed there. */
-.stage-hub-settled {
-  animation: boss-fade-in 360ms linear;
-}
-
-.stage-hub-settled .outcome-word {
-  animation: hub-clear 800ms 1800ms var(--ease-out) forwards;
-}
-
-/* On a phone the head stacks in rows over the field: the result stands under them. */
-@media (max-width: 560px) {
-  .stage-hub .outcome-word {
-    --word: 40px;
-    top: 58%;
   }
 }
 
@@ -2526,6 +2504,7 @@
 
 .boss-show[data-mood="defeat"]::before {
   opacity: 1;
+  animation: boss-fade-in 600ms linear;
 }
 
 /* Two plates racing to the middle: the boss's from the left, the team's from the right. They
@@ -2787,6 +2766,14 @@
   visibility: hidden;
 }
 
+/* The slant follows the width: on a wide, short stage the band grows, or the cut would eat it, and
+   it starts under the stage's head. */
+.boss-outro {
+  --band: max(32%, calc(var(--slant) + min(20cqw, 96px)));
+  --band-top: max(13%, min(8cqw, 62px));
+  --band-mid: calc(var(--band-top) + var(--band) / 2);
+}
+
 .boss-show[data-vs] .boss-vs,
 .boss-show[data-outro] .boss-outro {
   visibility: visible;
@@ -2818,8 +2805,8 @@
   /* Where the band's middle line meets its left and right edges. */
   --mid-l: calc(50% + var(--slant) / 2);
   --mid-r: calc(50% - var(--slant) / 2);
-  top: 13%;
-  height: 32%;
+  top: var(--band-top);
+  height: var(--band);
   clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
 }
 
@@ -3216,7 +3203,7 @@
    else; whoever won stays in sight on the field under it. */
 .boss-rays {
   position: absolute;
-  top: 29%;
+  top: var(--band-mid);
   left: 50%;
   width: 170%;
   aspect-ratio: 1;
@@ -3251,7 +3238,7 @@
 /* The result and the line over it, along the band's slant; its size is the word's. */
 .boss-title {
   position: absolute;
-  top: 29%;
+  top: var(--band-mid);
   left: 50%;
   display: grid;
   justify-items: center;
@@ -3312,6 +3299,24 @@
     0.2em 0.2em 0 -0.03em var(--bit, transparent),
     -0.08em 0.36em 0 -0.035em var(--bit-warm, transparent),
     0.32em -0.08em 0 -0.04em var(--edge, transparent);
+}
+
+/* The count after a defeat, on the same band: each second is stamped, the last ones in gold. The
+   streaks rest, so nothing on the band moves between two seconds. */
+.defeat-count {
+  display: block;
+  font-size: 1.28em;
+  animation: boss-stamp-in 200ms var(--ease-out);
+}
+
+.defeat-count[data-last="true"] .outcome-word {
+  --face-top: #fff7a8;
+  --face-mid: #ffc81e;
+  --face-low: #ff7a12;
+}
+
+.boss-show[data-counting="true"] .boss-outro .boss-lines {
+  animation: none;
 }
 
 /* The outcome in the cut's words: a line is slashed along the band's slant, from the side of whoever
@@ -3466,7 +3471,7 @@
 /* Data bits thrown by a victory. */
 .boss-bits {
   position: absolute;
-  top: 29%;
+  top: var(--band-mid);
   left: 50%;
 }
 
@@ -3502,8 +3507,7 @@
 
 /* What the boss paid, counted on one plate where the energy plates rested: a slanted plate like
    the kicker's, each spoil a painted icon with its count and its name, split by hairlines. */
-.boss-spoils,
-.boss-hint {
+.boss-spoils {
   position: absolute;
   right: 0;
   bottom: calc(18px + var(--stage-covered));
@@ -3514,8 +3518,7 @@
   margin: 0 auto;
 }
 
-.boss-spoils::before,
-.boss-hint::before {
+.boss-spoils::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -3524,10 +3527,6 @@
   background: linear-gradient(rgb(14 30 62 / 0.95), rgb(8 15 30 / 0.95));
   box-shadow: 0 10px 22px rgb(0 0 0 / 0.4);
   transform: skewX(-10deg);
-}
-
-.boss-show[data-outcome="defeat"] .boss-hint::before {
-  background: linear-gradient(rgb(58 14 26 / 0.95), rgb(26 8 14 / 0.95));
 }
 
 .boss-spoils {
@@ -3596,21 +3595,40 @@
   animation: boss-rise-in 300ms calc(760ms + var(--i) * 110ms) var(--ease-out) both;
 }
 
-.boss-hint {
-  padding: 10px 26px;
-  font-size: 15px;
-  font-weight: 600;
-  text-align: center;
-}
-
-.boss-show[data-outro="in"] .boss-hint {
-  animation: boss-rise-in 300ms 760ms var(--ease-out) both;
-}
-
 .boss-show[data-outro="out"] .boss-title,
-.boss-show[data-outro="out"] .boss-spoils,
-.boss-show[data-outro="out"] .boss-hint {
+.boss-show[data-outro="out"] .boss-spoils {
   animation: boss-title-out 100ms linear both;
+}
+
+/* A short window leaves the stage no height for the word over the spoils at full size: both come
+   down, so the plate never covers the word. */
+@media (min-width: 1081px) and (max-height: 699px),
+  (min-width: 700px) and (max-width: 1080px) and (max-height: 760px) {
+  .stage .boss-outro {
+    --band: calc(var(--slant) + 72px);
+    --band-top: 48px;
+  }
+
+  .stage .boss-title {
+    font-size: 58px;
+  }
+
+  .stage .boss-spoils {
+    bottom: calc(8px + var(--stage-covered));
+  }
+
+  .stage .boss-spoils li {
+    padding: 5px 16px 4px;
+  }
+
+  .stage .boss-spoils .art-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .stage .boss-spoil-amount {
+    font-size: 20px;
+  }
 }
 
 /* A narrow field, the phone's: no room for the skill order beside the bar, so it rises over it
@@ -3692,8 +3710,7 @@
   }
 
   /* No room for a row of names: each spoil stacks, and a long list wraps. */
-  .boss-spoils,
-  .boss-hint {
+  .boss-spoils {
     bottom: calc(10px + var(--stage-covered));
     max-width: calc(100% - 28px);
   }
@@ -3727,11 +3744,6 @@
   .boss-spoils small {
     justify-self: center;
     font-size: 9.5px;
-  }
-
-  .boss-hint {
-    padding: 8px 18px;
-    font-size: 13px;
   }
 }
 
@@ -3767,11 +3779,11 @@
   pointer-events: none;
 }
 
-.dock :is(.fan-slot, .dock-actions) {
+.dock :is(.fan-slot, .skill-queue) {
   pointer-events: auto;
 }
 
-/* The hand is centred on the stage while that keeps it clear of Editar and Trocar (half the side
+/* The hand is centred on the stage while that keeps it clear of the skill queue (half the side
    column and its gap away); otherwise it slides back over its own column, leaving --overhang free
    on each side so the pads' light stays on the table. */
 .fan {
@@ -3789,7 +3801,11 @@
   top: 14px;
   left: calc(var(--mid) - var(--card) / 2 + (var(--slot) - 1) * (var(--card) + 10px));
   width: var(--card);
-  transition: translate 180ms var(--ease-out);
+  transition:
+    translate 180ms var(--ease-out),
+    left 180ms var(--ease-out);
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 /* Each card stands on a pad of light projected by the table. */
@@ -3902,11 +3918,13 @@
   font-size: max(10px, 7.5cqi);
 }
 
-/* One row as tall as the art's room, so a portrait taller than it stays on its feet and loses
-   the top. */
+/* One row and one column the size of the art's room, so a portrait larger than it stays on its
+   feet, centred, and loses the top. */
 .member-art {
   display: grid;
+  grid-area: 1 / 1;
   grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   place-items: end center;
   min-height: 0;
   overflow: hidden;
@@ -4163,6 +4181,34 @@
   opacity: 0.6;
 }
 
+/* The count after a defeat brings the Digimon back over its grey self, from the feet up behind a
+   line of light, a step a second. */
+.member-back {
+  position: relative;
+  display: grid;
+  grid-area: 1 / 1;
+  min-height: 0;
+}
+
+.member-back .member-art {
+  clip-path: inset(calc(100% - var(--risen) * 100%) 0 0);
+  filter: none;
+  opacity: 1;
+  transition: clip-path 220ms var(--ease-out);
+}
+
+.member-back::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - var(--risen) * 100%);
+  right: -5%;
+  left: -5%;
+  height: 2px;
+  background: var(--cy);
+  box-shadow: 0 0 10px 2px rgb(79 216 255 / 0.7);
+  transition: top 220ms var(--ease-out);
+}
+
 /* An empty place in the painted frame's own outline, dashed: a plain rectangle beside the cards
    read as a hole in the hand. */
 .member-vacant {
@@ -4185,7 +4231,7 @@
   color: var(--gold-hi);
 }
 
-/* Editar and Trocar sit on the table, just under the stage's foot. */
+/* The skill queue lies on the table, just under the stage's foot. */
 .dock-side {
   display: grid;
   align-content: start;
@@ -4193,25 +4239,222 @@
   padding-top: calc(16px + var(--stage-covered));
 }
 
-.dock-actions {
+/* The team's skills in the order they fire, laid out by the room alone: standing in a narrow
+   column, lying down in three elsewhere, with the name under the icon where each is narrow. */
+.skill-queue {
+  container: skills / inline-size;
+  min-width: 0;
+}
+
+.skill-queue-list {
+  --gap: 18px;
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* The table's keys: the painted icon and the name. */
-.dock-action {
-  --k: 10px;
-  justify-content: flex-start;
-  gap: 12px;
-  height: 60px;
-  padding: 0 16px 0 10px;
-  font-size: 19px;
-  letter-spacing: 0.08em;
+.skill-turn {
+  position: relative;
+  min-width: 0;
+  touch-action: pan-y;
+  transition: translate 160ms var(--ease-out);
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
-.dock-action .art-icon {
-  width: 36px;
-  height: 36px;
+[data-settling="true"] > .skill-turn,
+.skill-turn[data-lifted="true"] {
+  transition: none;
+}
+
+.skill-turn[data-lifted="true"] {
+  z-index: 2;
+}
+
+/* The way the turns run. */
+.skill-turn + .skill-turn::before {
+  content: "»";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--gap) / -2);
+  translate: -50% -56%;
+  color: var(--cy);
+  font-family: var(--head);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.skill-queue-list:has(> [data-lifted="true"]) > .skill-turn::before {
+  content: none;
+}
+
+.skill-turn-face {
+  position: relative;
+  display: grid;
+  grid-template-columns: 12px 24px 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  padding: 0 8px 0 4px;
+  border: 1px solid var(--glass-edge);
+  background: linear-gradient(90deg, var(--raised-lo), var(--felt));
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  transition: border-color 120ms ease-out;
+}
+
+.skill-turn-face .turn-numeral {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 44px;
+  -webkit-text-stroke-width: 2px;
+}
+
+.skill-turn-face .move-icon {
+  grid-column: 3;
+}
+
+.skill-turn-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* As large as its length lets it be in one line, then in two (0.47em is a letter of the face). */
+.skill-turn-name {
+  font-family: var(--head);
+  font-size: clamp(13px, calc(100cqw / (var(--len) * 0.47)), 16px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.skill-turn-owner {
+  overflow: hidden;
+  color: var(--ink-dim);
+  font-family: var(--head);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The team's grip on its side: the same pull bar. */
+.skill-grip {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+}
+
+.skill-grip::before {
+  content: "";
+  width: 4px;
+  height: 22px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.5);
+  box-shadow: 1px 0 0 rgb(0 0 0 / 0.35);
+  transition: background-color 120ms ease-out;
+}
+
+.skill-grip:disabled {
+  visibility: hidden;
+}
+
+.skill-turn[data-movable="true"] {
+  cursor: grab;
+}
+
+.skill-turn[data-lifted="true"] {
+  cursor: grabbing;
+}
+
+.skill-turn:is([data-movable="true"]:hover, [data-lifted="true"]) .skill-turn-face {
+  border-color: var(--gold);
+}
+
+.skill-turn:is([data-movable="true"]:hover, [data-lifted="true"]) .skill-grip::before {
+  background: var(--gold-hi);
+}
+
+.skill-turn[data-lifted="true"] .skill-turn-face {
+  rotate: -2deg;
+}
+
+@container skills (width < 250px) {
+  .skill-queue-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .skill-turn {
+    touch-action: pan-x;
+  }
+
+  .skill-turn + .skill-turn::before {
+    content: none;
+  }
+}
+
+@container skills (250px <= width < 520px) {
+  .skill-queue-list {
+    --gap: 14px;
+  }
+
+  .skill-turn-face {
+    grid-template-rows: 30px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    height: 62px;
+    padding: 3px 4px;
+    background: linear-gradient(var(--raised-lo), var(--felt));
+  }
+
+  .skill-turn-face .move-icon {
+    grid-column: 1;
+    grid-row: 1;
+    width: 30px;
+    height: 30px;
+  }
+
+  /* Over the corner of the art, as on the team's tiles. */
+  .skill-turn-face .turn-numeral {
+    position: absolute;
+    top: -4px;
+    right: 7px;
+  }
+
+  .skill-turn-text {
+    align-content: center;
+    width: 100%;
+    text-align: center;
+  }
+
+  .skill-turn-owner {
+    display: none;
+  }
+
+  .skill-grip {
+    position: absolute;
+    top: 4px;
+    left: 2px;
+    height: 30px;
+  }
+}
+
+/* The skill under the pointer lights whose it is. */
+.fan-slot[data-lit="true"] .member-frame {
+  filter: drop-shadow(0 0 10px var(--gold));
 }
 
 /* A checkbox drawn as an on/off switch; green, since gold is kept for actions. */
@@ -4271,6 +4514,14 @@
 
 .potion-auto[data-off="true"] .potion-threshold {
   opacity: 0.5;
+}
+
+/* Short of room for both, the bar takes a line of its own: beside the words it shrank to its knob. */
+@container potion-main (width < 560px) {
+  .potion-threshold {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
 }
 
 /* The threshold drawn as the HP bar it watches. */
@@ -4421,6 +4672,12 @@
   }
 }
 
+@container potion-shelf (width < 300px) {
+  .potion-heal {
+    font-size: 10.5px;
+  }
+}
+
 .stepper {
   display: inline-flex;
   align-items: center;
@@ -4492,6 +4749,7 @@
 }
 
 .potion-main {
+  container: potion-main / inline-size;
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -4617,7 +4875,7 @@
 /* The bag: chips, energy, protections and DNA in compact tiles. */
 .bag-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   align-content: start;
   gap: 8px;
   margin: 0;
@@ -5068,8 +5326,8 @@
   background: rgb(255 255 255 / 0.04);
 }
 
-/* The team as a rail beside the sheet, in the order its skills fire: each Digimon on its tile with
-   the turn behind it, a grip on top to drag it to another turn and a tab at the side to swap it. */
+/* The team as a rail beside the sheet, in its order on the field: each Digimon on its tile with
+   the place over it, a grip on top to drag it to another and a tab at the side to swap it. */
 .team-screen {
   container: team / inline-size;
 }
@@ -5131,12 +5389,12 @@
   user-select: none;
 }
 
-.team-rail-list[data-settling="true"] .team-rail-slot,
-.team-rail-slot[data-lifted="true"] {
+[data-settling="true"] > :is(.team-rail-slot, .fan-slot),
+:is(.team-rail-slot, .fan-slot)[data-lifted="true"] {
   transition: none;
 }
 
-.team-rail-slot[data-lifted="true"] {
+:is(.team-rail-slot, .fan-slot)[data-lifted="true"] {
   z-index: 2;
 }
 
@@ -5155,23 +5413,39 @@
   cursor: grabbing;
 }
 
+/* The hand's rectangle tilts the same way; its frame is painted, so only its shadow deepens. */
+.fan-slot > .member {
+  transition: rotate 160ms var(--ease-out);
+}
+
+.fan-slot[data-lifted="true"] > .member {
+  rotate: -2deg;
+  cursor: grabbing;
+}
+
+.fan-slot[data-lifted="true"] .member-frame {
+  filter: drop-shadow(0 16px 16px rgb(0 0 0 / 0.6));
+}
+
 @media (hover: hover) {
-  .team-rail-slot[data-movable="true"] > .digi-tile {
+  :is(.team-rail-slot, .fan-slot)[data-movable="true"]:not([data-lifted="true"])
+    > :is(.digi-tile, .member) {
     cursor: grab;
   }
 }
 
 @media (min-width: 1081px) {
-  .team-rail-slot[data-movable="true"] {
+  :is(.team-rail-slot, .fan-slot)[data-movable="true"] {
     touch-action: none;
   }
 }
 
-/* The grip: a tab over the tile with the pull bar of a drawer, and the keyboard's handle. */
-.team-rail-grip {
+/* The grip: a tab with the pull bar of a drawer, over the tile or the hand's rectangle, and the
+   keyboard's handle. */
+.team-grip {
   position: absolute;
   top: -13px;
-  left: calc(var(--rail-tile) / 2 - 27px);
+  left: calc(var(--rail-tile, 100%) / 2 - 27px);
   display: grid;
   place-items: center;
   width: 54px;
@@ -5187,7 +5461,7 @@
     border-color 120ms ease-out;
 }
 
-.team-rail-grip::before {
+.team-grip::before {
   content: "";
   width: 28px;
   height: 4px;
@@ -5198,23 +5472,23 @@
 }
 
 /* Nothing to reorder, or a Hunt in the way: no grip to promise it. */
-.team-rail-grip:disabled {
+.team-grip:disabled {
   visibility: hidden;
 }
 
-.team-rail-slot[data-movable="true"]:hover .team-rail-grip,
-.team-rail-slot[data-lifted="true"] .team-rail-grip,
-.team-rail-grip[aria-pressed="true"] {
+:is(.team-rail-slot, .fan-slot)[data-movable="true"]:hover .team-grip,
+:is(.team-rail-slot, .fan-slot)[data-lifted="true"] .team-grip,
+.team-grip[aria-pressed="true"] {
   border-color: var(--gold);
 }
 
-.team-rail-slot[data-movable="true"]:hover .team-rail-grip::before,
-.team-rail-slot[data-lifted="true"] .team-rail-grip::before,
-.team-rail-grip[aria-pressed="true"]::before {
+:is(.team-rail-slot, .fan-slot)[data-movable="true"]:hover .team-grip::before,
+:is(.team-rail-slot, .fan-slot)[data-lifted="true"] .team-grip::before,
+.team-grip[aria-pressed="true"]::before {
   background: var(--gold-hi);
 }
 
-.team-rail-slot[data-lifted="true"] .team-rail-grip {
+:is(.team-rail-slot, .fan-slot)[data-lifted="true"] .team-grip {
   rotate: -2deg;
   translate: -2px 2px;
 }
@@ -5335,6 +5609,7 @@
   z-index: 5;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   width: min(606px, calc(100% - var(--rail-edge, 180px) - 24px));
   /* As tall as its Digimon, up to the window's body. */
   max-height: calc(100% - 26px);
@@ -5344,6 +5619,30 @@
   box-shadow: 0 16px 36px rgb(0 0 0 / 0.55);
   /* Projected from the rail's side; the clip leaves room for the shadow. */
   animation: picker-across 200ms var(--ease-project);
+}
+
+/* Over the field, standing on the hand it changes. */
+.team-picker[data-at="table"] {
+  /* The end is spelled out: left to auto, an absolute box runs to the foot of the grid. */
+  grid-row: 1 / 2;
+  top: auto;
+  bottom: 0;
+  left: 50%;
+  z-index: 9;
+  translate: -50% 0;
+  width: min(606px, calc(100% - 24px));
+  max-height: calc(100% - 12px);
+  animation-name: picker-up;
+}
+
+/* A short window leaves the field too low for a row of tiles: the box takes the hand's room too. */
+@media (min-width: 1081px) and (max-height: 799px) {
+  .team-picker[data-at="table"] {
+    grid-row: 1 / -1;
+    top: 12px;
+    bottom: auto;
+    max-height: calc(100% - 24px);
+  }
 }
 
 @keyframes picker-across {
@@ -5405,13 +5704,69 @@
   flex: none;
   gap: 6px;
   height: 34px;
-  background: color-mix(in srgb, var(--danger) 9%, transparent);
+}
+
+/* The same act as a key on the Digimon itself, under the seal of its corner: it comes with the
+   pointer or the focus, and stays in sight where there is no pointer to rest. */
+:is(.team-remove, .fan-swap) {
+  position: absolute;
+  z-index: 3;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+
+.team-rail-slot > .team-remove {
+  top: 8px;
+  left: calc(var(--rail-tile) - 36px);
+}
+
+/* On the hand the box over the field has no tab to open it: a key of the same size does. */
+.fan-slot > :is(.team-remove, .fan-swap) {
+  top: 20.5%;
+  right: 8%;
+}
+
+.fan-slot > .team-remove {
+  margin-top: 36px;
+}
+
+.fan-swap[aria-expanded="true"] {
+  --edge: var(--gold);
+}
+
+/* A finger's room around a small key. */
+:is(.team-remove, .fan-swap)::after {
+  content: "";
+  position: absolute;
+  inset: -4px -8px;
+}
+
+@media (hover: hover) {
+  :is(.team-remove, .fan-swap) {
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+
+  :is(.team-rail-slot, .fan-slot):is(:hover, :focus-within) > :is(.team-remove, .fan-swap),
+  .fan-swap[aria-expanded="true"] {
+    opacity: 1;
+  }
+}
+
+[data-lifted="true"] > :is(.team-remove, .fan-swap) {
+  visibility: hidden;
+}
+
+.team-picker-remove,
+.team-remove {
+  background: color-mix(in srgb, var(--danger) 9%, rgb(12 26 47));
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--danger) 55%, transparent);
   color: color-mix(in srgb, var(--danger) 55%, #fff);
 }
 
-.team-picker-remove:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger) 18%, transparent);
+:is(.team-picker-remove, .team-remove):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 18%, rgb(12 26 47));
   box-shadow:
     inset 0 0 0 1.5px var(--danger),
     inset 0 -3px 0 var(--danger);
@@ -5433,6 +5788,8 @@
 }
 
 .collection-grid.team-picker-grid {
+  /* Three across on the narrowest phone, more as the box widens. */
+  grid-template-columns: repeat(auto-fill, minmax(min(126px, 30%), 1fr));
   padding: 2px 2px 6px;
 }
 
@@ -7828,13 +8185,6 @@
   }
 }
 
-.fusion-picks {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .egg-list {
   display: grid;
   gap: 8px;
@@ -9106,7 +9456,7 @@ button.incubator-pod[data-state="free"]:hover {
 
 .dna-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
   align-content: start;
   gap: 10px 8px;
   margin: 0;
@@ -9297,7 +9647,7 @@ button.incubator-pod[data-state="free"]:hover {
   }
 
   .collection.screen-fit {
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   /* The picked Tamer never gets less than its sheet: taller than the window, the screen scrolls whole. */
@@ -9333,6 +9683,7 @@ button.incubator-pod[data-state="free"]:hover {
   }
 
   .collection-grid,
+  .book-shelves,
   .collection-peek {
     min-height: 0;
     overflow-y: auto;
@@ -9372,8 +9723,8 @@ button.incubator-pod[data-state="free"]:hover {
   }
 }
 
-/* A narrow PC window (the chat column shown, 1280 to about 1380) has no room for three columns:
-   the pod and the tray share the row, the egg's card goes under them. */
+/* A narrow window has no room for three columns: the pod and the tray share the row, the egg's card
+   goes under them. */
 @container eggs (400px <= width < 700px) {
   .egg-bay,
   .egg-bay:not(:has(.egg-detail)) {
@@ -10025,6 +10376,23 @@ button.incubator-pod[data-state="free"]:hover {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: 0;
   container: hunt-arena / inline-size;
+}
+
+/* In a short window the arena keeps the fighters' height, and the screen scrolls instead. */
+@media (min-width: 561px) and (max-height: 799px) {
+  .hunt-flow {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .hunt-entry,
+  .hunt-report {
+    flex: 1 0 auto;
+  }
+
+  .hunt-arena {
+    flex: 1 0 336px;
+  }
 }
 
 .hunt-arena-side {
@@ -10770,20 +11138,94 @@ button.incubator-pod[data-state="free"]:hover {
   font-size: 13px;
 }
 
-/* Without room for the chat, its column waits for a wider screen. */
-@media (max-width: 1279px) {
+/* Without room for the chat, its column waits for a wider screen: any narrower and it would squeeze
+   the field and every window to under 770px. */
+@media (max-width: 1439px) {
   .game {
     grid-template:
       "logo center" auto
       "plate center" auto
-      "left center" minmax(0, 1fr) / 240px minmax(0, 1fr);
+      "left center" minmax(0, 1fr) / 260px minmax(0, 1fr);
   }
 
   .game-chat {
     display: none;
   }
+}
+
+@media (max-width: 1279px) {
+  .game {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
 
   .tamer-nick {
+    font-size: 17px;
+  }
+}
+
+/* A short PC window (a scaled laptop, a browser not maximised): the left column tightens, or the menu
+   would leave the incubator no height at all. */
+@media (min-width: 1081px) and (max-height: 799px) {
+  .game {
+    row-gap: 10px;
+  }
+
+  .game-logo {
+    height: 46px;
+  }
+
+  .game-left {
+    gap: 10px;
+  }
+
+  .menu-button {
+    height: clamp(42px, 7dvh, 56px);
+  }
+
+  /* The bag would be a slit under the potions: it shows whole and the window scrolls instead. */
+  .screen-fit:has(> .bag) {
+    height: auto;
+  }
+
+  .bag-grid {
+    overflow: visible;
+  }
+
+  .map-hub {
+    --dwellers: 1;
+  }
+
+  /* The way into the sheet stays in reach while the peek scrolls under it. */
+  .collection-peek-foot {
+    position: sticky;
+    bottom: -12px;
+    z-index: 2;
+    margin: 0 -16px -12px;
+    padding: 10px 16px 12px;
+    background: linear-gradient(transparent, var(--felt-deep) 10px);
+  }
+}
+
+/* Shorter still, the pod lies beside its status. */
+@media (min-width: 1081px) and (max-height: 699px) {
+  .incubator-panel {
+    grid-template: "pod status" minmax(0, 1fr) / auto auto;
+    justify-content: center;
+    gap: 14px;
+    padding: 6px 12px;
+  }
+
+  .incubator-panel .incubator-pod {
+    --pod: min(calc((100cqh - 4px) / 23.6), 5px);
+  }
+
+  .incubator-panel .incubator-pod-status {
+    justify-items: start;
+    text-align: left;
+  }
+
+  .incubator-panel .incubator-pod-line {
+    flex-wrap: wrap;
     font-size: 17px;
   }
 }
@@ -10865,6 +11307,7 @@ button.incubator-pod[data-state="free"]:hover {
     order: 3;
     padding: 0;
     background: none;
+    clip-path: none;
     box-shadow: none;
   }
 
@@ -10927,19 +11370,9 @@ button.incubator-pod[data-state="free"]:hover {
     padding: 12px 10px;
   }
 
-  .potion-threshold {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-
   .dna-option-art > .art-icon {
     width: 44px;
     height: auto;
-  }
-
-  .dna-grid,
-  .bag-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 
   .map-card {
@@ -11083,6 +11516,10 @@ button.incubator-pod[data-state="free"]:hover {
     animation-name: peek-in;
   }
 
+  .boss-ask {
+    position: static;
+  }
+
   /* The look spans the field's head instead of hanging off the figure. */
   .peek-panel {
     right: 0;
@@ -11173,20 +11610,18 @@ button.incubator-pod[data-state="free"]:hover {
     padding-top: 0;
   }
 
-  .dock-actions {
-    grid-template-columns: 1fr 1fr;
+  /* The strip under the hand says what it is by itself, and the field needs the height. */
+  .dock .skill-queue-title {
+    display: none;
   }
 
-  .dock-action {
-    --k: 8px;
-    justify-content: center;
-    height: 44px;
-    font-size: 16px;
+  /* Two keys would cover a card this narrow: taking out is at the top of the box. */
+  .fan-slot > .team-remove {
+    display: none;
   }
 
-  .dock-action .art-icon {
-    width: 28px;
-    height: 28px;
+  .fan-slot > .fan-swap {
+    margin: 0;
   }
 
   .screen {
@@ -11235,7 +11670,7 @@ button.incubator-pod[data-state="free"]:hover {
     height: 182px;
   }
 
-  .team-rail-grip {
+  .team-grip {
     left: calc(50% - 27px);
   }
 
@@ -11259,7 +11694,7 @@ button.incubator-pod[data-state="free"]:hover {
     grid-row: 1 / -1;
   }
 
-  .team-rail-slot[data-movable="true"] {
+  :is(.team-rail-slot, .fan-slot)[data-movable="true"] {
     touch-action: pan-y;
   }
 
@@ -11274,8 +11709,21 @@ button.incubator-pod[data-state="free"]:hover {
     animation-name: picker-up;
   }
 
+  .team-picker[data-at="table"] {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    translate: none;
+    width: 100%;
+    max-height: min(78dvh, 580px);
+  }
+
+  /* The longest names take a second line instead of losing their end. */
   .team-picker-head h3 {
     font-size: 19px;
+    white-space: normal;
   }
 
   /* Last in the block: they are the most specific icon rules in it. */
@@ -11287,6 +11735,61 @@ button.incubator-pod[data-state="free"]:hover {
   .stage-head .hunt-pill .art-icon + .art-icon,
   .stage-head .hunt-pill .hunt-short + .art-icon {
     margin-left: 3px;
+  }
+}
+
+/* The one column in a wide but short window (a small browser on a PC, a phone on its side): the
+   incubator shares the menu's row and the keys stand beside the hand, so the field keeps its height. */
+@media (min-width: 700px) and (max-width: 1080px) and (max-height: 760px) {
+  .game-left {
+    grid-template-rows: auto;
+    grid-template-columns: 214px minmax(0, 1fr);
+  }
+
+  .incubator-panel .incubator-pod-status {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    text-align: left;
+  }
+
+  .dock {
+    grid-template-columns: minmax(0, 1fr) 160px;
+  }
+
+  .dock-side {
+    align-content: center;
+  }
+
+  .dock .skill-queue-title {
+    display: flex;
+  }
+}
+
+/* Where the strip is narrow, the newborn's facts go under its name. */
+@media (min-width: 700px) and (max-width: 1080px) and (max-height: 760px),
+  (min-width: 1081px) and (max-height: 699px) {
+  .incubator-nest[data-strip] {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 10px;
+    text-align: left;
+  }
+
+  .incubator-nest[data-strip] .incubator-nest-stand {
+    grid-row: 1 / 3;
+  }
+}
+
+/* Two to a row, a long name takes a second line. */
+@media (max-width: 560px) {
+  .dna-grid,
+  .bag-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+
+  .dna-tile-name,
+  .bag-tile-name {
+    line-height: 1.15;
+    white-space: normal;
   }
 }
 
@@ -11968,8 +12471,8 @@ button.incubator-pod[data-state="free"]:hover {
   border: 2px solid var(--rim);
   border-radius: 4px;
   background:
-    linear-gradient(rgb(7 15 28 / 0.05) 20%, rgb(7 15 28 / 0.94) 72%),
-    var(--ground, none) center / cover,
+    linear-gradient(rgb(7 15 28 / 0.05) 20%, rgb(7 15 28 / 0.94) 72%) border-box,
+    var(--ground, none) center / cover border-box,
     var(--raised-lo);
 }
 
@@ -12369,6 +12872,22 @@ button.incubator-pod[data-state="free"]:hover {
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
 }
 
+.admin-egg-lines {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.admin-line-count {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  color: var(--ink);
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 3px var(--felt-deep);
+}
+
 /* Items, DNA and levels: a tile per number, rimmed in gold while it waits to be saved. */
 .admin-fields {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -12407,6 +12926,7 @@ button.incubator-pod[data-state="free"]:hover {
 .admin-field .admin-stepper {
   display: flex;
   grid-column: 1 / -1;
+  justify-self: stretch;
   min-width: 0;
 }
 
@@ -12505,13 +13025,97 @@ button.incubator-pod[data-state="free"]:hover {
   font-size: 14px;
 }
 
+/* The scroller's padding under the bar, where the tiles would show passing by. */
+.admin-savebar::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 20px;
+  background: var(--screen);
+  content: "";
+}
+
 .admin-savebar-actions {
   display: flex;
   gap: 8px;
+  margin-left: auto;
 }
 
-/* The guest list: who to invite on top, then one row a person, the Discord mark of the Credits,
-   the handle, the note and the account that player made. */
+/* What waits to be saved, told by the thing itself and by how much of it comes or goes. */
+.admin-changes {
+  display: flex;
+  flex: 1 1 200px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-change > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-change small {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.admin-change-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+}
+
+.admin-delta {
+  color: var(--gold-hi);
+  font-family: var(--head);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.admin-delta[data-down="true"] {
+  color: #ff9b9b;
+}
+
+/* Counts told by their art: enemies beaten, what an Altar paid. */
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tally li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tally b {
+  font-family: var(--head);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The guest list: who to invite on top, then one row a person: the handle, the note and the
+   account that player made. */
 .allowlist-add {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
@@ -12538,23 +13142,37 @@ button.incubator-pod[data-state="free"]:hover {
   background: var(--well);
 }
 
-.allowlist-entry[data-joined="true"] {
-  border-color: var(--cy);
+/* The person in an entry; with an account it is the key that opens it. */
+.allowlist-person {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
 }
 
-.allowlist-mark {
-  flex: none;
-  width: 36px;
-  height: 36px;
+button.allowlist-person {
+  cursor: pointer;
+}
+
+.allowlist-entry:has(button.allowlist-person:hover) {
+  border-color: var(--cy-hi);
+  background: rgb(79 216 255 / 0.12);
 }
 
 .allowlist-who {
   display: grid;
   flex: 1;
+  gap: 2px;
   min-width: 0;
 }
 
-.allowlist-who b {
+.allowlist-handle {
   overflow: hidden;
   font-family: var(--head);
   font-size: 17px;
@@ -12563,22 +13181,387 @@ button.incubator-pod[data-state="free"]:hover {
   white-space: nowrap;
 }
 
+/* Lit once the invite became an account through Discord. */
+.allowlist-handle[data-joined="true"] {
+  color: var(--cy-hi);
+}
+
+/* The whole note, on as many lines as it takes. */
 .allowlist-who small {
-  overflow: hidden;
   color: var(--ink-dim);
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .allowlist-account {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
-  color: var(--cy-hi);
   font-size: 14px;
+  text-align: right;
+}
+
+.allowlist-account > span:first-child {
+  display: grid;
+  justify-items: end;
+  min-width: 0;
+}
+
+.allowlist-face {
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--rim-strong);
+  border-radius: 50%;
+  background: var(--raised-lo);
+}
+
+.allowlist-account b {
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.allowlist-account .presence {
+  font-size: 12px;
+}
+
+/* Whether a player is in the game now: a green light, or when they were last seen. */
+.presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-dim);
+  font-size: 14px;
+}
+
+.presence[data-online="true"] {
+  color: var(--hp);
+  font-weight: 600;
+}
+
+.presence[data-online="true"]::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentcolor;
+  box-shadow: 0 0 8px currentcolor;
+  content: "";
+}
+
+/* A guest's account, only to look at: the hero of the account window, then one part at a time in
+   the panel's own tiles, without their hover, since none of them is a key here. */
+.player-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* The five parts in one row on a phone. */
+@media (max-width: 560px) {
+  .player-who + .admin-chips {
+    gap: 4px;
+  }
+
+  .player-who + .admin-chips .chip {
+    padding: 0 8px;
+  }
+}
+
+.admin-pane > .sheet-label {
+  margin: 4px 0 -6px;
+}
+
+.player-about {
+  align-content: space-evenly;
+  justify-items: stretch;
+  gap: 16px;
+}
+
+/* Who the guest is on Discord and, beside it, the owner's note. */
+.player-who {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: stretch;
+  gap: 10px 28px;
+}
+
+.player-who > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.player-who .allowlist-handle {
+  font-size: 22px;
+}
+
+.player-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The field covers the text it edits, so opening it moves nothing. */
+.player-note-text {
+  position: relative;
+  display: grid;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: 40px;
+}
+
+.player-note-text > span,
+.player-note-text > textarea {
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.player-note-text > [data-empty="true"] {
+  color: var(--ink-dim);
+}
+
+.player-note[data-editing="true"] .player-note-text > span {
+  visibility: hidden;
+}
+
+.player-note-text > textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-color: var(--rim-strong);
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.25);
+  color: var(--ink);
+  overflow: hidden;
+  resize: none;
+}
+
+/* Room for the two keys of the field from the start, so the text keeps its lines. */
+.player-note-keys {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 86px;
+}
+
+.player-note-keys .button {
+  width: 40px;
+  min-width: 0;
+  padding: 0;
+}
+
+@media (max-width: 560px) {
+  .player-who {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .player-note {
+    margin-left: -11px;
+  }
+}
+
+.account-stats.player-stats {
+  grid-column: auto;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.player-quota {
+  display: grid;
+  gap: 8px;
+}
+
+/* The map being farmed, standing as a plate: its bosses on the ground, the bar and the gains under. */
+.admin-map.player-place {
+  flex-direction: column;
+  align-items: stretch;
+  background:
+    linear-gradient(rgb(7 15 28 / 0.05) 16%, rgb(7 15 28 / 0.94) 48%) border-box,
+    var(--ground, none) center top / cover border-box,
+    var(--raised-lo);
+}
+
+.player-place .admin-map-info {
+  gap: 12px;
+}
+
+.player-place .admin-map-bosses,
+.player-maps .admin-map-bosses {
+  flex: 1;
+}
+
+.player-place h4,
+.player-maps h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-place .bar {
+  width: 100%;
+  height: 10px;
+}
+
+.player-maps .admin-map {
+  min-height: 190px;
+}
+
+/* A boss or an Altar never tried yet: its plate waits in the dark. */
+.player-maps .admin-map[data-look="untouched"] {
+  opacity: 0.6;
+  filter: grayscale(0.9);
+}
+
+.player-maps .admin-map[data-look="live"] {
+  border-color: var(--cy);
+}
+
+.player-runs {
+  margin: 0;
+  font-family: var(--head);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.player-mons {
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+}
+
+.player-mons .admin-mon,
+.player-eggs .admin-line {
+  cursor: default;
+}
+
+.player-mons .admin-mon:hover,
+.player-eggs .admin-line:hover {
+  border-color: var(--rim);
+}
+
+.player-mons .admin-mon[data-affinity]:hover {
+  border-top-color: var(--affinity, var(--rim));
+}
+
+.player-star {
+  color: var(--gold);
+}
+
+.player-eggs small,
+.admin-tamer > small {
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+
+.player-amount {
+  display: grid;
+  gap: 4px;
+}
+
+.player-amount strong {
+  font-family: var(--head);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.player-day > ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player-day > ol > li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 7px 4px;
+  border-top: 1px solid var(--rim);
+}
+
+.player-event-art {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.player-thumb {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--rim-strong);
+  border-radius: 4px;
+  background:
+    var(--ground, none) center / cover,
+    var(--raised-lo);
+}
+
+.player-event {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.player-event p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.player-event .grade-gem-row {
+  scale: 0.8;
+  transform-origin: 0 50%;
+}
+
+.player-loot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+/* A flex box, so a portrait inside takes its own size. */
+.player-loot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.player-event small,
+.player-day time {
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.player-day time {
+  white-space: nowrap;
+}
+
+.player-more {
+  justify-self: center;
 }
 
 /* The trash that takes a second click (`RemoveButton`): square keys, the way out beside it. */
@@ -12612,6 +13595,12 @@ button.incubator-pod[data-state="free"]:hover {
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
   font-size: 14px;
   animation: notice-in 200ms var(--ease-out);
+}
+
+.admin-notice-art {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 @keyframes notice-in {
@@ -12683,8 +13672,40 @@ button.incubator-pod[data-state="free"]:hover {
   }
 }
 
-/* The collection: three filters on top, the grid of tiles beside the picked one's peek, the
-   Jogress at the foot. On the PC the grid scrolls inside its block and the window does not. */
+/* The collection: three filters and the book's door on top, the grid of tiles beside the picked
+   one's peek. On the PC the grid scrolls inside its block and the window does not. */
+.collection-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The filters give up width before they wrap; the book's four take a row of their own first. */
+.collection-head > .collection-filters {
+  flex: 1 1 0;
+  flex-wrap: nowrap;
+}
+
+.book > .collection-head > .collection-filters {
+  flex-basis: 560px;
+}
+
+.collection-head .filter-pick {
+  flex: 1 1 172px;
+  max-width: 172px;
+}
+
+.collection-head .filter-pick > .filter-pick-key {
+  width: 100%;
+  min-width: 0;
+}
+
+/* The book's door wears the filters' key, at the far end of their row. */
+.collection-book-door {
+  margin-left: auto;
+}
+
 .collection-filters {
   position: relative;
   z-index: 3;
@@ -13063,6 +14084,32 @@ button.incubator-pod[data-state="free"]:hover {
   margin: 0;
 }
 
+/* The book: one shelf to a stage, each headed by its name and how much of it is filled. */
+.book-shelves {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+}
+
+.book-shelf-label {
+  margin: 2px 4px 6px;
+  font-size: 14px;
+}
+
+.book-shelves .collection-grid {
+  overflow: visible;
+}
+
+/* With no egg behind the species, its three emblems take the portrait's whole height. */
+.book .collection-peek-top {
+  align-items: stretch;
+}
+
+.book .collection-peek-facts {
+  align-content: stretch;
+}
+
 /* A Digimon the player owns, the one tile of the game (DESIGN.md, "Ladrilho do Digimon"): the
    affinity's color as a frame cut at two corners like the painted frames of the hand, the close-up
    on the affinity's field and the name on a dark plate. */
@@ -13113,9 +14160,11 @@ button.incubator-pod[data-state="free"]:hover {
   transition: filter 120ms ease-out;
 }
 
+/* The column holds the field's width, so a close-up wider than a phone's tile stays centred. */
 .digi-tile-art {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: 0;
   clip-path: polygon(calc(var(--cut) - 1px) 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--cut) - 1px));
@@ -13158,11 +14207,15 @@ button.incubator-pod[data-state="free"]:hover {
   user-select: none;
 }
 
-/* On the rail, the turn in the skill order stands hollow over the Digimon's corner. */
+/* On the rail, the place on the field stands hollow over the Digimon's corner. */
 .digi-tile-turn {
   position: absolute;
   right: 5px;
   bottom: -9px;
+}
+
+/* A place on the field or a turn of the skills: one hollow numeral for both. */
+.turn-numeral {
   color: rgb(5 11 21 / 0.28);
   font-family: var(--head);
   font-size: 78px;
@@ -13251,6 +14304,20 @@ button.incubator-pod[data-state="free"]:hover {
   );
 }
 
+/* The team's emblem over the Digimon's corner, and the light round the tile that says it from
+   afar. */
+.digi-tile-team {
+  position: absolute;
+  right: 5px;
+  bottom: 27px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.75));
+}
+
+.digi-tile[data-team="true"] {
+  --frame: linear-gradient(150deg, #fff, var(--cy-hi) 45%, var(--cy));
+  filter: drop-shadow(0 0 2px var(--cy-hi)) drop-shadow(0 0 8px var(--cy));
+}
+
 /* Why a tile cannot be picked, across the close-up. */
 .digi-tile-note {
   position: absolute;
@@ -13318,7 +14385,7 @@ button.incubator-pod[data-state="free"]:hover {
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto minmax(min-content, 1fr);
   gap: 12px;
   min-height: 0;
   padding: 14px 16px 16px;
@@ -13469,13 +14536,13 @@ button.incubator-pod[data-state="free"]:hover {
 
 .collection-peek-bottom {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  grid-template-columns: 164px minmax(0, 1fr);
   align-items: start;
   gap: 14px;
 }
 
 .collection-peek-bottom .stat-diamond {
-  max-width: 176px;
+  max-width: 132px;
   margin-inline: auto;
 }
 
@@ -13484,25 +14551,20 @@ button.incubator-pod[data-state="free"]:hover {
   min-width: 0;
 }
 
-/* The next form on its platform, in the panel of the sheet's line; two ways forward stack as the
-   sheet's compact forms. */
+/* The next form on its platform, in the panel of the sheet's line and as its compact forms, so two
+   ways forward stack. */
 .collection-peek-line {
   --compact-w: 100%;
+  --compact-h: 58px;
   display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 10px 10px 12px;
-}
-
-.collection-peek-line[data-forked="true"] {
-  justify-items: stretch;
-  padding-block: 8px;
+  gap: 4px;
+  padding: 8px 10px;
 }
 
 .collection-peek-step {
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: 2px;
   width: 100%;
   min-width: 0;
 }
@@ -13534,11 +14596,125 @@ button.incubator-pod[data-state="free"]:hover {
   text-align: center;
 }
 
-.collection-peek-open {
+/* What it does in battle: the sheet's rows, drawn a size down. */
+.collection-peek-moves {
+  min-width: 0;
+}
+
+.collection-peek-moves .sheet-move {
+  gap: 10px;
+  padding: 7px 10px 8px 8px;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.collection-peek-moves .sheet-move-icon {
+  align-self: start;
+  width: 38px;
+  height: 38px;
+}
+
+.collection-peek-moves .sheet-move-icon .art-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.collection-peek-moves .sheet-move-kind {
+  font-size: 10px;
+}
+
+.collection-peek-moves .sheet-move-name {
+  font-size: 15px;
+}
+
+.collection-peek-moves .sheet-move-mark {
+  align-self: start;
+  padding: 4px 7px;
+  font-size: 14px;
+}
+
+/* Weightless, so the foot that sticks in a short window (above) still wins. */
+:where(.collection-peek-foot) {
+  position: relative;
+  z-index: 2;
+}
+
+.collection-peek-foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
   align-self: end;
+}
+
+.collection-peek-open {
   width: 100%;
   min-height: 48px;
   font-size: 17px;
+}
+
+/* The question stands over the foot, so the peek keeps its height. */
+.collection-peek-foot > .notice {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  box-shadow: 0 0 24px 10px rgb(4 11 22 / 0.7);
+}
+
+.collection-peek-foot > .notice p {
+  margin: 0;
+}
+
+.collection-peek-foot .notice-actions {
+  width: 100%;
+}
+
+.collection-peek-foot .notice-actions .button {
+  flex: 1;
+}
+
+.collection-peek-payment {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A window short of a full 1080px screen draws the same peek a size down. */
+@media (min-width: 1081px) and (max-height: 1000px) {
+  .collection-peek {
+    gap: 10px;
+    padding-bottom: 14px;
+  }
+
+  .collection-peek-top,
+  .collection-peek-bottom {
+    grid-template-columns: 144px minmax(0, 1fr);
+  }
+
+  .collection-peek-face .member-art .sprite {
+    scale: 0.67;
+  }
+
+  .collection-peek-facts {
+    gap: 8px;
+  }
+
+  .collection-peek-class > div {
+    padding-block: 3px;
+  }
+
+  .collection-peek-class .art-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .collection-peek-bottom .stat-diamond {
+    max-width: 124px;
+  }
+
+  .collection-peek-open {
+    min-height: 42px;
+  }
 }
 
 /* A narrower peek (a 1440px screen) keeps both columns with everything drawn smaller, so it still
@@ -13555,6 +14731,15 @@ button.incubator-pod[data-state="free"]:hover {
 
   .collection-peek-face .member-art .sprite {
     scale: 0.58;
+  }
+
+  /* Nothing under the emblems here, so the portrait sets the height. */
+  .book .collection-peek-top {
+    grid-template-columns: 108px minmax(0, 1fr);
+  }
+
+  .book .collection-peek-face .member-art .sprite {
+    scale: 0.5;
   }
 
   .collection-peek-facts {
@@ -13605,13 +14790,69 @@ button.incubator-pod[data-state="free"]:hover {
     gap: 10px;
   }
 
+  .collection-peek-bottom .stat-diamond {
+    max-width: 108px;
+  }
+
   .collection-peek-line {
     padding-inline: 4px;
+  }
+
+  /* The words run under the icon, across the whole row. */
+  .collection-peek-moves .sheet-move {
+    gap: 3px 8px;
+    padding: 5px 8px 6px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .collection-peek-moves .sheet-move-body {
+    display: contents;
+  }
+
+  .collection-peek-moves .sheet-move-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .collection-peek-moves .sheet-move-icon .art-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .collection-peek-moves .sheet-move-head {
+    display: grid;
+  }
+
+  .collection-peek-moves :is(p, .sheet-effects) {
+    grid-column: 1 / -1;
+  }
+
+  .collection-peek-moves .sheet-move-mark {
+    grid-row: 1;
+    grid-column: 3;
+    align-self: center;
   }
 
   .collection-peek-line .line-needs {
     min-width: 0;
     width: 100%;
+  }
+}
+
+/* Narrow and short at once, the longest skills need the last spare pixels. */
+@media (min-width: 1081px) and (max-width: 1700px) and (max-height: 1000px) {
+  .collection-peek {
+    row-gap: 7px;
+    padding-block: 12px;
+  }
+
+  .collection-peek-class > div {
+    padding-block: 2px;
+  }
+
+  .collection-peek-open {
+    min-height: 38px;
   }
 }
 
@@ -13700,97 +14941,9 @@ button.incubator-pod[data-state="free"]:hover {
   }
 }
 
-/* The Jogress as a formula: two Champions, a plus and what they become. */
-.fusion {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 18px;
-}
-
-.fusion-formula {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.fusion-slot {
-  display: grid;
-  place-items: end center;
-  width: 76px;
-  height: 76px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: radial-gradient(circle at 50% 72%, #fff 15%, color-mix(in oklab, var(--c) 30%, #fff));
-}
-
-.fusion-slot[data-empty="true"] {
-  place-items: center;
-  border: 2px dashed var(--rim-strong);
-  background: rgb(255 255 255 / 0.03);
-  color: var(--ink-dim);
-  font-family: var(--head);
-  font-size: 28px;
-  font-weight: 800;
-}
-
-.fusion-op {
-  color: var(--gold);
-  font-family: var(--head);
-  font-size: 26px;
-  font-weight: 800;
-}
-
-.fusion-side {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-.fusion-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 12px 0 4px;
-  border: 1px solid var(--rim);
-  border-radius: 4px;
-  background: rgb(255 255 255 / 0.04);
-  cursor: pointer;
-}
-
-.fusion-pick:hover {
-  border-color: var(--rim-strong);
-}
-
-.fusion-pick[aria-pressed="true"] {
-  border-color: var(--gold);
-  background: rgb(242 194 48 / 0.1);
-  box-shadow: inset 0 0 0 1px var(--gold);
-}
-
-.fusion-pick-name {
-  font-family: var(--head);
-  font-size: 14px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.fusion-go {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.fusion-go p {
-  margin: 0;
-}
-
-/* Below the full layout the peek drops beneath the grid, the filters share one row and the
-   Jogress stacks. */
+/* Below the full layout the peek drops beneath the grid and the filters share one row. */
 @media (max-width: 1080px) {
-  .collection-room,
-  .fusion {
+  .collection-room {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -13798,6 +14951,18 @@ button.incubator-pod[data-state="free"]:hover {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
+  }
+
+  .collection-head > .collection-filters {
+    flex: 1 1 100%;
+  }
+
+  .book .collection-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .collection-head .filter-pick {
+    max-width: none;
   }
 
   .filter-pick-key {
@@ -13847,10 +15012,6 @@ button.incubator-pod[data-state="free"]:hover {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: 148px;
     gap: 8px;
-  }
-
-  .fusion-formula {
-    justify-content: center;
   }
 }
 
@@ -14259,8 +15420,7 @@ button.incubator-pod[data-state="free"]:hover {
   mask-position: center;
 }
 
-/* A door's glass blurs what is behind it, and Chrome draws no mask over that: its own cut shape
-   opens from the left instead. */
+/* A door opens by its own cut shape, from the left. */
 .game-arriving .menu-button {
   --arrive-at: calc(220ms + var(--nth, 0) * 40ms);
   --arrive-ms: 200ms;

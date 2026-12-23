@@ -1,39 +1,24 @@
-import {
-  classification,
-  fill,
-  hub,
-  hubArt,
-  type IconArt,
-  sprites,
-  texts,
-  world,
-} from '@dmi/content'
+import { fill, hub, hubArt, type IconArt, sprites, texts, world } from '@dmi/content'
 import {
   BITS_PER_EGG,
   breakChance,
   DNA_PER_EGG,
   EGG_LIMIT,
   experienceToNext,
-  fuse,
   hatchDurationMs,
   MAX_UPGRADE,
   type Milestone,
+  naturalStats,
   type PotionKind,
+  RELEASE_BITS,
   recycleEnergy,
+  releaseRefusal,
   SIZE_RANGES,
   sizeRange,
   upgradeCost,
 } from '@dmi/game'
 import type { AdminAccess, DigimonView, GameState } from '@dmi/protocol'
-import {
-  type CSSProperties,
-  memo,
-  type ReactNode,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { type CSSProperties, memo, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Api } from '../api'
 import { isHunting } from '../battle/scene'
 import { expandFrom, Projected } from '../motion'
@@ -41,20 +26,17 @@ import {
   ArtIcon,
   BackButton,
   Bar,
-  Closeup,
   Confirm,
   DiscordMark,
-  Emblem,
   formatDuration,
   formatLevels,
   formatNumber,
-  formatSize,
   GradeGem,
   HubDweller,
   Icon,
-  LevelSeal,
   LineArt,
   Portrait,
+  revealOnPhone,
   TamerFigure,
   TamerPortrait,
   useDismiss,
@@ -62,18 +44,22 @@ import {
 } from '../ui'
 import { AccountScreen } from './account'
 import { AdminScreen } from './admin'
+import { BookScreen } from './book'
+import { type Facet, type Filters, NoneLeft, passes, SpeciesFilters } from './filters'
 import type { Act, Run } from './Game'
 import { HuntsScreen } from './hunts'
 import { IncubatorPod, IncubatorStatus } from './incubator'
-import { lineageOf } from './lineage'
 import { DigimonFace, POTION_ICONS, PotionsControl } from './panels'
+import { ClassRows, PeekMoves, PeekNext } from './peek'
 import { DigimonSheet, FavoriteStar, Quality, StatDiamond, StepForm } from './sheet'
+import { useStageHp } from './stage-hp'
 import { TeamScreen } from './team'
 import { DigimonTile } from './tile'
 
 export type ScreenId =
   | 'team'
   | 'collection'
+  | 'book'
   | 'eggs'
   | 'items'
   | 'tamers'
@@ -104,6 +90,7 @@ export interface ScreenProps {
 const SCREENS: Record<ScreenId, { title: string; icon: IconArt }> = {
   team: { title: texts.ui.teamScreen.title, icon: 'team' },
   collection: { title: texts.ui.collection.title, icon: 'collection' },
+  book: { title: texts.ui.book.title, icon: 'book' },
   eggs: { title: texts.ui.eggs.title, icon: 'eggs' },
   items: { title: texts.ui.resources.items, icon: 'items' },
   tamers: { title: texts.ui.tamersScreen.title, icon: 'tamers' },
@@ -147,6 +134,7 @@ export const Screens = memo(function Screens(
       <div className="screen-scroll">
         {props.screen === 'team' ? <TeamScreen {...props} /> : null}
         {props.screen === 'collection' ? <CollectionScreen {...props} /> : null}
+        {props.screen === 'book' ? <BookScreen {...props} /> : null}
         {props.screen === 'eggs' ? <EggsScreen {...props} /> : null}
         {props.screen === 'items' ? <ItemsScreen {...props} /> : null}
         {props.screen === 'tamers' ? <TamersScreen {...props} /> : null}
@@ -163,75 +151,9 @@ export const Screens = memo(function Screens(
 const SIZE_MIN = Math.min(...Object.values(SIZE_RANGES).map(({ min }) => min))
 const SIZE_MAX = Math.max(...Object.values(SIZE_RANGES).map(({ max }) => max))
 
-// The three emblems of what a form is, each over its kind and name, one to a row.
-function ClassRows({ species }: { species: string }) {
-  const entry = world.species[species]
-  const kind = classification[species]
-  if (!entry) return null
-  const row = (label: string, emblem: ReactNode, value: string) => (
-    <div>
-      {emblem}
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  )
-  return (
-    <dl className="sheet-panel collection-peek-class" aria-label={texts.ui.sheet.classification}>
-      {row(
-        texts.ui.sheet.affinity,
-        <Emblem kind="affinity" id={entry.affinity} size={32} />,
-        texts.ui.collection.affinity[entry.affinity],
-      )}
-      {kind ? (
-        <>
-          {row(
-            texts.ui.sheet.element,
-            <Emblem kind="element" id={kind.element} size={32} />,
-            texts.elements[kind.element],
-          )}
-          {row(
-            texts.ui.sheet.subspecies,
-            <Emblem kind="subspecies" id={kind.subspecies} size={32} />,
-            texts.subspecies[kind.subspecies],
-          )}
-        </>
-      ) : null}
-    </dl>
-  )
-}
-
-// Each way forward from the picked Digimon on its platform of light, as the sheet's line draws it,
-// without the line itself. A Jogress names its partner, since there is no rail to stand it on.
-function PeekNext({ digimon, state }: { digimon: DigimonView; state: GameState }) {
-  const { next } = lineageOf(digimon.species, world)
-  const forked = next.length > 1
-  return (
-    <section className="collection-peek-next" aria-label={texts.ui.collection.next}>
-      <h4 className="sheet-label">{texts.ui.collection.next}</h4>
-      <div className="sheet-panel line collection-peek-line" data-forked={forked}>
-        {next.length ? (
-          next.map(({ step }) => (
-            <div key={step.species} className="collection-peek-step">
-              <StepForm step={step} digimon={digimon} state={state} compact={forked} />
-              {step.partner ? (
-                <span className="collection-peek-partner">
-                  <span aria-hidden="true">+</span>
-                  <Closeup species={step.partner} width={28} height={26} whole />
-                  {texts.species[step.partner] ?? step.partner}
-                </span>
-              ) : null}
-            </div>
-          ))
-        ) : (
-          <p className="muted small collection-peek-last">{texts.ui.collection.lastStage}</p>
-        )}
-      </div>
-    </section>
-  )
-}
-
 // The picked Digimon as a small sheet: its name and favorite, the framed portrait beside what it
-// is and the quality of its egg, its profile beside its next step, and the way into the full sheet.
+// is and the quality of its egg, its profile beside its next step, what it does in battle, and the
+// way into the full sheet.
 function CollectionPeek(props: {
   id?: string | undefined
   digimon: DigimonView
@@ -239,11 +161,16 @@ function CollectionPeek(props: {
   api: Api
   act: Act
   onOpen: () => void
+  onRelease: () => void
 }) {
   const { id, digimon, state, api, act, onOpen } = props
+  const hp = useStageHp(digimon)
+  const [releasing, setReleasing] = useState(false)
+  const refusal = releaseRefusal({ digimon, team: state.farm.team, owned: state.digimon.length })
   const species = world.species[digimon.species]
   if (!species) return null
   const name = texts.species[digimon.species] ?? digimon.species
+  const { ski } = naturalStats({ ...species, level: digimon.level, size: digimon.size })
   return (
     <article id={id} className="collection-peek" data-affinity={species.affinity} aria-label={name}>
       <header className="collection-peek-head">
@@ -258,7 +185,7 @@ function CollectionPeek(props: {
         />
       </header>
       <div className="collection-peek-top">
-        <span className={`member collection-peek-face ${digimon.hp === 0 ? 'member-fallen' : ''}`}>
+        <span className={`member collection-peek-face ${hp === 0 ? 'member-fallen' : ''}`}>
           <DigimonFace digimon={digimon} bare />
         </span>
         <div className="collection-peek-facts">
@@ -268,157 +195,57 @@ function CollectionPeek(props: {
       </div>
       <div className="collection-peek-bottom">
         <StatDiamond species={digimon.species} />
-        <PeekNext digimon={digimon} state={state} />
+        <PeekNext
+          species={digimon.species}
+          form={(step) => <StepForm step={step} digimon={digimon} state={state} compact />}
+        />
       </div>
-      <button className="button button-primary collection-peek-open" type="button" onClick={onOpen}>
-        {texts.ui.collection.open}
-      </button>
+      <PeekMoves species={digimon.species} executor={{ ski, level: digimon.level }} />
+      <div className="collection-peek-foot">
+        <button
+          className="button button-primary collection-peek-open"
+          type="button"
+          onClick={onOpen}
+        >
+          {texts.ui.collection.open}
+        </button>
+        <button
+          className="button collection-peek-release"
+          type="button"
+          disabled={refusal !== null}
+          title={refusal ? texts.errors[refusal] : undefined}
+          onClick={() => setReleasing(true)}
+        >
+          {texts.ui.collection.release}
+        </button>
+        {releasing && !refusal ? (
+          <Confirm
+            title={fill(texts.ui.collection.releaseTitle, { name })}
+            confirm={texts.ui.collection.release}
+            onCancel={() => setReleasing(false)}
+            onConfirm={() => {
+              setReleasing(false)
+              props.onRelease()
+            }}
+          >
+            <p>{texts.ui.collection.releaseWarning}</p>
+            <p className="collection-peek-payment">
+              <ArtIcon name="bits" size={26} />
+              <span className="numeric">+{formatNumber(RELEASE_BITS)}</span>
+              {texts.ui.collection.releaseBits}
+            </p>
+          </Confirm>
+        ) : null}
+      </div>
     </article>
   )
 }
 
-type Facet = 'affinity' | 'element' | 'subspecies'
-const FACETS: readonly Facet[] = ['affinity', 'element', 'subspecies']
-type Filters = Partial<Record<Facet, string>>
-
-function facetOf(species: string, facet: Facet): string | undefined {
-  return facet === 'affinity' ? world.species[species]?.affinity : classification[species]?.[facet]
-}
-
-// Every id a facet can take, in the order its names are listed.
-function facetNames(facet: Facet): Readonly<Record<string, string>> {
-  return facet === 'affinity'
-    ? texts.ui.collection.affinity
-    : facet === 'element'
-      ? texts.elements
-      : texts.subspecies
-}
-
-function facetName(facet: Facet, id: string) {
-  return facetNames(facet)[id] ?? id
-}
-
-const facetLabel: Record<Facet, string> = {
-  affinity: texts.ui.sheet.affinity,
-  element: texts.ui.sheet.element,
-  subspecies: texts.ui.sheet.subspecies,
-}
-
-function FacetEmblem({ facet, id, size }: { facet: Facet; id: string; size: number }) {
-  // The facet's ids are the emblem's: `facetOf` reads them from the same classification.
-  return <Emblem kind={facet} id={id as never} size={size} />
-}
-
-// One filter as a key that opens its list: the kind on top, the pick (or "all") under it. The list
-// holds everything the kind can be, each with how many of the Digimon the other filters leave are.
-function FilterPick(props: {
-  facet: Facet
-  value: string | undefined
-  options: { id: string; count: number }[]
-  open: boolean
-  onToggle: () => void
-  onPick: (id: string | undefined) => void
-}) {
-  const { facet, value, options, open } = props
-  const listId = useId()
-  return (
-    <div className="filter-pick" data-open={open}>
-      <button
-        type="button"
-        className="filter-pick-key"
-        aria-expanded={open}
-        aria-controls={listId}
-        data-on={value !== undefined}
-        onClick={props.onToggle}
-      >
-        {value ? <FacetEmblem facet={facet} id={value} size={28} /> : null}
-        <span className="filter-pick-text">
-          <span className="filter-pick-label">{facetLabel[facet]}</span>
-          <span className="filter-pick-value">
-            {value ? facetName(facet, value) : texts.ui.collection.allOf[facet]}
-          </span>
-        </span>
-        <span className="filter-pick-caret" aria-hidden="true" />
-      </button>
-      {open ? (
-        <ul id={listId} className="filter-pick-list" aria-label={facetLabel[facet]}>
-          <li>
-            <button
-              type="button"
-              aria-pressed={value === undefined}
-              onClick={() => props.onPick(undefined)}
-            >
-              <span className="filter-pick-none" aria-hidden="true" />
-              {texts.ui.collection.allOf[facet]}
-            </button>
-          </li>
-          {options.map(({ id, count }) => (
-            <li key={id}>
-              <button
-                type="button"
-                aria-pressed={value === id}
-                data-none={count === 0}
-                onClick={() => props.onPick(id)}
-              >
-                <FacetEmblem facet={facet} id={id} size={26} />
-                {facetName(facet, id)}
-                <span className="filter-count numeric" aria-hidden="true">
-                  {count}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  )
-}
-
-// The three filters in one row, one list open at a time; a press elsewhere or Escape closes it,
-// and Escape then leaves the window open.
-function CollectionFilters(props: {
-  digimon: DigimonView[]
-  filters: Filters
-  onChange: (filters: Filters) => void
-}) {
-  const { digimon, filters } = props
-  const [open, setOpen] = useState<Facet | null>(null)
-  const row = useRef<HTMLDivElement>(null)
-  useDismiss(open !== null, row, () => setOpen(null))
-  const optionsOf = (facet: Facet) => {
-    const counts = new Map(Object.keys(facetNames(facet)).map((id) => [id, 0]))
-    for (const each of digimon) {
-      const others = FACETS.every(
-        (other) =>
-          other === facet || !filters[other] || facetOf(each.species, other) === filters[other],
-      )
-      const id = facetOf(each.species, facet)
-      if (others && id) counts.set(id, (counts.get(id) ?? 0) + 1)
-    }
-    return [...counts].map(([id, count]) => ({ id, count }))
-  }
-  return (
-    <div ref={row} className="collection-filters">
-      {FACETS.map((facet) => (
-        <FilterPick
-          key={facet}
-          facet={facet}
-          value={filters[facet]}
-          options={optionsOf(facet)}
-          open={open === facet}
-          onToggle={() => setOpen(open === facet ? null : facet)}
-          onPick={(id) => {
-            props.onChange({ ...filters, [facet]: id })
-            setOpen(null)
-          }}
-        />
-      ))}
-    </div>
-  )
-}
+// The stages are the book's: here the Digimon are the player's own, by level.
+const COLLECTION_FACETS: readonly Facet[] = ['affinity', 'element', 'subspecies']
 
 function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
-  const { state, api, run, act } = props
+  const { state, api, act } = props
   // Highest level first; the sort is stable, so ties keep the order they were hatched in.
   const sorted = [...state.digimon].sort((a, b) => b.level - a.level)
   // `focus` opens it on one Digimon: the newborn the incubator's nest shows.
@@ -434,9 +261,7 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
   const view = useRef<HTMLDivElement>(null)
   // The sheet grows out of the peek's place.
   const openedFrom = useRef<DOMRect | null>(null)
-  const shown = sorted.filter(({ species }) =>
-    FACETS.every((facet) => !filters[facet] || facetOf(species, facet) === filters[facet]),
-  )
+  const shown = sorted.filter(({ species }) => passes(species, filters))
   const digimon =
     (reading ? state.digimon.find(({ id }) => id === selected) : undefined) ??
     shown.find(({ id }) => id === selected) ??
@@ -449,6 +274,12 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
   const pick = (id: string) => {
     setSelected(id)
     revealOnPhone(peekId)
+  }
+  // The next tile takes the place of the one that left.
+  const release = async (id: string) => {
+    const at = shown.findIndex((each) => each.id === id)
+    const next = shown[at + 1] ?? shown[at - 1]
+    if ((await act(() => api.releaseDigimon(id))) && next) setSelected(next.id)
   }
   // Either view swaps in where the other was scrolled to, so each opens at its own top.
   const read = (open: boolean) => {
@@ -478,7 +309,15 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
   }
   return (
     <div className="screen-body screen-fit collection" data-back={back}>
-      <CollectionFilters digimon={state.digimon} filters={filters} onChange={setFilters} />
+      <div className="collection-head">
+        <SpeciesFilters
+          facets={COLLECTION_FACETS}
+          species={state.digimon.map(({ species }) => species)}
+          filters={filters}
+          onChange={setFilters}
+        />
+        <BookDoor known={state.knownSpecies.length} onOpen={() => props.onOpen('book')} />
+      </div>
       <div className="collection-room">
         <div className="screen-block collection-list">
           {shown.length ? (
@@ -488,22 +327,14 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
                   <DigimonTile
                     digimon={each}
                     pressed={each.id === digimon?.id}
+                    onTeam={state.farm.team.includes(each.id)}
                     onClick={() => pick(each.id)}
                   />
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="collection-none">
-              <p className="muted">{texts.ui.collection.none}</p>
-              <button
-                type="button"
-                className="button button-small button-quiet"
-                onClick={() => setFilters({})}
-              >
-                {texts.ui.collection.clear}
-              </button>
-            </div>
+            <NoneLeft onClear={() => setFilters({})} />
           )}
         </div>
         {digimon ? (
@@ -516,164 +347,31 @@ function CollectionScreen(props: ScreenProps & { focus?: string | undefined }) {
                 api={api}
                 act={act}
                 onOpen={() => read(true)}
+                onRelease={() => void release(each.id)}
               />
             )}
           </Projected>
         ) : null}
       </div>
-      <Jogress state={state} api={api} act={act} run={run} onFused={setSelected} />
     </div>
   )
 }
 
-// Two Champions of a recipe fuse into one (J1): the pair, a plus and the result as a formula,
-// the Champions to pick from beside it.
-function Jogress(props: {
-  state: GameState
-  api: Api
-  act: Act
-  run: ScreenProps['run']
-  onFused: (id: string) => void
-}) {
-  const { state, api, act, run } = props
-  const [fusion, setFusion] = useState<string[]>([])
-  const [confirming, setConfirming] = useState(false)
-  const parents = fusion.flatMap((id) => state.digimon.filter((each) => each.id === id))
-  const recipe = (() => {
-    const [a, b] = parents.map((each) => each.species)
-    return world.recipes.find(({ parents: [x, y] }) => (x === a && y === b) || (x === b && y === a))
-  })()
-  const [first, second] = parents
-  const chips = recipe ? (state.inventory.chips[recipe.chip] ?? 0) : 0
-  const preview =
-    recipe && first && second
-      ? fuse({ first, second, recipe, chips: Math.max(chips, recipe.chipCost) })
-      : null
-  // J11: the parents may be in the team; the Jogress takes them out.
-  const champions = state.digimon.filter(
-    ({ species }) => world.species[species]?.stage === 'champion',
-  )
-  if (champions.length < 2) return null
-  const slot = (species: string | undefined) => (
-    <span
-      className="fusion-slot"
-      data-affinity={species ? (world.species[species]?.affinity ?? 'free') : 'free'}
-      data-empty={!species}
-    >
-      {species ? <Portrait species={species} height={60} animate /> : '?'}
-    </span>
-  )
+// The way into the book, in the filters' key: its name over how much of it is filled.
+function BookDoor(props: { known: number; onOpen: () => void }) {
   return (
-    <section className="screen-block fusion" aria-label={texts.ui.collection.fuse}>
-      <div className="fusion-formula" aria-hidden="true">
-        {slot(first?.species)}
-        <span className="fusion-op">+</span>
-        {slot(second?.species)}
-        <span className="fusion-op">→</span>
-        {slot(recipe?.result)}
-      </div>
-      <div className="fusion-side">
-        <div className="screen-block-head">
-          <h3 className="screen-block-title">{texts.ui.collection.fuse}</h3>
-          <span className="muted small">{texts.ui.collection.fusePick}</span>
-        </div>
-        <div className="fusion-picks">
-          {champions.map((each) => {
-            const name = texts.species[each.species] ?? each.species
-            const level = fill(texts.ui.team.level, { level: formatNumber(each.level) })
-            return (
-              <button
-                key={each.id}
-                type="button"
-                className="fusion-pick"
-                data-affinity={world.species[each.species]?.affinity ?? 'free'}
-                aria-label={`${name} ${level}`}
-                aria-pressed={fusion.includes(each.id)}
-                onClick={() => {
-                  // A confirmation answers one pair; a new pick asks again.
-                  setConfirming(false)
-                  setFusion((current) =>
-                    current.includes(each.id)
-                      ? current.filter((id) => id !== each.id)
-                      : [...current, each.id].slice(-2),
-                  )
-                }}
-              >
-                <Portrait species={each.species} height={30} />
-                <span className="fusion-pick-name">{name}</span>
-                <LevelSeal level={each.level} />
-              </button>
-            )
+    <button type="button" className="filter-pick-key collection-book-door" onClick={props.onOpen}>
+      <ArtIcon name="book" size={32} />
+      <span className="filter-pick-text">
+        <span className="filter-pick-label">{texts.ui.book.title}</span>
+        <span className="filter-pick-value numeric">
+          {fill(texts.ui.book.count, {
+            known: props.known,
+            total: Object.keys(world.species).length,
           })}
-        </div>
-        {recipe && first && second ? (
-          <div className="fusion-go">
-            {first.level < recipe.level || second.level < recipe.level ? (
-              <p className="muted small">
-                {fill(texts.ui.collection.fuseLevel, { level: recipe.level })}
-              </p>
-            ) : chips < recipe.chipCost ? (
-              <p className="muted small">
-                {fill(texts.ui.collection.fuseChips, {
-                  chips: formatNumber(recipe.chipCost),
-                  have: formatNumber(chips),
-                })}
-              </p>
-            ) : null}
-            <button
-              className="button button-primary"
-              type="button"
-              disabled={
-                first.level < recipe.level || second.level < recipe.level || chips < recipe.chipCost
-              }
-              onClick={() => setConfirming(true)}
-            >
-              {fill(texts.ui.collection.fuseInto, {
-                species: texts.species[recipe.result] ?? recipe.result,
-              })}
-            </button>
-          </div>
-        ) : null}
-      </div>
-      {recipe && first && second && confirming && preview?.kind === 'fused' ? (
-        <Confirm
-          title={fill(texts.ui.collection.fuseTitle, {
-            species: texts.species[recipe.result] ?? recipe.result,
-          })}
-          confirm={texts.ui.collection.fuseConfirm}
-          // J2 and INV8: a favorite parent locks the confirmation for 5 s.
-          {...(first.favorite || second.favorite ? { lockSeconds: 5 } : {})}
-          onCancel={() => setConfirming(false)}
-          onConfirm={async () => {
-            setConfirming(false)
-            const response = await run(() => api.fuse(first.id, second.id))
-            if (response) {
-              await act(async () => response.state)
-              setFusion([])
-              props.onFused(response.result.digimon)
-            }
-          }}
-        >
-          <p>
-            {fill(texts.ui.collection.fusePreview, {
-              level: formatNumber(preview.digimon.level),
-              size: formatSize(preview.digimon.size),
-              grade: preview.digimon.origin?.grade ?? '',
-              chips: formatNumber(recipe.chipCost),
-            })}
-          </p>
-          <p className="error">
-            {fill(texts.ui.collection.fuseWarning, {
-              first: texts.species[first.species] ?? first.species,
-              second: texts.species[second.species] ?? second.species,
-            })}
-          </p>
-          {first.favorite || second.favorite ? (
-            <p className="error">{texts.ui.collection.fuseFavorite}</p>
-          ) : null}
-        </Confirm>
-      ) : null}
-    </section>
+        </span>
+      </span>
+    </button>
   )
 }
 
@@ -1670,17 +1368,6 @@ function TamersScreen({ state, api, act }: ScreenProps) {
         })}
       </ul>
     </div>
-  )
-}
-
-// On a phone the detail sits under its list, out of sight of the tile just tapped.
-function revealOnPhone(id: string) {
-  if (!window.matchMedia?.('(max-width: 1080px)').matches) return
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  requestAnimationFrame(() =>
-    document
-      .getElementById(id)
-      ?.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }),
   )
 }
 

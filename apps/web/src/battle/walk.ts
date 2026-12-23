@@ -5,6 +5,8 @@ import { type BattleLog, REST_MS } from '@dmi/game'
 export const WALK_MS = 1000
 /** The walk into another stretch is longer and slower: the ground dissolves under it. */
 export const CROSS_MS = 1700
+/** The walk of a team that starts over takes most of the rest, for the stage to open on it. */
+export const FRESH_WALK_MS = 1500
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const smooth = (t: number) => t * t * (3 - 2 * t)

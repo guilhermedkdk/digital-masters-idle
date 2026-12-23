@@ -49,3 +49,36 @@ export function formConflicts(
   }
   return members.filter((each) => out.includes(each.id)).map((each) => each.id)
 }
+
+export type ReleaseRefusal = 'in-team' | 'favorite' | 'last-digimon'
+
+/**
+ * Why a Digimon cannot be released, or null when it can: one on the team fights, a favorite is kept
+ * from an accident (INV8) and the last one would leave the account with nobody to field.
+ */
+export function releaseRefusal(input: {
+  digimon: { id: string; favorite: boolean }
+  team: readonly string[]
+  /** How many Digimon the account has, this one included. */
+  owned: number
+}): ReleaseRefusal | null {
+  if (input.team.includes(input.digimon.id)) return 'in-team'
+  if (input.digimon.favorite) return 'favorite'
+  return input.owned <= 1 ? 'last-digimon' : null
+}
+
+/**
+ * The skill order once the team goes from `team` to `next` (C16): the field order until the player
+ * sets another. A set one stands: whoever comes in takes the turn of who left, or the last one.
+ */
+export function carrySkillOrder(input: {
+  team: readonly string[]
+  skillOrder: readonly string[]
+  next: readonly string[]
+}): string[] {
+  const { team, skillOrder, next } = input
+  if (skillOrder.join() === team.join()) return [...next]
+  const coming = next.filter((id) => !skillOrder.includes(id))
+  const carried = skillOrder.flatMap((id) => (next.includes(id) ? id : (coming.shift() ?? [])))
+  return [...carried, ...coming]
+}

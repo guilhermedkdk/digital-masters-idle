@@ -261,6 +261,8 @@ Cada item segue este formato:
 - **O que o jogo faz hoje:** o farm offline da fase 8 continua: metade das recompensas, cota de 6 h por
   dia com a virada à meia-noite de Brasília, sem chefe, 2 min de tolerância depois da última
   requisição e no máximo 3 dias por acerto (Lacunas, Farm offline). Os detalhes eram o DEV-17.
+- **Atualização (2026-12-22):** a derrota não encerra mais o offline, e a aba escondida conta como
+  online (DEV-75).
 - **Pergunta:** o alfa pode ter o farm offline com essas referências? Se sim, quais detalhes da
   PROG16 a PROG20 valem para ele?
 
@@ -331,11 +333,18 @@ Cada item segue este formato:
   componentes de Jogress no nível 75 ("não reduzir automaticamente a 45"), mesmo com o Ultimate
   convencional no 45 (E11, ECO22).
 - **O que o GDD diz:** XP9, XP10, T12, BAL2, J4 e J7.
-- **O que o jogo faz hoje (provisório):** conta e Tamer recebem a XP-B por abate e os Digimon, a
-  XP-Alpha. A reserva dos componentes de uma Jogress é somada na reserva do resultado, sem virar
+- **O que o jogo faz hoje (provisório):** o Tamer ativo recebe por abate a mesma XP-Alpha de cada
+  Digimon, por decisão do responsável pelo desenvolvimento em 2026-12-22, à frente do GDD (XP10 e T12
+  o deixam na XP-B): com a mesma curva de níveis (XP4), Tamer e Digimon sobem no mesmo passo. A conta
+  segue na XP-B. A reserva dos componentes de uma Jogress é somada na reserva do resultado, sem virar
   XP de progressão. A Jogress pede componentes no nível 75.
-- **Pergunta:** a conta e o Tamer passam à XP-Alpha? O que acontece com a reserva na Jogress? O
-  requisito da Jogress muda no Alpha?
+- **A investigar, a conta:** o responsável pelo desenvolvimento manteve a conta na XP-B por enquanto
+  e pede que o game design avalie o melhor. Na XP-B ela ganha por abate 2,7 vezes a XP de cada
+  Digimon e do Tamer até o nível 5 do inimigo e 4,6 vezes no 25, com a mesma curva de níveis (XP4).
+  Na XP-Alpha os três subiriam no mesmo passo, mas os mapas, que abrem pelo nível da conta (PVE20),
+  e os marcos dela (PROG2) demorariam de 2,7 a 4,6 vezes mais nessa faixa.
+- **Pergunta:** o GDD confirma o Tamer na XP-Alpha? A conta fica na XP-B, passa à XP-Alpha ou ganha um
+  valor próprio? O que acontece com a reserva na Jogress? O requisito da Jogress muda no Alpha?
 
 ### DEV-48 · Apropriação da Lillymon na cura contínua e na cura de passiva
 
@@ -474,7 +483,7 @@ Cada item segue este formato:
   para parte das formas.
 - **O que o GDD diz:** `docs/game-design/art/emblems/`.
 - **O que o jogo faz hoje:** usa os emblemas como vieram, sem molduras extras nem papel.
-- **Pergunta:** a arte pode ser revista nesses três pontos? O papel vai ser definido para as 64 formas?
+- **Pergunta:** a arte pode ser revista nesses três pontos? O papel das formas segue no DEV-74.
 
 ### DEV-60 · A interface do jogo em marinho e ciano, fora da paleta da landing
 
@@ -642,12 +651,100 @@ Cada item segue este formato:
   produtividade de tickets. A HUNT6 fala em "não acumular rolagens offline" e "fronteira exata da
   rolagem".
 - **O que o jogo faz hoje (provisório):** o clique larga a batalha comum em curso, que não paga nada, e
-  o chefe entra depois do intervalo de 2 s; depois do clique, sair do mapa ou trocar de equipe já
-  conta como desistência; no Hub a barra cheia aparece pausada, sem o botão.
+  o chefe entra depois do intervalo de 2 s; com o chefe em campo, sair do mapa conta
+  como desistência e a equipe fica travada (DEV-73); no Hub a barra cheia aparece pausada, sem o botão.
+- **Atualização (2026-12-22):** o responsável decidiu a pergunta 3: a batalha em curso termina, paga
+  o que rendeu, e o chefe é a batalha seguinte. As regras novas do chamado estão no DEV-75.
 - **Perguntas:** (1) publicar a HUNT5 e corrigir os trechos acima; (2) com `b = 1`, o teto ideal de
   tickets por hora (`6 × b × p`) sobe de 0,59, 0,99 e 1,39 para 0,90, 1,50 e 2,10 nos Mapas 1 a 3, e
   DNA, ovos, bits e XP de chefe sobem na mesma proporção (até 52%): é o que se quer, ou as chances
   mudam junto? (3) o clique interrompe a batalha comum, como hoje, ou espera ela acabar?
+
+### DEV-73 · A ordem de habilidades tem tela própria, e a equipe trava contra o chefe
+
+- **Origem:** pedido do responsável pelo desenvolvimento, 2026-12-21; retorno dos testers e nova decisão
+  dele, 2026-12-23.
+- **O que acontece:** arrastar um Digimon muda a posição em campo, e os testers pediram um lugar próprio
+  para a ordem de habilidades. Ela agora se arrasta numa fila na mesa, junto da mão.
+- **O que o GDD diz:** C16: formação e ordem de habilidades são permutações independentes; a ordem de
+  campo é o padrão se não houver outra configurada.
+  O GDD trava a equipe só na Hunt (HUNT10), não no chefe do Digimundo.
+- **O que o jogo faz hoje (provisório):** enquanto as duas ordens são iguais, a de habilidades acompanha
+  a formação; depois de editada, fica como o jogador deixou, quem entra herda a vez de quem saiu e quem
+  entra numa vaga dispara por último. Durante a batalha do chefe, equipe,
+  posição e ordem de habilidades ficam travadas; com ele na fila, mudar a equipe desfaz o chamado
+  (DEV-75) e mudar só a ordem de habilidades não. Trocar de Tamer, evoluir quem está em campo e sair do
+  mapa continuam valendo como desistência.
+- **Perguntas:** (1) ratificar a fila e a regra de quem entra; (2) ratificar a trava contra o chefe; (3) o
+  Tamer trava junto, como na Hunt, ou trocá-lo segue sendo desistência?
+
+### DEV-74 · O papel de cada forma: tanque, DPS, suporte
+
+- **Origem:** pedido do responsável pelo desenvolvimento, no Livro do Conhecimento, 2026-12-22; separado
+  do DEV-59.
+- **O que acontece:** o livro existe para o jogador escolher quais Digimon fazer pela função de cada um,
+  e não há função cadastrada por forma.
+- **O que o GDD diz:** Digi-C10.2: tanque, DPS e suporte são funções, com composição livre. Só as duplas
+  iniciais têm uma identidade escrita ("Bruiser + debuff DEF", "Cura e escudo").
+- **O que o jogo faz hoje:** mostra o perfil de atributos, a habilidade e a passiva, sem etiqueta.
+- **Pergunta:** quais são os papéis, e qual é o de cada uma das 64 formas?
+
+### DEV-75 · O Digimundo não para mais: chefe na fila, derrota com contagem e aba escondida
+
+- **Origem:** decisões do responsável pelo desenvolvimento, 2026-12-22, já aplicadas.
+- **O que acontece:** o clique em "Enfrentar" cortava a batalha em curso; uma derrota parava o
+  Digimundo até o jogador voltar à mão, e quem deixava o jogo aberto num canto perdia horas; e a aba
+  escondida ou a janela minimizada virava offline em 2 min, com o jogo aberto.
+- **O que o GDD diz:** B7 e B7.1: derrota ou desistência contra o chefe leva ao Hub, com cura gratuita
+  e retomada manual. PROG17 (adiada): a derrota integral interrompe o offline, sem reinício
+  automático. HUNT5 e HUNT6: nada sobre a batalha em curso nem sobre a aba escondida.
+- **O que mudou, por decisão do responsável:**
+  1. **Chefe na fila.** O clique não interrompe nada: a batalha comum termina, paga normalmente, e o
+     chefe é a seguinte. A equipe entra com o HP que sobrou, depois das poções do intervalo.
+  2. **Aviso sem poções.** Sem nenhuma poção no estoque, o clique pergunta antes: comprar poções ou
+     enfrentar assim mesmo.
+  3. **A derrota não leva ao Hub.** Em batalha comum ou contra o chefe, uma contagem de 10 s corre
+     sobre o campo e o Digimundo recomeça sozinho no mesmo mapa, numa batalha comum nova, com a equipe
+     revivida e todos os Digimon da conta curados, como no Hub. O que ela já tinha ganhado fica.
+     Contra o chefe a barra volta do zero, e ele não volta sozinho.
+  4. **Offline também recomeça.** A derrota não encerra mais a progressão offline; a espera gasta a
+     cota de 6 h como o resto do tempo.
+  5. **Aba escondida é online.** Com o jogo aberto em outra aba ou minimizado, o Digimundo rende
+     inteiro e a barra do chefe enche. Offline é só jogo fechado, PC desligado ou suspenso, ou sem
+     internet. A tolerância de 2 min e a ausência de 1 min da HUNT6 seguem iguais.
+- **Escolhas do desenvolvimento, provisórias:** a espera inteira é de 14 s (a palavra "Derrota", os
+  10 s e a caminhada de volta) e conta na barra do chefe depois de uma derrota comum; um chefe chamado
+  que ainda não entrou volta a esperar o clique, com a barra cheia, se a equipe cai antes, sai do mapa
+  ou troca de equipe ou de Tamer; sair no meio da luta contra ele continua sendo desistência, com a
+  barra zerada; trocar a equipe durante a contagem recomeça na hora. Se a tela está atrasada em relação
+  ao servidor, a batalha que o jogador ainda não viu começar dá lugar ao chefe chamado e não paga.
+- **O que isso muda no equilíbrio:** a derrota deixou de custar tempo do jogador e passou a custar 14 s.
+  Uma equipe fraca pode ficar num mapa acima dela e aproveitar as vitórias que conseguir, também nas
+  6 h de offline. E a derrota cura de graça, o que tira valor das poções.
+- **Perguntas:** (1) publicar B7, B7.1, HUNT5 e, quando o offline entrar, PROG17 com essas regras;
+  (2) 14 s é o preço certo de uma derrota, ou ela deve custar mais (uma espera que cresce a cada
+  derrota seguida, menos HP na volta)? (3) o offline deve ter um limite de derrotas seguidas?
+
+### DEV-76 · Liberar um Digimon por 1.000 bits
+
+- **Origem:** decisão do responsável pelo desenvolvimento, 2026-12-23, já aplicada.
+- **O que acontece:** a coleção não tem limite e só cresce, e o jogador não tinha como se desfazer de um
+  Digimon repetido ou fraco.
+- **O que o GDD diz:** INV16: liberar fica fora do MVP, com uma compensação futura sem valor nem
+  material aprovado. INV8: favorito protegido contra descarte acidental.
+- **O que o jogo faz hoje (provisório):** a prévia da coleção tem o botão "Liberar", com confirmação. O
+  Digimon sai para sempre e a conta recebe 1.000 bits, seja qual for o nível, o estágio, a grade ou o
+  tamanho. Quem está na equipe não pode ser liberado.
+- **Escolhas do desenvolvimento, provisórias:** o favorito e o único Digimon da conta também não saem; os
+  chips e a experiência gastos nele não voltam; a espécie continua no Livro do Conhecimento; a equipe
+  salva que o tinha fica bloqueada, como na J11.
+- **O que isso muda no equilíbrio:** 1.000 bits é o preço de um ovo por DNA (ECO11). Chocar e liberar
+  devolve os bits inteiros, e o ovo passa a custar só os 100 de DNA. Os ovos de chefe e de marco, que não
+  custam bits, viram 1.000 bits cada, contra 10 a 100 de energia na reciclagem (INV4).
+- **Perguntas:** (1) publicar a INV16 com a liberação; (2) o valor fica em 1.000 bits fixos, ou muda com
+  grade, nível e estágio? (3) a compensação é em bits, ou em outro material (DNA da linha, energia)?
+- **Sugestão do desenvolvimento:** pagar menos que o preço do ovo pelo Digimon recém-chocado, para
+  chocar e liberar não virar fonte de bits.
 
 ## Encerrados
 

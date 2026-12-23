@@ -181,8 +181,6 @@ p {
     var(--k) 100%,
     0 calc(100% - var(--k))
   );
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
   pointer-events: none;
 }
 

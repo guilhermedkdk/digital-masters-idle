@@ -124,7 +124,7 @@ test('an owner gets in without an invite and manages the list from the game', as
   const added = await dk.request('POST', '/api/admin/allowlist', { who: '@Taichi', note: 'amigo' })
   expect(added.statusCode).toBe(200)
   expect(added.json<InvitedView[]>()).toMatchObject([
-    { username: 'taichi', discordId: null, note: 'amigo', nickname: null },
+    { username: 'taichi', discordId: null, note: 'amigo', account: null },
   ])
 
   const twice = await dk.request('POST', '/api/admin/allowlist', { who: 'taichi' })
@@ -138,7 +138,15 @@ test('an owner gets in without an invite and manages the list from the game', as
   await signInWithDiscord(taichi, TAICHI, 'taichi')
   await signUp(taichi, 'taichi')
   const list = (await dk.request('GET', '/api/admin/allowlist')).json<InvitedView[]>()
-  expect(list).toMatchObject([{ username: 'taichi', discordId: TAICHI, nickname: 'taichi' }])
+  expect(list).toMatchObject([
+    { username: 'taichi', discordId: TAICHI, account: { nickname: 'taichi' } },
+  ])
+
+  const note = `/api/admin/allowlist/${list[0]?.id}/note`
+  const noted = await dk.request('PUT', note, { note: ' testa no celular ' })
+  expect(noted.json<InvitedView[]>()).toMatchObject([{ note: 'testa no celular' }])
+  const cleared = await dk.request('PUT', note, { note: '' })
+  expect(cleared.json<InvitedView[]>()).toMatchObject([{ username: 'taichi', note: null }])
 
   const removed = await dk.request('DELETE', `/api/admin/allowlist/${list[0]?.id}`)
   expect(removed.json()).toEqual([])
@@ -166,6 +174,7 @@ test('a player who is not an owner neither sees nor changes the list', async () 
   for (const [method, url, body] of [
     ['GET', '/api/admin/allowlist', undefined],
     ['POST', '/api/admin/allowlist', { who: '@yamato' }],
+    ['PUT', '/api/admin/allowlist/7f3c0a52-6d0b-4c57-9a43-0d6f0f0f0f0f/note', { note: 'oi' }],
     ['DELETE', '/api/admin/allowlist/7f3c0a52-6d0b-4c57-9a43-0d6f0f0f0f0f', undefined],
   ] as const) {
     const refused = await browser.request(method, url, body)

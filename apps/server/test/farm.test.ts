@@ -70,7 +70,9 @@ test('changing the team restarts the battle with the new members', async () => {
   const changed = await browser.request('PUT', '/api/team', { digimon: [agumon.id] })
   expect(changed.json<GameState>().farm).toMatchObject({
     team: [agumon.id],
-    nextBattleAt: server.now(),
+    // Another encounter, after the walk to it.
+    nextBattleAt: server.now() + 2000,
+    battleIndex: state.farm.battleIndex + 1,
   })
 
   const unknown = await browser.request('PUT', '/api/team', {
@@ -79,7 +81,7 @@ test('changing the team restarts the battle with the new members', async () => {
   expect(unknown.json()).toEqual({ error: 'digimon-not-found' })
 })
 
-test('the skill order is saved apart from the field order, and follows it when omitted', async () => {
+test('the skill order is saved apart from the field order, without a new battle', async () => {
   const { browser, state } = await newPlayer(server, 'taichi')
   const [first, second] = state.digimon.map(({ id }) => id)
   if (!first || !second) throw new Error('no starters')
@@ -92,6 +94,17 @@ test('the skill order is saved apart from the field order, and follows it when o
   expect(swapped.json<GameState>().farm).toMatchObject({
     team: [first, second],
     skillOrder: [second, first],
+    // Common battles use no skill, so the one under way goes on.
+    nextBattleAt: state.farm.nextBattleAt,
+    battleIndex: state.farm.battleIndex,
+  })
+
+  // Another formation keeps the order the player set.
+  const moved = await browser.request('PUT', '/api/team', { digimon: [second, first] })
+  expect(moved.json<GameState>().farm).toMatchObject({
+    team: [second, first],
+    skillOrder: [second, first],
+    battleIndex: state.farm.battleIndex + 1,
   })
 
   const solo = await browser.request('PUT', '/api/team', { digimon: [second] })
@@ -168,7 +181,7 @@ test('the automatic potion is the player’s: under which HP, in steps of ten, a
   expect(odd.statusCode).toBe(400)
 })
 
-test('farming stores HP between requests and a fall of the whole team stops the farm', async () => {
+test('a team that falls while the player is away farms on, and the time away is not lost', async () => {
   const { browser } = await newPlayer(server, 'taichi')
   await fixSeed()
   // A level-1 pair cannot hold the line against the glacier forever.
@@ -176,11 +189,51 @@ test('farming stores HP between requests and a fall of the whole team stops the 
   server.advance(HOUR)
 
   const state = (await browser.request('GET', '/api/me')).json<GameState>()
-  expect(state.sinceLastVisit.defeated).toBe(true)
-  expect(state.farm.status).toBe('stopped')
-  expect(state.digimon.every(({ hp, maxHp }) => hp === maxHp)).toBe(true)
+  expect(state.sinceLastVisit.defeats).toBeGreaterThan(1)
+  expect(state.sinceLastVisit.offlineMs).toBeGreaterThan(HOUR - 4 * 60_000)
+  expect(state.farm).toMatchObject({ status: 'farming', map: 'glacier', leftAt: null })
   const [row] = await server.db.select().from(farms).where(eq(farms.map, 'glacier'))
-  expect(row?.status).toBe('stopped')
+  expect(row?.status).toBe('farming')
+})
+
+test('a defeat heals who is off the team too, and a victory does not', async () => {
+  const { browser } = await newPlayer(server, 'taichi')
+  await fixSeed()
+  const me = async () => (await browser.request('GET', '/api/me')).json<GameState>()
+  const [fighter, bench] = (await me()).digimon
+  if (!fighter || !bench) throw new Error('no pair')
+  await browser.request('PUT', '/api/team', { digimon: [fighter.id] })
+  await server.db.update(digimon).set({ hp: 1 }).where(eq(digimon.id, bench.id))
+  const benchHp = (state: GameState) => state.digimon.find(({ id }) => id === bench.id)?.hp
+
+  await server.db.update(digimon).set({ level: 60 }).where(eq(digimon.id, fighter.id))
+  server.advance(60_000)
+  const won = await me()
+  expect(won.sinceLastVisit).toMatchObject({ defeats: 0 })
+  expect(won.sinceLastVisit.victories).toBeGreaterThan(0)
+  expect(benchHp(won)).toBe(1)
+
+  await server.db.update(digimon).set({ level: 1 }).where(eq(digimon.id, fighter.id))
+  await server.db.update(farms).set({ map: 'glacier' })
+  server.advance(60_000)
+  const lost = await me()
+  expect(lost.sinceLastVisit.defeats).toBeGreaterThan(0)
+  expect(benchHp(lost)).toBe(bench.maxHp)
+})
+
+test('the team keeps the wounds of the battles it fought after a defeat', async () => {
+  // One settlement may hold a defeat and what came after it: only the bench is healed there.
+  const { browser } = await newPlayer(server, 'taichi')
+  await fixSeed()
+  await server.db.delete(inventory)
+  let wounded = false
+  for (let minute = 0; minute < 60 && !wounded; minute++) {
+    server.advance(60_000)
+    const state = (await browser.request('GET', '/api/me')).json<GameState>()
+    const team = state.digimon.filter(({ id }) => state.farm.team.includes(id))
+    wounded = state.sinceLastVisit.defeats > 0 && team.some(({ hp, maxHp }) => hp < maxHp)
+  }
+  expect(wounded).toBe(true)
 })
 
 test('the map tally adds up what the farm pays there, survives the Hub and starts over on another map', async () => {

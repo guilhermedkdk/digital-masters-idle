@@ -25,6 +25,11 @@ _Evite_: login, provedor, método de login
 Quem pode entrar pelo Discord no Alfa, convidado pelo `@` ou pelo ID. Sair da lista fecha a entrada.
 _Evite_: whitelist, convite
 
+**Histórico** (`AccountEvent`, `ActivityLog`):
+O que uma conta fez e o que aconteceu com ela, por 30 dias, visto só pelo responsável. As vitórias
+entram somadas por mapa, e o fim de cada Altar não expira.
+_Evite_: log, registro (o de batalha é outro), auditoria
+
 **Apelido** (`nickname`):
 O nome público da conta, único e fixo.
 _Evite_: nick, username, nome do Tamer
@@ -128,9 +133,17 @@ _Evite_: Blue Coredramon, Coredramon (Blue), Coredramon (Green)
 Todos os Digimon de uma conta.
 _Evite_: inventário, box, roster
 
+**Livro do Conhecimento** (`book`, `knownSpecies`):
+As espécies que a conta já conheceu, por ter um Digimon dela ou por derrotar um. Nenhuma sai do livro.
+_Evite_: Pokédex, bestiário, enciclopédia
+
 **Favorito** (`favorite`):
 A marca que protege um Digimon ou um ovo de ser descartado.
 _Evite_: fixado, travado
+
+**Liberar** (`release`):
+Deixar um Digimon ir embora da coleção para sempre, em troca de bits.
+_Evite_: descartar, vender, soltar, eliminar
 
 **Equipe** (`Team`):
 Até três Digimon, em posições, que lutam e ganham experiência. Cada forma entra até o seu limite na
@@ -316,9 +329,9 @@ Um confronto da equipe contra os inimigos, do início até um lado cair.
 _Evite_: luta, combate (é o sistema), round
 
 **Reviver**:
-Voltar com o HP cheio depois de uma batalha em que caiu e que a equipe não perdeu. A queda da equipe
-inteira num encontro comum não revive ninguém: a manda ao Hub. Contra um chefe, a equipe inteira
-revive e fica no mapa. No Altar, quem cai fica fora até o fim da sequência.
+Voltar com o HP cheio depois de uma batalha em que caiu e que a equipe não perdeu. Quando a
+equipe inteira cai no Digimundo, contra um chefe ou não, ela toda revive e recomeça no mesmo mapa
+depois da contagem. No Altar, quem cai fica fora até o fim da sequência.
 _Evite_: ressuscitar, renascer (é a Eclosão)
 
 **Chefe** (`Boss`):

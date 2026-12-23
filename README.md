@@ -40,7 +40,8 @@ pnpm allowlist remove @fulano
 ```
 
 No jogo, a mesma lista fica em **Opções › Admin › Convidados**. No site hospedado ela abre só para as
-contas do Discord em `OWNER_DISCORD_IDS`, que entram sempre.
+contas do Discord em `OWNER_DISCORD_IDS`, que entram sempre. Clicar em quem já joga abre a conta dele,
+só para olhar, com o Histórico do que fez.
 
 No desenvolvimento, `DEV_LOGIN=true` no `.env` libera `POST /api/auth/dev`, que entra sem Discord. O
 servidor recusa `DEV_LOGIN` com `NODE_ENV=production`.

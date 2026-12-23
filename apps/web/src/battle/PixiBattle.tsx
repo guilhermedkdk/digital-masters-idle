@@ -9,7 +9,6 @@ import {
   hubArt,
   type MapWalk,
   mapArt,
-  type ShadowStrip,
   type SpriteStrip,
   sprites,
   texts,
@@ -19,6 +18,7 @@ import { type Affinity, affinity } from '@dmi/game'
 import { Application, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import { type CSSProperties, memo, useEffect, useRef, useState } from 'react'
 import { usePlace } from '../motion'
+import { runStage } from '../stage-loop'
 import { textures as cache } from '../textures'
 import { BossShow } from './BossShow'
 import {
@@ -31,7 +31,7 @@ import {
   speciesLook,
   standAt,
 } from './field'
-import { hopAt, layShadow, type Shade, type Shown, show } from './figure'
+import { castShadow, createShadow, type Footing, footings, hopAt, type Shown, show } from './figure'
 import { createLife, type Life } from './life'
 import { createMapStage, type MapStage } from './mapStage'
 import { createPlate, FONT, loadStatusGlyphs, type Plate } from './plates'
@@ -61,6 +61,7 @@ import {
 } from './staging'
 import { createTamer, TAMER_FACING, type TamerFigure } from './tamer'
 import {
+  FRESH_WALK_MS,
   placeOf,
   type Shot,
   shotAhead,
@@ -72,7 +73,6 @@ import {
   walkMsTo,
 } from './walk'
 
-const MAX_FPS = 30
 const FLOATS = 12
 const TAGS = 6
 const EFFECTS = 16
@@ -102,6 +102,8 @@ const SHAKE_ART_PX = { dealt: 3.2, taken: 1.4, most: 4 }
 const AHEAD_MS = 2500
 // A place whose art never lands is shown anyway after this long, with what it has.
 const PLACE_WAIT_MS = 10_000
+// A team that starts over closes the stage at least this long, or cached art would only blink it.
+const FRESH_HOLD_MS = 320
 // The enemies notice the team as it arrives: a mark over each, one just after the other.
 const ALERT_MS = 620
 const ALERT_STAGGER_MS = 90
@@ -123,8 +125,8 @@ if (import.meta.env.DEV) {
 interface LoadedStrip {
   strip: SpriteStrip
   frames: Texture[]
-  // The artist's shadows, frame for frame, when the strip brings them.
-  shades?: { strip: ShadowStrip; frames: Texture[] }
+  // Where each frame stands, for its shadow.
+  footings: Footing[]
 }
 
 interface LoadedEffect {
@@ -144,7 +146,7 @@ interface Actor {
   affinity: Affinity
   strips: Partial<Record<Animation | 'walk', LoadedStrip>>
   root: Container
-  contact: Sprite
+  // On the ground, under every fighter: no shadow falls over another's body.
   shadow: Sprite
   body: Sprite
   // An additive copy of the body: the white flash of a hit.
@@ -282,38 +284,12 @@ async function loadStrip(strip: SpriteStrip): Promise<LoadedStrip> {
       frame: new Rectangle(index * strip.frameWidth, 0, strip.frameWidth, strip.frameHeight),
     })
   })
-  const { shadow } = strip
-  if (!shadow) return { strip, frames }
-  try {
-    const dark = await cache.acquire({ url: shadow.file, bytes: shadow.bytes })
-    const shades = Array.from(
-      { length: strip.frames },
-      (_, index) =>
-        new Texture({
-          source: dark.source,
-          frame: new Rectangle(index * shadow.frameWidth, 0, shadow.frameWidth, shadow.frameHeight),
-        }),
-    )
-    return { strip, frames, shades: { strip: shadow, frames: shades } }
-  } catch (error) {
-    // The strip never reaches its fighter: let go of the half that did load.
-    freeStrip({ strip, frames })
-    throw error
-  }
+  return { strip, frames, footings: footings(strip) }
 }
 
 function freeStrip(loaded: LoadedStrip) {
   for (const frame of loaded.frames) frame.destroy(false)
   cache.release(loaded.strip.file)
-  if (!loaded.shades) return
-  for (const frame of loaded.shades.frames) frame.destroy(false)
-  cache.release(loaded.shades.strip.file)
-}
-
-// The shadow of frame `index` of a strip that brings its own.
-function shadeOf(loaded: LoadedStrip | undefined, index: number): Shade | undefined {
-  const texture = loaded?.shades?.frames[index]
-  return loaded?.shades && texture ? { strip: loaded.shades.strip, texture } : undefined
 }
 
 async function loadEffect(effect: EffectStrip): Promise<LoadedEffect> {
@@ -348,6 +324,7 @@ function freeActor(actor: Actor) {
 
 function dispose(actor: Actor) {
   if (freed.has(actor)) return
+  actor.shadow.destroy()
   actor.root.destroy({ children: true })
   actor.plate.view.destroy({ children: true })
   freeActor(actor)
@@ -364,6 +341,8 @@ interface Layers {
   map: MapStage
   life: Life
   alerts: Text[]
+  // The figures' shadows, on the ground under all of them.
+  shadows: Container
   actors: Container
   effects: Sprite[]
   glows: Sprite[]
@@ -378,6 +357,8 @@ interface PlaceGate {
   map: string | null
   // When the wait for a new map started; 0 with none on.
   since: number
+  // The battle that last closed the stage for a team starting over.
+  fresh: string | null
   // Whether the Tamer's art is in, or gave up.
   tamer: boolean
   wait(): void
@@ -456,9 +437,8 @@ function frameOf(
         : Math.floor((elapsed / 1000) * strip.fps)
   const index = Math.max(0, Math.min(strip.frames - 1, step))
   const texture = loaded.frames[index]
-  if (!texture) return null
-  const shade = shadeOf(loaded, index)
-  return shade ? { strip, texture, shade } : { strip, texture }
+  const footing = loaded.footings[index]
+  return texture && footing ? { strip, texture, footing } : null
 }
 
 // Where the enemies of battle `index` stand from the team on the walk, and how solid their stretch.
@@ -505,6 +485,7 @@ function drawActor(actor: Actor, staged: StagedFighter | undefined, cast: Cast) 
   const { y, artScale, tall: idleTall, wide: idleWide } = stand
   if (!staged) {
     actor.root.visible = false
+    actor.shadow.visible = false
     actor.plate.view.visible = false
     return null
   }
@@ -539,14 +520,7 @@ function drawActor(actor: Actor, staged: StagedFighter | undefined, cast: Cast) 
       : 0
 
   if (shown) {
-    layShadow(
-      actor,
-      shown,
-      shadeOf(actor.strips.idle, 0),
-      artScale,
-      { tall: idleTall, wide: idleWide },
-      presence,
-    )
+    castShadow(actor.shadow, actor.body, x, drawnY, presence * cast.unveiled, shown.footing)
   }
   const hop =
     actor.side === 'ally' && staged.pose === 'idle' && !walking
@@ -644,7 +618,11 @@ function drawFrame(app: Application, refs: FrameRefs) {
   // Between battles the team walks along the map's path to the stop where the next enemies wait.
   const phase = current.staging ? showAt(current, now) : null
   const route = sprites.walks[current.map]
-  const pace = { in: walkMsTo(route, current.index), out: walkMsTo(route, current.index + 1) }
+  const walkIn = walkMsTo(route, current.index)
+  const pace = {
+    in: current.fresh ? Math.max(FRESH_WALK_MS, walkIn) : walkIn,
+    out: walkMsTo(route, current.index + 1),
+  }
   const walk = walkAt({ ...current, ...walkWindow(current, pace.out) }, now, pace)
   const field = fieldOf(width, height, refs.covered)
   const { zoom, labelScale } = field
@@ -660,17 +638,22 @@ function drawFrame(app: Application, refs: FrameRefs) {
       field,
     })
   } else ready.map.clear()
-  // A new map shows only once its ground, its fighters and the Tamer are all in. A wait under way
-  // goes on even back on the map last shown, or nothing would end it.
-  if (place.map !== current.map || place.since !== 0) {
+  // A new map, or a team starting over, shows only once its ground, its fighters and the Tamer are
+  // all in. A wait under way goes on even back on the map last shown, or nothing would end it.
+  const startsOver = current.fresh === true && place.fresh !== current.key
+  if (place.map !== current.map || place.since !== 0 || startsOver) {
     const at = performance.now()
-    if (place.since === 0) {
+    if (place.since === 0 || startsOver) {
       place.since = at
+      if (startsOver) place.fresh = current.key
       place.wait()
     }
     const drawn = !route || ready.map.settled()
     if (
-      (drawn && refs.cast?.key === current.key && place.tamer) ||
+      (drawn &&
+        refs.cast?.key === current.key &&
+        place.tamer &&
+        (!current.fresh || at - place.since >= FRESH_HOLD_MS)) ||
       at - place.since > PLACE_WAIT_MS
     ) {
       place.map = current.map
@@ -1037,7 +1020,6 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
   // The scene the fighters in `actorsRef` belong to.
   const castRef = useRef<BattleScene | null>(null)
   const leaving = useRef<Leaving | null>(null)
-  const glowRef = useRef<Texture | null>(null)
   const glyphsRef = useRef<ReadonlyMap<string, Texture> | null>(null)
   const ended = useRef<string | null>(null)
   const veil = useRef(0)
@@ -1049,6 +1031,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
   const placeRef = useRef<PlaceGate>({
     map: null,
     since: 0,
+    fresh: null,
     tamer: true,
     wait: place.wait,
     arrive: place.arrive,
@@ -1066,10 +1049,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
     if (!element) return
     let disposed = false
     const app = new Application()
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') app.ticker.stop()
-      else app.ticker.start()
-    }
+    let stop = () => {}
     // resizeTo only follows window resizes; opening a screen shrinks the field without one. The
     // covered foot changes only with the layout, so it is read here and not every frame.
     const covered = { current: coveredOf(element) }
@@ -1091,6 +1071,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
         antialias: true,
         autoDensity: true,
         resolution: window.devicePixelRatio,
+        autoStart: false,
       }),
       fonts,
       // Without its sheet a chip still tells help from harm by its frame.
@@ -1101,8 +1082,8 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
         return
       }
       element.appendChild(app.canvas)
-      app.ticker.maxFPS = MAX_FPS
       const groundLayer = new Container()
+      const shadowLayer = new Container()
       const dustLayer = new Container()
       const actors = new Container()
       actors.sortableChildren = true
@@ -1110,7 +1091,6 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
       const airLayer = new Container()
       const glowLayer = new Container()
       const glow = glowTexture()
-      glowRef.current = glow
       glyphsRef.current = glyphs
       const map = createMapStage({ ground: groundLayer, standing: actors, cache })
       const life = createLife({ dust: dustLayer, shade: shadeLayer, air: airLayer, glow })
@@ -1211,6 +1191,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
       })
       app.stage.addChild(
         groundLayer,
+        shadowLayer,
         dustLayer,
         actors,
         shadeLayer,
@@ -1225,6 +1206,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
         map,
         life,
         alerts,
+        shadows: shadowLayer,
         actors,
         effects,
         glows,
@@ -1252,13 +1234,24 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
           callbacks: callbacks.current,
         }),
       )
-      document.addEventListener('visibilitychange', onVisibility)
+      // With no battle on (the Hub, a report) the empty stage is drawn once and then left alone.
+      let blank = false
+      stop = runStage(app, () => {
+        const empty =
+          !sceneRef.current &&
+          actorsRef.current.length === 0 &&
+          !leaving.current &&
+          !tamerRef.current
+        const drawn = empty && blank
+        blank = empty
+        return drawn
+      })
     })
 
     return () => {
       disposed = true
       observer.disconnect()
-      document.removeEventListener('visibilitychange', onVisibility)
+      stop()
       for (const actor of actorsRef.current) freeActor(actor)
       actorsRef.current = []
       for (const actor of leaving.current?.actors ?? []) freeActor(actor)
@@ -1284,7 +1277,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
     // Whoever is still being deleted finishes going on the stage that follows, on the same map.
     const next = sceneRef.current
     const deleting =
-      before && next && next.map === before.map
+      before && next && next.map === before.map && !next.fresh
         ? new Set(
             deletingAt({
               log: before.log,
@@ -1345,15 +1338,11 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
             return null
           }
           const root = new Container()
-          const contact = new Sprite(glowRef.current ?? Texture.EMPTY)
-          contact.anchor.set(0.5)
-          contact.tint = 0x000000
           const body = new Sprite(strips.idle?.frames[0] ?? Texture.EMPTY)
-          const shadow = new Sprite(Texture.EMPTY)
           const flash = new Sprite(body.texture)
           flash.blendMode = 'add'
           flash.alpha = 0
-          root.addChild(contact, shadow, body, flash)
+          root.addChild(body, flash)
 
           const plate = createPlate({
             name: texts.species[fighter.species] ?? fighter.species,
@@ -1374,8 +1363,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
             affinity: species.affinity,
             strips,
             root,
-            contact,
-            shadow,
+            shadow: createShadow(),
             body,
             flash,
             plate,
@@ -1411,6 +1399,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
         return
       }
       for (const actor of actors) {
+        layers.current.shadows.addChild(actor.shadow)
         layers.current.actors.addChild(actor.root)
         layers.current.overlay.addChild(actor.plate.view)
       }
@@ -1449,12 +1438,8 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
           freeStrip(loaded)
           return
         }
-        const figure = createTamer({
-          art,
-          strip,
-          frames: loaded.frames,
-          glow: glowRef.current ?? Texture.EMPTY,
-        })
+        const figure = createTamer({ art, strip, frames: loaded.frames })
+        stage.shadows.addChild(figure.shadow)
         stage.actors.addChild(figure.root)
         stage.overlay.addChild(figure.over)
         built = { figure, strip: loaded }
@@ -1470,6 +1455,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
       // Leaving with the whole stage, the application has already taken the figure.
       if (!built || tamerRef.current !== built) return
       tamerRef.current = null
+      built.figure.shadow.destroy()
       built.figure.root.destroy({ children: true })
       built.figure.over.destroy({ children: true })
       freeStrip(built.strip)

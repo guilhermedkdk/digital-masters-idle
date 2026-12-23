@@ -10,7 +10,9 @@ const DROP_MS = 1300
 // The newborn's room in the nest: this share of the panel's height, within these bounds.
 const NEST_ART = { share: 0.48, min: 40, max: 150 }
 // Under this height the panel is the phone's strip, and the newborn stands at its left end.
-const NEST_STRIP_PX = 90
+const NEST_STRIP_PX = 140
+// Its picture there, at most: beyond this the name runs out of room.
+const NEST_STRIP_ART = 92
 
 function podState(incubator: Incubator, now: number, open: boolean, dropping: boolean) {
   if (!incubator) return open ? 'open' : 'free'
@@ -205,7 +207,10 @@ export function IncubatorNest(props: {
   }, [])
   const strip = room.height < NEST_STRIP_PX
   const art = strip
-    ? { width: room.height - 8, height: room.height - 8 }
+    ? {
+        width: Math.min(NEST_STRIP_ART, room.height - 8),
+        height: Math.min(NEST_STRIP_ART, room.height - 8),
+      }
     : {
         width: room.width - 48,
         height: Math.round(

@@ -3,10 +3,12 @@ import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
 import Fastify, { type FastifyServerOptions } from 'fastify'
 import { registerAllowlistRoutes } from './admin/allowlist'
+import { registerPlayerRoutes } from './admin/players'
 import { registerAdminRoutes } from './admin/routes'
 import type { OAuthProviders } from './auth/oauth'
 import { registerAuthRoutes } from './auth/routes'
 import type { Database } from './db/client'
+import { ActivityLog } from './game/activity'
 import { registerGameRoutes } from './game/routes'
 import { HttpError, registerErrorHandler, registerOriginCheck } from './http'
 import { registerSite } from './site'
@@ -46,11 +48,16 @@ export function buildApp(
   registerOriginCheck(app)
   if (site) registerSite(app, site)
   app.get('/api/health', async () => ({ status: 'ok' as const }))
+  const activity = new ActivityLog(rest.db, (error) =>
+    app.log.error({ err: error }, 'the accounts history was not written'),
+  )
+  app.addHook('onClose', () => activity.flush())
   app.register(async (scope) => {
     registerAuthRoutes(scope, rest)
-    registerGameRoutes(scope, rest)
+    registerGameRoutes(scope, rest, activity)
     registerAllowlistRoutes(scope, rest)
-    if (rest.adminTools) registerAdminRoutes(scope, rest)
+    registerPlayerRoutes(scope, rest, activity)
+    if (rest.adminTools) registerAdminRoutes(scope, rest, activity)
   })
 
   return app
