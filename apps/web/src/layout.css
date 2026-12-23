@@ -3600,6 +3600,37 @@
   animation: boss-title-out 100ms linear both;
 }
 
+/* A short window leaves the stage no height for the word over the spoils at full size: both come
+   down, so the plate never covers the word. */
+@media (min-width: 1081px) and (max-height: 699px),
+  (min-width: 700px) and (max-width: 1080px) and (max-height: 760px) {
+  .stage .boss-outro {
+    --band: calc(var(--slant) + 72px);
+    --band-top: 48px;
+  }
+
+  .stage .boss-title {
+    font-size: 58px;
+  }
+
+  .stage .boss-spoils {
+    bottom: calc(8px + var(--stage-covered));
+  }
+
+  .stage .boss-spoils li {
+    padding: 5px 16px 4px;
+  }
+
+  .stage .boss-spoils .art-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .stage .boss-spoil-amount {
+    font-size: 20px;
+  }
+}
+
 /* A narrow field, the phone's: no room for the skill order beside the bar, so it rises over it
    while a sequence runs and shows only who casts now. */
 @container boss (max-width: 520px) {
@@ -14264,6 +14295,15 @@ button.allowlist-person {
   text-overflow: ellipsis;
   text-transform: uppercase;
   white-space: nowrap;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--cut) + 1px),
+    calc(100% - var(--cut) + 1px) 100%,
+    0 100%
+  );
+}
+
 /* The team's emblem over the Digimon's corner, and the light round the tile that says it from
    afar. */
 .digi-tile-team {
@@ -14276,15 +14316,6 @@ button.allowlist-person {
 .digi-tile[data-team="true"] {
   --frame: linear-gradient(150deg, #fff, var(--cy-hi) 45%, var(--cy));
   filter: drop-shadow(0 0 2px var(--cy-hi)) drop-shadow(0 0 8px var(--cy));
-}
-
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - var(--cut) + 1px),
-    calc(100% - var(--cut) + 1px) 100%,
-    0 100%
-  );
 }
 
 /* Why a tile cannot be picked, across the close-up. */
@@ -14593,16 +14624,8 @@ button.allowlist-person {
 }
 
 .collection-peek-moves .sheet-move-name {
-/* Weightless, so the foot that sticks in a short window (above) still wins. */
-:where(.collection-peek-foot) {
-  position: relative;
-  z-index: 2;
-}
-
   font-size: 15px;
 }
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
 
 .collection-peek-moves .sheet-move-mark {
   align-self: start;
@@ -14610,8 +14633,25 @@ button.allowlist-person {
   font-size: 14px;
 }
 
+/* Weightless, so the foot that sticks in a short window (above) still wins. */
+:where(.collection-peek-foot) {
+  position: relative;
+  z-index: 2;
+}
+
 .collection-peek-foot {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-self: end;
+}
+
+.collection-peek-open {
+  width: 100%;
+  min-height: 48px;
+  font-size: 17px;
+}
+
 /* The question stands over the foot, so the peek keeps its height. */
 .collection-peek-foot > .notice {
   position: absolute;
@@ -14637,15 +14677,6 @@ button.allowlist-person {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-  align-self: end;
-}
-
-.collection-peek-open {
-  width: 100%;
-  min-height: 48px;
-  font-size: 17px;
 }
 
 /* A window short of a full 1080px screen draws the same peek a size down. */
