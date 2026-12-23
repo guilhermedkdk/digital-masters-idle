@@ -31,7 +31,19 @@ import type {
   MapEarnings,
   SinceLastVisit,
 } from '@dmi/protocol'
-import { and, asc, count, eq, inArray, isNotNull, isNull, like, lte, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  count,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  lte,
+  notInArray,
+  sql,
+} from 'drizzle-orm'
 import type { Database } from '../db/client'
 import {
   accounts,
@@ -61,7 +73,7 @@ export const NOTHING_NEW: SinceLastVisit = {
   victories: 0,
   bossVictories: 0,
   bossDefeats: 0,
-  defeated: false,
+  defeats: 0,
   bits: 0,
   dna: {},
   tickets: 0,
@@ -236,12 +248,17 @@ export async function storeHp(
   }
 }
 
-/** The Hub heals every Digimon of the account, whoever fought. */
-export async function healAll(tx: Database, accountId: string) {
+/**
+ * Heals every Digimon of the account, whoever fought, as the Hub does. A lost battle does it too, but
+ * `except` the team: the rules healed it, and it may have fought again since.
+ */
+export async function healAll(tx: Database, accountId: string, except: string[] = []) {
   await tx
     .update(digimon)
     .set({ hp: null })
-    .where(and(eq(digimon.accountId, accountId), isNotNull(digimon.hp)))
+    .where(
+      and(eq(digimon.accountId, accountId), isNotNull(digimon.hp), notInArray(digimon.id, except)),
+    )
 }
 
 /** The potions the account holds, by kind. */
@@ -496,7 +513,7 @@ export async function settleAccount(
   })
 
   await storeHp(tx, world, members, result.farm.team)
-  if (row.status === 'farming' && result.farm.status === 'stopped') await healAll(tx, accountId)
+  if (result.defeats + result.bossDefeats > 0) await healAll(tx, accountId, row.team)
   await tx
     .update(tamers)
     .set({ level: result.farm.tamer.level, xp: result.farm.tamer.xp })
@@ -565,16 +582,17 @@ function farmEvents(
   result: ReturnType<typeof settleFarm>,
 ): AccountEvent[] {
   const { map, settledAt } = farm
-  const { victories, beaten, tickets, eggs: won } = result
+  const { victories, defeats, beaten, tickets, eggs: won } = result
   return [
-    ...(victories ? [{ kind: 'battles' as const, map, from: settledAt, victories, beaten }] : []),
+    ...(victories || defeats
+      ? [{ kind: 'battles' as const, map, from: settledAt, victories, defeats, beaten }]
+      : []),
     ...(result.bossVictories
       ? [{ kind: 'boss' as const, map, won: true, tickets, eggs: won }]
       : []),
     ...(result.bossDefeats
       ? [{ kind: 'boss' as const, map, won: false, tickets: 0, eggs: [] }]
       : []),
-    ...(result.defeated ? [{ kind: 'fell' as const, map }] : []),
   ]
 }
 

@@ -30,7 +30,7 @@ import { IncubatorNest, IncubatorPod, IncubatorStatus } from './incubator'
 import type { LevelUp } from './moments'
 import type { Open } from './screens'
 import { SkillQueue } from './skill-queue'
-import { useStageHp } from './stage-hp'
+import { useStageHp, useStageRisen } from './stage-hp'
 import { MAX_TEAM, nameOf, TeamRemove, teamOf, useTeamOrder } from './team-order'
 import { fieldIn, TeamPicker } from './team-picker'
 
@@ -476,7 +476,8 @@ export function DigimonFace(props: {
   const stats = statsOf(digimon)
   const name = texts.species[digimon.species] ?? digimon.species
   const hp = useStageHp(digimon)
-  const fallen = hp === 0
+  const risen = useStageRisen(digimon.id)
+  const fallen = hp === 0 || risen !== null
   const toNext = experienceToNext(digimon.level)
   const capped = digimon.level >= MAX_DIGIMON_LEVEL
   const sealed = useTurned(rise?.key, SEAL_TURN_MS)
@@ -502,6 +503,18 @@ export function DigimonFace(props: {
             {...(bare ? { art: 1.5 } : {})}
           />
         </span>
+        {risen === null || bare ? null : (
+          <span
+            className="member-back"
+            style={{ '--risen': risen } as CSSProperties}
+            aria-hidden="true"
+            data-paced=""
+          >
+            <span className="member-art">
+              <Portrait species={digimon.species} height={104} />
+            </span>
+          </span>
+        )}
         {bare ? null : (
           <span className="member-meters">
             <span className="member-meter">
@@ -512,7 +525,7 @@ export function DigimonFace(props: {
                 label={fill(texts.ui.team.hp, { species: name })}
               />
               <span className="numeric">
-                {fallen
+                {hp === 0
                   ? texts.ui.team.fallen
                   : `${formatNumber(Math.min(hp, read.maxHp))}/${formatNumber(read.maxHp)}`}
               </span>
@@ -621,11 +634,12 @@ function TeamMember(props: {
 }) {
   const { digimon, onOpen } = props
   const hp = useStageHp(digimon)
+  const fallen = useStageRisen(digimon.id) !== null || hp === 0
   const name = texts.species[digimon.species] ?? digimon.species
   return (
     <button
       type="button"
-      className={`member ${hp === 0 ? 'member-fallen' : ''}`}
+      className={`member ${fallen ? 'member-fallen' : ''}`}
       data-affinity={affinityOf(digimon)}
       aria-label={fill(texts.ui.dock.open, { species: name })}
       onClick={() => onOpen('team', digimon.id)}

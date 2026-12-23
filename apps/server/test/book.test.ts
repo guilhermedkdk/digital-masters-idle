@@ -52,7 +52,8 @@ test('a lost battle teaches nothing', async () => {
   await server.db.update(farms).set({ map: 'glacier' })
   server.advance(60_000)
   const state = await me()
-  expect(state.sinceLastVisit).toMatchObject({ defeated: true, victories: 0 })
+  expect(state.sinceLastVisit.victories).toBe(0)
+  expect(state.sinceLastVisit.defeats).toBeGreaterThan(0)
   expect(state.knownSpecies.toSorted()).toEqual(['agumon', 'gabumon'])
 })
 

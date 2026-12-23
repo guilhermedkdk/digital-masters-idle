@@ -1,6 +1,7 @@
 import { fill, type SpriteStrip, sprites, texts, world } from '@dmi/content'
 import type { Side } from '@dmi/game'
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
+import { onFrame } from '../frames'
 import { ArtIcon, formatNumber, LineArt } from '../ui'
 import {
   type Closeup,
@@ -12,7 +13,7 @@ import {
   speciesLook,
   standAt,
 } from './field'
-import { OutcomeWord } from './OutcomeWord'
+import { OutcomeBand, OutcomeWord } from './OutcomeWord'
 import {
   type BattleScene,
   type BossBill,
@@ -185,7 +186,8 @@ function spoilsOf(spoils: BossSpoils) {
 
 /**
  * What surrounds a boss fight on the stage: the VS cut before it, both sides' energy plates with
- * the skill sequence during it, and the outcome after a farm boss. It reads the scene's log on the
+ * the skill sequence during it, and the outcome after a farm boss, unless it was lost: a defeat tells
+ * itself the same way after any farm battle (`DefeatShow`). It reads the scene's log on the
  * server clock, like the canvas under it. The plates rest at the stage's bottom, in the band the
  * field keeps clear of the fight; the outcome's band crosses the stage over the fight, which stays
  * in sight under it, and what the boss paid takes the plates' place.
@@ -288,10 +290,8 @@ export function BossShow(props: { scene: BattleScene; serverNow: () => number; b
     )
     const sparkNodes = [...element.querySelectorAll<HTMLElement>('.boss-spark')]
     const calloutNodes = [...element.querySelectorAll<HTMLElement>('.boss-callout')]
-    let frame = 0
 
-    const draw = () => {
-      frame = requestAnimationFrame(draw)
+    return onFrame(() => {
       const now = serverNow()
       const phase = showAt(scene, now)
       flag(element, 'mood', phase.mood)
@@ -440,9 +440,7 @@ export function BossShow(props: { scene: BattleScene; serverNow: () => number; b
           if (amount.textContent !== text) amount.textContent = text
         }
       }
-    }
-    frame = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(frame)
+    })
   }, [scene, model, serverNow])
 
   const { width, height } = size
@@ -583,19 +581,13 @@ export function BossShow(props: { scene: BattleScene; serverNow: () => number; b
         </div>
       ) : null}
 
-      {scene.staging?.outro && width > 0 ? (
+      {scene.staging?.outro && outcome !== 'defeat' && width > 0 ? (
         <div className="boss-outro">
           {won ? <div className="boss-rays" aria-hidden="true" /> : null}
-          {outcome === 'impasse' ? null : (
-            <div className="boss-band-edge" aria-hidden="true">
-              <div className="boss-band boss-band-win">
-                <div className="boss-lines" />
-              </div>
-            </div>
-          )}
+          {outcome === 'impasse' ? null : <OutcomeBand />}
           <div className="boss-title">
             {outcome === 'impasse' ? null : (
-              <span className="boss-kicker">{texts.ui.battle.kicker[outcome]}</span>
+              <span className="boss-kicker">{texts.ui.battle.kicker.victory}</span>
             )}
             <OutcomeWord outcome={outcome} text={texts.ui.battle[outcome]} />
           </div>
@@ -624,7 +616,6 @@ export function BossShow(props: { scene: BattleScene; serverNow: () => number; b
               ))}
             </ul>
           ) : null}
-          {outcome === 'defeat' ? <p className="boss-hint">{texts.ui.battle.defeatHint}</p> : null}
         </div>
       ) : null}
     </div>

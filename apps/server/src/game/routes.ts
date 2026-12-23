@@ -10,6 +10,7 @@ import {
   fuse,
   hasRepeatedForm,
   hatchDurationMs,
+  isBossUp,
   openHunts,
   openMaps,
   openMilestones,
@@ -109,7 +110,8 @@ async function farmOf(tx: Database, accountId: string) {
 }
 
 // The boss once the battle under way is dropped, by leaving the map or changing the team or the
-// Tamer: the clock keeps the time farmed up to now, and a boss fight is given up (B7.1).
+// Tamer: the clock keeps the time farmed up to now, a boss fight is given up (B7.1) and a boss still
+// waiting for its turn is called off.
 async function bossOnDrop(tx: Database, accountId: string, now: number, world: World) {
   const farm = await farmOf(tx, accountId)
   return { bossClocks: bossClocksOnLeave({ farm, world, now }), bossCalled: false }
@@ -137,10 +139,10 @@ async function refuseWhileHunting(tx: Database, accountId: string, digimonIds?: 
 }
 
 // Against a boss nobody changes place, turn or Digimon: a Hunt's rule (HUNT10), and the farm boss's
-// too from the call to the end of the fight.
+// too while its battle is up. One still waiting for its turn is called off instead (`bossOnDrop`).
 async function refuseWhileFacingBoss(tx: Database, accountId: string) {
   await refuseWhileHunting(tx, accountId)
-  if ((await farmOf(tx, accountId)).bossCalled) throw new HttpError(409, 'boss-fight')
+  if (isBossUp(await farmOf(tx, accountId))) throw new HttpError(409, 'boss-fight')
 }
 
 async function ownedDigimon(tx: Database, accountId: string, id: string) {

@@ -10,6 +10,17 @@ const MARGIN = 22
 // A capital's width until the letters are measured.
 const GUESS = 0.6
 
+/** The slanted band an outcome is told on, opened by its show (`data-outro`). */
+export function OutcomeBand() {
+  return (
+    <div className="boss-band-edge" aria-hidden="true">
+      <div className="boss-band boss-band-win">
+        <div className="boss-lines" />
+      </div>
+    </div>
+  )
+}
+
 /**
  * A battle's result lettered like the game's logo: slanted capitals with a gradient face, a deep
  * outline that drops under them and a bright line around the whole. The stylesheet colours it by

@@ -1,7 +1,7 @@
 import { world } from '@dmi/content'
 import { expect, test } from 'vitest'
 import { NOW, sampleState } from '../test/state'
-import { defeatAfter, farmScene, huntScene, nextAction, stayingAllies } from './scene'
+import { farmScene, huntScene, nextAction, stayingAllies } from './scene'
 
 test("the farm stages the map's boss once the player calls it, not when its bar fills", () => {
   const state = sampleState()
@@ -52,18 +52,12 @@ test('an egg ready before the battle counts as the first hatch, as the server wi
   expect(enemies(waiting)).toEqual(enemies(hatched))
 })
 
-test('the defeat stamp follows the latest response with news, and a quiet one keeps it', () => {
-  const fell = sampleState()
-  fell.sinceLastVisit = { ...fell.sinceLastVisit, victories: 0, bits: 0, dna: {}, defeated: true }
-  const quiet = sampleState()
-  quiet.sinceLastVisit = { ...quiet.sinceLastVisit, victories: 0, bits: 0, dna: {} }
-  const lostToBoss = sampleState()
-  lostToBoss.sinceLastVisit = { ...quiet.sinceLastVisit, bossDefeats: 1 }
-
-  expect(defeatAfter(false, fell)).toBe(true)
-  expect(defeatAfter(true, quiet)).toBe(true)
-  expect(defeatAfter(true, sampleState())).toBe(false)
-  expect(defeatAfter(false, lostToBoss)).toBe(true)
+test('a boss called during a battle leaves that battle on the stage, blow by blow', () => {
+  const fighting = sampleState()
+  fighting.farm.bossClocks = { [fighting.farm.map]: 10 * 60_000 }
+  const called = sampleState()
+  called.farm = { ...fighting.farm, bossCalled: true }
+  expect(farmScene(called, world)).toEqual(farmScene(fighting, world))
 })
 
 test('a Hunt under way is staged like a boss fight against its pair, on the cave ground', () => {

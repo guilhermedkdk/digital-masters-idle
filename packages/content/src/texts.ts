@@ -299,7 +299,6 @@ const ui = {
   },
   battle: {
     stoppedHint: 'A equipe está no Hub, curada.',
-    defeatHint: 'A equipe caiu e voltou ao Hub, curada.',
     resume: 'Voltar ao Digimundo',
     otherMap: 'Escolher outro mapa',
     levels: 'Lv. {min}–{max}',
@@ -307,7 +306,7 @@ const ui = {
     victory: 'Vitória!',
     defeat: 'Derrota',
     impasse: 'Impasse',
-    kicker: { victory: 'Chefe derrotado', defeat: 'A equipe caiu' },
+    kicker: { victory: 'Chefe derrotado', defeat: 'A equipe caiu', restart: 'Nova batalha em' },
     effective: 'Super efetivo!',
     resisted: 'Pouco efetivo',
     versus: 'VS',
@@ -715,14 +714,20 @@ const ui = {
     ready: 'Chefe pronto',
     readyShort: 'Pronto',
     call: 'Enfrentar',
+    called: 'Chefe a seguir',
+    calledShort: 'A seguir',
+    noPotions: 'Sem poções',
+    noPotionsNote: 'A equipe entra com o HP que sobrar desta batalha.',
+    buyPotions: 'Comprar poções',
+    callAnyway: 'Enfrentar assim mesmo',
     paused: 'Pausado · chefe em {time}',
     pausedReady: 'Pausado · chefe pronto',
     pausedNote:
       'O relógio de {map} está pausado enquanto a equipe está fora dele: ele volta a contar quando ela voltar a esse mapa. Mais de 10 minutos fora de combate zeram os relógios de todos os mapas.',
     howItWorks:
-      'A barra enche em 10 minutos online no mapa. Cheia, ela espera por você: o chefe só vem quando você clicar em Enfrentar. Na vitória, cada integrante dá 5 DNA da sua linha e tem 5% de chance de deixar um ovo, que entra na fila de resgate.',
+      'A barra enche em 10 minutos online no mapa. Cheia, ela espera por você: o chefe só vem quando você clicar em Enfrentar, logo depois da batalha em curso. Na vitória, cada integrante dá 5 DNA da sua linha e tem 5% de chance de deixar um ovo, que entra na fila de resgate.',
     defeat:
-      'Perder para o chefe ou sair do mapa no meio da luta leva a equipe ao Hub, curada, e zera o relógio. A volta ao Digimundo é com você.',
+      'Perder para o chefe ou sair do mapa no meio da luta zera a barra. Depois de uma derrota a equipe se recupera e recomeça sozinha no mesmo mapa, sem perder nada do que ganhou.',
     queue: 'Fila de resgate',
     queueHint:
       'Os ovos de chefe esperam aqui, sem prazo, até você resgatá-los. Os mais antigos saem primeiro, até os seus ovos chegarem a {limit}.',
@@ -988,7 +993,7 @@ const ui = {
         battlesOne: '1 vitória em {map}',
         bossWon: 'Venceu o chefe de {map}',
         bossLost: 'Perdeu para o chefe de {map}',
-        fell: 'A equipe caiu em {map}',
+        defeats: 'Derrotas: {count}',
         returned: 'Voltou depois de {time} fora',
         map: 'Foi para {map}',
         hub: 'Foi ao Hub',

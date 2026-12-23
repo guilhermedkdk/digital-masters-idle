@@ -6,6 +6,7 @@ import {
   type Farm,
   type FarmMember,
   type FighterRef,
+  isBossUp,
   nextFarmBattle,
   nextHuntBattle,
   type World,
@@ -55,6 +56,8 @@ export interface BattleScene {
   from?: number
   /** Set when who fights changed under a battle: the stage closes and opens on the team walking. */
   fresh?: boolean
+  /** Set when the page opened before the battle, in the count after a defeat. */
+  waits?: boolean
   /** Set on the battle that ends its Hunt, whose outcome the report tells. */
   huntEnds?: boolean
 }
@@ -226,9 +229,12 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
 /** Whether the team is locked in a Hunt sequence (HUNT10). */
 export const isHunting = (state: GameState) => state.hunt?.status === 'hunting'
 
-/** Whether the farm's boss was called: until that fight ends the team stays as it is. */
+/**
+ * Whether the battle on the farm is its boss's: until it ends the team stays as it is. A boss still
+ * waiting for its turn locks nothing.
+ */
 export const isFacingBoss = (state: GameState) =>
-  state.farm.status === 'farming' && state.farm.bossCalled
+  state.farm.status === 'farming' && isBossUp(state.farm)
 
 /** Whether nobody may change place, turn or Digimon: against the farm's boss or in a Hunt. */
 export const isTeamLocked = (state: GameState) => isHunting(state) || isFacingBoss(state)
@@ -296,19 +302,4 @@ export function nextAction(state: GameState): NextAction {
   }
   if (!state.incubator && state.eggs.length > 0) return { kind: 'incubate' }
   return { kind: 'nothing' }
-}
-
-/**
- * Whether the stopped stage stamps a defeat: the latest response with any news decides, so a
- * quiet heartbeat keeps the stamp and the next victory clears it.
- */
-export function defeatAfter(stamped: boolean, state: GameState): boolean {
-  const earned = state.sinceLastVisit
-  const quiet =
-    earned.victories === 0 &&
-    earned.bossDefeats === 0 &&
-    !earned.defeated &&
-    earned.bits === 0 &&
-    !earned.hatched.length
-  return quiet ? stamped : earned.defeated || earned.bossDefeats > 0
 }

@@ -73,16 +73,21 @@ function lineOf(event: AccountEvent): Line {
           count: formatNumber(event.victories),
         }),
         more: (
-          <Tally
-            counts={Object.entries(event.beaten)
-              .sort(([, a], [, b]) => b - a)
-              .map(([species, count]) => ({
-                key: species,
-                art: <Portrait species={species} height={30} />,
-                label: nameOf(species),
-                count,
-              }))}
-          />
+          <span className="player-loot">
+            <Tally
+              counts={Object.entries(event.beaten)
+                .sort(([, a], [, b]) => b - a)
+                .map(([species, count]) => ({
+                  key: species,
+                  art: <Portrait species={species} height={30} />,
+                  label: nameOf(species),
+                  count,
+                }))}
+            />
+            {event.defeats ? (
+              <small>{fill(lines.defeats, { count: formatNumber(event.defeats) })}</small>
+            ) : null}
+          </span>
         ),
       }
     case 'boss':
@@ -115,8 +120,6 @@ function lineOf(event: AccountEvent): Line {
             </span>
           ) : null,
       }
-    case 'fell':
-      return { art: place(event.map), text: fill(lines.fell, { map: mapName(event.map) }) }
     case 'returned':
       return { art: icon('log'), text: fill(lines.returned, { time: formatSpan(event.awayMs) }) }
     case 'map':

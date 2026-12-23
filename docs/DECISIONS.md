@@ -1,5 +1,18 @@
 # Decisões e aprendizados
 
+### 2026-12-23 — Três encontros que o Git não acusa ao juntar threads
+
+**O que houve:** o merge do Digimundo que não para com a fila de habilidades e o relógio de quadros
+compilava, mas três regras se cruzavam.
+**Escolha:** a trava da equipe olha `isBossUp` (`packages/game/src/farm.ts`), e não `bossCalled`, que
+passou a valer também com o chefe na fila.
+**Escolha:** a derrota usa o mesmo `healAll` do Hub, menos a equipe. Um acerto pode conter a derrota e as
+batalhas de depois, e curar a equipe ali apagaria o dano delas.
+**Escolha:** o `BossShow` tinha um `requestAnimationFrame` próprio e desenhava a luta inteira na taxa do
+monitor, por fora do teto. Agora usa `onFrame`, e a contagem da derrota fica sob `data-paced`.
+**Regra ao juntar:** procurar no código que chega `requestAnimationFrame`, `backdrop-filter` e animação
+que toca sozinha. Fora do relógio só fica o que o jogador dispara.
+
 ### 2026-12-23 — Posição e ordem de habilidades são duas coisas, com dois controles
 
 **Relato:** os testers não achavam como mudar a hora de cada habilidade, e Editar e Trocar abriam a mesma
@@ -11,8 +24,9 @@ têm vitória só se ganham com a ordem de habilidades diferente da de campo.
 **A ordem segue a equipe até ser editada** (`carrySkillOrder`): quem nunca mexe nela não percebe que
 existe outra, e quem mexeu não a perde ao trocar um Digimon. Só a ordem de habilidades não recomeça a
 batalha: fora do modo chefe nenhuma habilidade sai.
-**Trava:** `farm.bossCalled` vale do clique ao acerto do fim da batalha, então a recusa do servidor
-(`boss-fight`) e a tela (`isTeamLocked`) leem o mesmo campo. A caixa de troca aberta fecha de vez quando
+**Trava:** vale só na batalha do chefe (`isBossUp`), e a recusa do servidor (`boss-fight`) e a tela
+(`isTeamLocked`) usam a mesma função. `farm.bossCalled` sozinho não basta: ele também vale com o chefe
+na fila, quando mudar a equipe desfaz o chamado e a barra segue cheia (DEV-75). A caixa de troca aberta fecha de vez quando
 a trava chega; só escondida, ela voltaria sozinha no fim da luta.
 **Na janela do PC a fila fica no cabeçalho:** a ficha já ocupa a altura toda em 1440 × 900 e em 1920 com
 a barra do navegador. Embaixo dela, a fila fazia a janela rolar.
@@ -130,7 +144,9 @@ levam `border-box`.
 
 **Decisão do responsável:** também quem está fora da equipe. Antes, só o botão do Hub curava todos; a
 derrota e o fim do Altar curavam só quem lutava, e um ferido do banco entrava machucado no Hub.
-**Regra:** todo caminho que leva a equipe ao Hub chama `healAll` (`state.ts`).
+**Regra:** todo caminho que leva a equipe ao Hub chama `healAll` (`state.ts`). A derrota no Digimundo
+não passa mais pelo Hub e cura do mesmo jeito, menos a equipe: o motor já a curou, e ela pode ter lutado
+de novo antes do acerto.
 
 ### 2026-12-22 — O Tamer ganha a mesma XP que cada Digimon
 
@@ -141,6 +157,27 @@ nível 5 e 4,6 vezes no 25.
 A conta segue na XP-B, porque os mapas abrem pelo nível dela (PVE20).
 **Fica como estava:** o nível e a XP que cada Tamer já tem. O passo é igual daqui para a frente.
 **Onde:** `packages/game/src/farm.ts`.
+
+### 2026-12-22 — O Digimundo não para sozinho
+
+**Pedido do responsável:** o chefe chamado não corta a batalha em curso; a derrota, até para o chefe,
+recomeça o farm no mapa depois de 10 s, sem Hub, também offline; e o jogo aberto em outra aba ou
+minimizado é online. Diverge da B7, da B7.1 e da PROG17 (DEV-75).
+**Escolha:** a derrota é só um intervalo maior (`DEFEAT_REST_MS`) no acerto. A contagem não é estado
+do servidor: o palco a deduz do registro da batalha perdida.
+**Escolha:** o chefe na fila não ganhou coluna nova. `bossCalled` com tempo no relógio do mapa é "à
+espera"; com o relógio vazio, a batalha marcada é a dele.
+**Armadilha:** o registro da batalha chega ao navegador antes de ela ser encenada. O que a tela tira
+dele antes do último golpe conta o fim: o aviso de poções sumia no meio de uma batalha que ainda ia
+ser perdida. Confira o instante, não só o desfecho.
+**Armadilha:** o navegador deixa um timer que rearma a si mesmo numa aba escondida rodar só 1 vez por
+minuto depois de 5 min, mais que a tolerância de um Altar (20 s). Cada batida é armada pela resposta
+da anterior, o que recomeça a cadeia. Trocar por `setInterval` traz o problema de volta.
+**Limite:** o navegador pode descartar uma aba parada para poupar memória, e a página não tem como
+impedir. Aí o farm segue como offline.
+**Custo aceito:** cada aba escondida faz uma requisição a cada 30 s, no banco e no servidor grátis.
+**Onde:** `packages/game/src/farm.ts`, `balance.ts`; `apps/web/src/battle/show.ts`, `DefeatShow.tsx`,
+`game/Game.tsx`, `game/stage-head.tsx`.
 
 ### 2026-12-22 — Uma sombra só: o próprio quadro deitado no chão
 

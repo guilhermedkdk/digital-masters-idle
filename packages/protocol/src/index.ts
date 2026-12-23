@@ -237,10 +237,10 @@ export const testAccountRequest = z.object({ starterGroup: id, tamer: id })
 export interface SinceLastVisit {
   victories: number
   bossVictories: number
-  /** Boss fights lost; the team went back to the Hub, healed (B7.1). */
+  /** Boss fights lost; the farm started over on the map. */
   bossDefeats: number
-  /** Whether the team fell to common enemies and went back to the Hub. */
-  defeated: boolean
+  /** Battles lost to common enemies; the farm started over on the map. */
+  defeats: number
   bits: number
   dna: Record<string, number>
   /** Hunt tickets the farm bosses gave (HUNT8). */
@@ -370,9 +370,12 @@ export interface GameState {
     battleIndex: number
     /** Online farm time toward the next boss per map, out of a 10-minute cycle (HUNT5, HUNT6). */
     bossClocks: Record<string, number>
-    /** Whether the player called the boss: the battle at `nextBattleAt` is against it (HUNT5). */
+    /**
+     * Whether the player called the boss (HUNT5). With time on the map's clock it waits for the
+     * battle under way; with none, the battle at `nextBattleAt` is against it.
+     */
     bossCalled: boolean
-    /** When the team left combat for the Hub or a defeat; null while it farms. */
+    /** When the team left combat for the Hub; null while it farms. */
     leftAt: number | null
     earnings: MapEarnings
   }
@@ -416,12 +419,16 @@ export interface HuntTotal {
 
 /** Something the player did or the game did for them, as the account's history keeps it. */
 export type AccountEvent =
-  /** A stretch of farm on one map, up to an hour, with the common enemies beaten by species. */
+  /**
+   * A stretch of farm on one map, up to an hour, with the common enemies beaten by species and how
+   * many times the team fell to them.
+   */
   | {
       kind: 'battles'
       map: string
       from: number
       victories: number
+      defeats?: number
       beaten: Record<string, number>
     }
   | {
@@ -431,8 +438,6 @@ export type AccountEvent =
       tickets: number
       eggs: { line: string; grade: Grade }[]
     }
-  /** The team fell to common enemies and went back to the Hub. */
-  | { kind: 'fell'; map: string }
   /** The first request after a while away. */
   | { kind: 'returned'; awayMs: number }
   | { kind: 'map'; map: string }
