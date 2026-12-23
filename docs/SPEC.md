@@ -118,7 +118,7 @@ marcado depois de conferido no navegador, e a prova diz isso.
 | [x] | ELN nos efeitos limitados (fora do motor desde a fase 15, ALN8)                                                                                                                                                          | 7    | `battle.test.ts`, `effects.test.ts` (jogo); `eln.test.ts` saiu na fase 15                                                           |
 | [x] | Habilidades com vários efeitos a partir de Champion e os seletores das fichas aprovadas                                                                                                                                  | 7    | `skills.test.ts` (jogo)                                                                                                             |
 | [x] | Passivas dos oito Tamers da 0.40                                                                                                                                                                                         | 7    | `passives.test.ts` (jogo)                                                                                                           |
-| [x] | Ordem de habilidades independente da formação, no motor e no servidor                                                                                                                                                    | 7    | `battle.test.ts` (jogo), `farm.test.ts` (servidor)                                                                                  |
+| [x] | Ordem de habilidades independente da formação, arrastada na mesa e na tela de equipe                                                                                                                                     | 7    | `battle.test.ts` e `team.test.ts` (jogo), `farm.test.ts` (servidor), `App.test.tsx` (web)                                           |
 | [x] | Fichas aprovadas de 8 Rookie, 8 Champion e 7 Ultimate, quatro duplas iniciais e Jogress com F = 1,5                                                                                                                      | 7    | `world.test.ts`, `stats.test.ts`, `sprites.test.ts`                                                                                 |
 | [x] | Bosses intermitentes no Digimundo, no lugar do chefe de mapa                                                                                                                                                             | 7    | `boss.test.ts` (jogo e servidor), `world.test.ts`, `scene.test.ts`                                                                  |
 | [x] | Economia da 0.45: DNA, ovo por DNA e bits, energia, aprimoramento por energia, cinco poções e kit inicial                                                                                                                | 8    | `conversion.test.ts`, `upgrade.test.ts`, `collection.test.ts`, `farm.test.ts` (servidor), `App.test.tsx`                            |
@@ -194,11 +194,13 @@ marcado depois de conferido no navegador, e a prova diz isso.
   com `pnpm allowlist`. No beta, inscrição com fila de espera e vagas que o responsável libera.
 - Na lista, o convidado que já joga abre a conta dele: resumo, Digimon, ovos, itens e DNA, e o
   **Histórico** do que fez. É só para olhar: nada ali muda a conta nem conta como visita do jogador.
+  Do convite, o responsável muda só a nota, dentro da conta de quem já joga.
   A conta aparece como estava na última requisição dele, e a lista, a conta e o Histórico abertos se
   atualizam sozinhos a cada 5 s; com a aba escondida, param. "Online" vale até 2 min da última
   requisição, a mesma folga do farm.
 - O Histórico guarda por 30 dias as ações do jogador, as quedas da equipe, os chefes, os Altares e as
-  vitórias, estas somadas em uma linha por mapa a cada hora, com os inimigos por espécie. Ele não pode
+  vitórias, estas somadas em uma linha por mapa a cada hora, com os inimigos por espécie. O fim de cada
+  Altar fica guardado para sempre, porque o resumo soma quantos a conta já fez. O Histórico não pode
   pesar na partida: nenhuma requisição do jogador espera a gravação, e uma falha nela não o atinge.
 - Entrar digitando um nome (`DEV_LOGIN`) e os atalhos do painel de admin (`ADMIN_TOOLS`) existem só
   em desenvolvimento: o servidor não sobe com eles em `NODE_ENV=production`.
@@ -266,16 +268,25 @@ Grupos iniciais, as quatro duplas do GDD 12.30, com as passivas fechadas na 12.3
 - A coleção não tem limite e aceita repetidos, cada um com identidade própria (INV5, INV6). Digimon e ovo
   podem ser favoritos; o ovo favorito não vai para a reciclagem (INV8).
 - Liberar um Digimon não existe no MVP, e a ficha não tem botão para isso (INV16).
+- O **Livro do Conhecimento** lista as espécies que a conta já conheceu, por estágio e na ordem em que
+  entraram no jogo. Uma espécie entra quando a conta tem um Digimon dela ou derrota um, no Digimundo,
+  num chefe ou num Altar, e não sai mais. Conta nova começa só com o grupo inicial. A espécie que falta
+  não aparece: só a contagem de cada estágio diz quantas são.
 
 ## Equipe
 
 - Até três Digimon, nos slots 1, 2 e 3, em ordem livre. O slot 1 é a linha de frente e o alvo
   prioritário. Slots vazios são permitidos.
 - O jogador ordena a equipe arrastando os Digimon, na mesa ou na tela de equipe, e tira um deles no
-  próprio retângulo; o último não sai. Durante uma Hunt nada disso está disponível (HUNT10).
-- A ordem de habilidades é outra permutação dos mesmos Digimon, independente dos slots (C16) no motor e
-  no servidor. As telas não a editam: toda mudança de equipe a deixa igual à ordem dos slots, que é o
-  padrão da C16 (DEV-73).
+  próprio retângulo; o último não sai. A troca abre a caixa dos Digimon por cima do campo, sem sair da
+  mesa, ou ao lado do trilho na tela de equipe.
+- A ordem de habilidades é outra permutação dos mesmos Digimon, independente dos slots (C16). O jogador
+  a arrasta numa fila própria, ao lado da mão e na tela de equipe. Enquanto for igual à ordem dos
+  slots, que é o padrão da C16, ela acompanha as mudanças da equipe; depois de editada, só o jogador a
+  muda, e quem entra herda a vez de quem saiu (DEV-73). Mudá-la não recomeça a batalha, porque a
+  habilidade só sai em modo chefe.
+- Do chamado do chefe ao fim da batalha dele, e durante um Altar inteiro (HUNT10), nem a equipe, nem a
+  posição, nem a ordem de habilidades mudam. O servidor recusa e as telas não mostram os controles.
 - Só os Digimon da equipe lutam e ganham experiência. Os outros não ganham nada.
 - A equipe não leva duas vezes a mesma forma atual, fora o Dracomon, que vai até dois (H24). Formas
   diferentes da mesma linha podem (INV7), e Jogress diferentes também (J13).
@@ -494,12 +505,13 @@ fichas do §5) e nas fórmulas, que são a fonte. Resumo:
   DEV-41).
 - Digimon que cai numa batalha vencida ou empatada revive com o HP cheio para a seguinte (decisão do
   responsável).
-- Se a equipe inteira cai num encontro comum, ela volta ao Hub, é curada por completo e o Digimundo
+- Se a equipe inteira cai num encontro comum, ela volta ao Hub e o Digimundo
   para até o jogador mandar de novo. Contra um chefe do Digimundo é igual: a derrota leva ao Hub,
   revive e cura todos, o Digimundo só volta à mão e o relógio daquele chefe zera. Sair do mapa
   durante a batalha do chefe conta como derrota. Na vitória, a equipe segue no mapa com o HP que
   tinha (B7.1).
-- O Hub é a área inicial, sem combate. Ir ao Hub cura a equipe toda. Com o Digimundo parado, o campo
+- O Hub é a área inicial, sem combate. Toda volta a ele (pelo botão, por derrota ou no fim de um
+  Altar) cura todos os Digimon da conta, também os de fora da equipe. Com o Digimundo parado, o campo
   mostra a cidade do Hub: o Tamer anda nela pelo teclado (WASD ou setas) ou pelo clique e, perto de
   quem tem placa, fala com E ou com o clique, que abre a tela daquele ponto. Andar nunca é preciso:
   voltar ao Digimundo e todas as telas seguem a um clique. A posição é só encenação, nenhuma regra a
@@ -611,6 +623,8 @@ fichas do §5) e nas fórmulas, que são a fonte. Resumo:
   Os dois saem da equipe, os presets que os citavam ficam bloqueados até a edição (J11, INV14), e o
   servidor guarda de onde vieram (J2). O novo entra na coleção, com o HP cheio, e o jogador o põe na
   equipe. Fundir um favorito pede uma confirmação que só libera depois de 5 s (J2, INV8).
+  Desde 2026-12-22 nenhuma tela faz a Jogress: a faixa da coleção saiu por decisão do responsável, e o
+  lugar novo está em aberto. A ficha segue mostrando o parceiro, e o servidor segue aceitando a fusão.
 - Gotsumon e Dracomon têm dois caminhos, e o jogador escolhe na evolução: Gotsumon → Golemon →
   Gogmamon ou Gotsumon → Icemon → Meteormon; Dracomon → Coredramon Azul → Wingdramon ou Dracomon →
   Coredramon Verde → Groundramon (PVE19, E10). O ramo do Icemon custa como qualquer evolução.
@@ -761,9 +775,11 @@ aprovadas; nomes e arte vêm dos dados, com as exceções do game design e das d
   sempre à vista e os painéis de Tamer e conta, recursos (bits, poções e proteções), equipe com HP,
   rendimento do mapa, barra do chefe, próxima ação e incubadora. Uma engrenagem no canto do palco
   desliga os efeitos de impacto (tremor e poeira dos golpes) e de ambiente (o que voa no ar e a
-  sombra das nuvens); a escolha fica no navegador.
+  sombra das nuvens) e escolhe os quadros por segundo do jogo (30, 60 ou o máximo do monitor); a
+  escolha fica no navegador.
 - Sob a batalha abrem a tela de equipe, onde a equipe se troca e se ordena no lugar; coleção, com a
-  ficha do Digimon (atributos, tamanho, afinidade, evoluções e favorito) e a fusão; ovos (DNA em ovo
+  ficha do Digimon (atributos, tamanho, afinidade, evoluções e favorito) e o Livro do
+  Conhecimento, que mostra o que cada espécie conhecida faz em batalha; ovos (DNA em ovo
   ou energia, aprimoramento, favoritos, reciclagem e incubação); itens, com a poção automática, a
   loja, o DNA, a energia e os chips; Tamers, com os marcos da conta e de cada Tamer; mapas, com o
   Hub, o Digimundo e o chefe de cada um; Altares, com os tickets, as chances, a entrada, a batalha
@@ -852,11 +868,11 @@ o game design decidir.
 | Acesso aos mapas                                | Só o nível de conta: 1, 10 e 20 nos Mapas 1 a 3 (PVE20), sem pedir o chefe anterior (decisão do responsável, DEV-38)                                                                                                                                                                                                                                                                                                           |
 | Digimon caído no Digimundo                      | Revive com o HP cheio depois da batalha (decisão do responsável); ganha a experiência da batalha em que caiu (BAL2)                                                                                                                                                                                                                                                                                                            |
 | Chefe                                           | Relógio de 10 min contado em tempo do Digimundo online, do começo de cada batalha comum ao fim do intervalo seguinte, só nos mapas do Digimundo. A ausência é a da HUNT6 (mais de 1 min sem requisição), e o reset zera os relógios de todos os mapas. O clique larga a batalha comum em curso, que não paga nada, e o chefe entra depois de um intervalo de 2 s (DEV-72)                                                      |
-| Chefe e Digimundo                               | A batalha de chefe conta como uma batalha do Digimundo: o HP segue e as poções valem no intervalo seguinte. O impasse não rende nada, e o ciclo recomeça. Sem chefe chamado, trocar equipe, Tamer ou preset não mexe no relógio; depois do clique, isso, sair do mapa ou entrar num Altar conta como desistência e zera o relógio dele (B7.1)                                                                                  |
-| Trocar equipe, Tamer ou mapa                    | Acerta antes; a batalha em curso é descartada e outra começa: na hora com outro mapa, após 2 s de caminhada com outra equipe ou Tamer. Durante o Altar, recusado (HUNT10)                                                                                                                                                                                                                                                      |
+| Chefe e Digimundo                               | A batalha de chefe conta como uma batalha do Digimundo: o HP segue e as poções valem no intervalo seguinte. O impasse não rende nada, e o ciclo recomeça. Sem chefe chamado, trocar equipe, Tamer ou preset não mexe no relógio; depois do clique, equipe e preset ficam travados, e trocar de Tamer, sair do mapa ou entrar num Altar conta como desistência e zera o relógio dele (B7.1)                                     |
+| Trocar equipe, Tamer ou mapa                    | Acerta antes; a batalha em curso é descartada e outra começa: na hora com outro mapa, após 2 s de caminhada com outra equipe ou Tamer. A ordem de habilidades sozinha não descarta nada. Contra o chefe, a equipe e a ordem de habilidades ficam travadas (DEV-73); durante o Altar, tudo é recusado (HUNT10)                                                                                                                  |
 | Evolução e HP                                   | Evoluir deixa o Digimon com o HP cheio da espécie nova                                                                                                                                                                                                                                                                                                                                                                         |
 | Convidados                                      | Lista de `@` e IDs do Discord na tabela `allowlist`, mantida pelo responsável; a lista vale a cada entrada, e sair dela fecha a conta sem apagar                                                                                                                                                                                                                                                                               |
-| Histórico                                       | 30 dias guardados, uma linha de vitórias por mapa a cada hora, gravação no máximo uma vez por minuto e até 100 linhas novas por conta em cada uma; ausência conta a partir de 10 min                                                                                                                                                                                                                                           |
+| Histórico                                       | 30 dias guardados (o fim de um Altar, para sempre), uma linha de vitórias por mapa a cada hora, gravação no máximo uma vez por minuto e até 100 linhas novas por conta em cada uma; ausência conta a partir de 10 min                                                                                                                                                                                                          |
 | DNA das linhas iniciais                         | Nenhum mapa do Digimundo: vêm do grupo inicial e do ovo do parceiro na trilha do Tamer, e a do Gabumon também do chefe do Mapa 3 (decisão do responsável, DEV-39)                                                                                                                                                                                                                                                              |
 | Altar no Alpha                                  | Níveis 20 e 75 e acesso pela conta 15 e 60, os da baseline MVP (HUNT7, HUNT9; DEV-46)                                                                                                                                                                                                                                                                                                                                          |
 | Desconexão no Altar                             | Só conta a batalha que acaba até 20 s depois da última requisição (`HUNT_LINK_MS`); passou disso, o Altar termina na última vitória contada. O cliente pergunta a cada 10 s (DEV-46)                                                                                                                                                                                                                                           |
@@ -898,7 +914,7 @@ o game design decidir.
 | Swift Wings e Provocação                        | O impacto adicional da Swift Wings respeita a Provocação e a marca da Mephistomon, como o primeiro da Aerial Arrows (HAW-B; DEV-63)                                                                                                                                                                                                                                                                                            |
 | ATK dos impactos adicionais                     | O % sobre o ATK do básico natural passa pelos multiplicadores de dano das passivas do atacante, como um básico (M2R02, M2C02; DEV-65)                                                                                                                                                                                                                                                                                          |
 | Textos de tela sem termo                        | "Direct DMG Res Down" para a resistência a dano direto reduzida, "Habilidade Ativa" e "Habilidade Passiva" na ficha, e os nomes "Gabumon Black" e "Rapidmon" (DEV-71)                                                                                                                                                                                                                                                          |
-| Ordem de habilidades sem tela                   | As habilidades saem na ordem de campo (padrão da C16); nenhuma tela edita uma ordem separada (DEV-73)                                                                                                                                                                                                                                                                                                                          |
+| Ordem de habilidades e a equipe                 | Enquanto for igual à ordem de campo, a ordem de habilidades acompanha toda mudança da equipe. Depois de editada, fica como está: quem entra herda a vez de quem saiu, e quem entra numa vaga dispara por último (DEV-73)                                                                                                                                                                                                       |
 
 ## Fases de construção
 

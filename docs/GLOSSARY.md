@@ -27,7 +27,7 @@ _Evite_: whitelist, convite
 
 **Histórico** (`AccountEvent`, `ActivityLog`):
 O que uma conta fez e o que aconteceu com ela, por 30 dias, visto só pelo responsável. As vitórias
-entram somadas por mapa.
+entram somadas por mapa, e o fim de cada Altar não expira.
 _Evite_: log, registro (o de batalha é outro), auditoria
 
 **Apelido** (`nickname`):
@@ -132,6 +132,10 @@ _Evite_: Blue Coredramon, Coredramon (Blue), Coredramon (Green)
 **Coleção** (`Collection`):
 Todos os Digimon de uma conta.
 _Evite_: inventário, box, roster
+
+**Livro do Conhecimento** (`book`, `knownSpecies`):
+As espécies que a conta já conheceu, por ter um Digimon dela ou por derrotar um. Nenhuma sai do livro.
+_Evite_: Pokédex, bestiário, enciclopédia
 
 **Favorito** (`favorite`):
 A marca que protege um Digimon ou um ovo de ser descartado.

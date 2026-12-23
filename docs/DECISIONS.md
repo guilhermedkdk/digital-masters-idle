@@ -1,5 +1,137 @@
 # Decisões e aprendizados
 
+### 2026-12-23 — Posição e ordem de habilidades são duas coisas, com dois controles
+
+**Relato:** os testers não achavam como mudar a hora de cada habilidade, e Editar e Trocar abriam a mesma
+tela. **Decisão do responsável:** a fila de habilidades na mesa e na janela da Equipe, com o numeral do
+trilho; a troca vira tecla em cada retângulo; Editar e Trocar saem. Nada disso muda contra o chefe nem
+num Altar.
+**Vale a pena ter as duas ordens:** simulando as equipes contra os Altares, 111 dos 886 confrontos que
+têm vitória só se ganham com a ordem de habilidades diferente da de campo.
+**A ordem segue a equipe até ser editada** (`carrySkillOrder`): quem nunca mexe nela não percebe que
+existe outra, e quem mexeu não a perde ao trocar um Digimon. Só a ordem de habilidades não recomeça a
+batalha: fora do modo chefe nenhuma habilidade sai.
+**Trava:** `farm.bossCalled` vale do clique ao acerto do fim da batalha, então a recusa do servidor
+(`boss-fight`) e a tela (`isTeamLocked`) leem o mesmo campo. A caixa de troca aberta fecha de vez quando
+a trava chega; só escondida, ela voltaria sozinha no fim da luta.
+**Na janela do PC a fila fica no cabeçalho:** a ficha já ocupa a altura toda em 1440 × 900 e em 1920 com
+a barra do navegador. Embaixo dela, a fila fazia a janela rolar.
+**Armadilha do CSS:** num filho absoluto de grade, `grid-row: 1` termina em `auto`, que ali é a borda do
+contêiner e não a linha 2. A caixa cobria a mão até virar `grid-row: 1 / 2`.
+
+### 2026-12-22 — A janela mais apertada do PC era a de 1280px, não a de 1081px
+
+**Relato:** um jogador que usa o navegador reduzido não via a barra da poção automática. O print bate
+com uma janela de cerca de 1300px: a barra tinha largura zero e só a bolinha aparecia.
+**Causa:** a coluna do chat (304px, ainda só "Em breve") entrava a partir de 1280px e deixava 612px
+para a janela, menos que os 757px de uma tela de 1081px. O corte agora é 1439px. Quando o chat
+existir de verdade, ele precisa de outro lugar nessas larguras, não da coluna de volta.
+**Altura também é tamanho:** 1080p com escala de 150% no Windows dá uns 1280 × 585 de página, e a
+de 125%, 1536 × 730. Ali a incubadora do menu ficava com altura zero. Conferir tela nova também em
+1296 × 650, 1280 × 585 e 800 × 600, além de 1440 × 900 e 390.
+**Armadilha:** `minmax(0, 1fr)` ao lado de texto deixa um `input[type=range]` encolher até zero sem
+estourar nada, então nenhuma checagem de transbordo acusa. A linha própria vem por `@container`.
+
+### 2026-12-22 — O peso em repouso é a tela remontada a cada quadro do monitor
+
+**Relato:** um jogador do alfa (i5 4460, RX 570, Edge) mandou o Gerenciador de Tarefas com o Edge a
+50% da CPU, e o responsável sente o jogo pesado no próprio Brave, num monitor de 144 Hz.
+**Medida:** build de produção, navegador com janela e GPU de verdade, jogo parado na tela principal,
+num Ryzen 5600X com RTX 5070 a 144 Hz. Em % de um núcleo, somando todos os processos do navegador:
+Chrome 55–100, Edge 52–88, Brave 43–140, Firefox 134–203 (sem segurar os 144 quadros); telas abertas
+custam mais que o campo. Sem aceleração de vídeo o Chrome usa 2,3 a 2,7 núcleos e cai a 29–52 quadros.
+Aba escondida custa zero. Não há vazamento: 6 minutos de farm com memória, nós e animações parados.
+**Causas** (cada uma desligada por fora do código, em janelas A/B intercaladas):
+
+- Uma animação rodando no compositor obriga o navegador a montar um quadro por atualização do
+  monitor. A incubadora tem seis infinitas mesmo vazia, e uma só (um LED de 10px) já custa de 8 a 26
+  pontos. Sem nenhuma: −84% no Chrome.
+- `backdrop-filter` nas placas (painéis e portas do menu, umas dez na tela) é refeito a cada quadro:
+  −32% de CPU e −72% de GPU sem ele, com diferença quase invisível, porque o fundo atrás é parado.
+- `ticker.maxFPS = 30` do PixiJS limita o desenho, não o despertar: o `Ticker` pede
+  `requestAnimationFrame` a cada quadro do monitor (335 chamadas por segundo com os tickers somados).
+  No Hub rodam dois aplicativos PixiJS, porque o `Battle` fica montado por baixo.
+
+**Correção:** o desfoque saiu, e tudo o que se move sozinho anda num relógio de quadros só
+(`frames.ts`), a 30, 60 (padrão, escolha provisória do desenvolvimento) ou todos os quadros do
+monitor, pela engrenagem do palco. As mesmas animações em `steps()` custavam como paradas, mas o
+responsável recusou: ficam travadas, e ele quer a animação lisa com teto de quadros. O PixiJS roda
+com `autoStart: false` e o `Ticker.system` parado, chamados pelo relógio a 30. As animações CSS
+infinitas e o que anima sob `data-paced` (barras, loot) são pausados e avançados pelo relógio
+(`idle-motion.ts`); o que o jogador dispara segue nativo, porque a animação do compositor não
+engasga quando a página trabalha.
+**Depois** (farm com vitória a cada poucos segundos, mesma máquina; antes → Máx. → 60 → 30): Chrome
+74 → 55 → 33 → 23; Brave 62 → 60 → 42 → 24; Edge 96 → · → 46 → 27; Firefox 144 → · → 100 → 47. GPU
+3D: de ~4,5% para ~1,2% (60) e ~0,8% (30). Equipe aberta no Chrome 145 → 58 → 35; Hub 48 → 33 → 14.
+Num monitor de 60 Hz o padrão não pula quadro: lá o ganho vem do desfoque e do relógio único, e o
+30 corta o resto. Sem aceleração de vídeo o remédio é outro (o WebGL desenhado na CPU): em aberto.
+**Armadilhas do relógio:**
+
+- Quadro inteiro do monitor ou nada: 60 num monitor de 144 Hz é um quadro a cada dois (72), nunca
+  um ritmo que alterna 2 e 3.
+- Pedir todo quadro e pular a maioria acorda a página à toa: o relógio dorme num timer e só então
+  pede o quadro. Navegador em repouso entrega ao pedido o quadro já em curso, e ocupado entrega o
+  próximo; a mira do timer segue o que veio por último, senão "30" vira 36.
+- A taxa do monitor é medida, e medida de novo: com a página carregando a leitura sai lenta; o
+  Firefox arredonda o tempo ao milissegundo (6,94 ms vira 6 e 7), então vale a média, não o menor.
+- Mexer numa animação dentro do `requestAnimationFrame` custa um segundo quadro vazio logo depois;
+  mexer no timer, antes do quadro, não custa (`beforeFrame`).
+- Ler `playState` de uma animação CSS logo depois de mover outra recalcula o estilo a cada leitura:
+  todas as leituras antes da primeira escrita.
+- Animação pausada nunca termina sozinha: a que tem fim leva `finish()` ao chegar nele, senão
+  `onfinish` e `transitionend` não disparam.
+- Contador com `requestAnimationFrame` próprio (o `useCountUp`) fura o teto: vai no relógio.
+
+**Medido e descartado:** o JavaScript (4% de um núcleo; React e simulação são leves), o canvas da
+batalha em si, `antialias` do PixiJS (sem diferença de CPU ou GPU com placa de vídeo), fundo
+holográfico, `filter`, `mask`, `clip-path` e sombras.
+**Como medir (armadilhas):** somar o tempo de CPU de todos os processos do perfil (`Win32_Process`),
+porque metade do custo está no processo de GPU e não na aba; o custo vai com a taxa do monitor, então
+60 Hz esconde o que 144 Hz mostra; o Firefox precisa de
+`widget.windows.window_occlusion_tracking.enabled: false`; janela minimizada no Playwright segue
+"visível" para a página e mede quase zero (conferir quantos quadros a página pediu); perfil novo
+custa quase o dobro nos dois primeiros minutos; contar quadros com `requestAnimationFrame` durante a
+medida acorda a página e infla o número; equipe de teste que cai volta ao Hub e a medida vira outra
+cena; o `vite preview` do Vite 8 só deixa um por projeto.
+
+### 2026-12-22 — A faixa da Jogress saiu da coleção
+
+**Decisão do responsável:** ele não gostou de como a faixa ficou sob a grade.
+**Consequência:** era a única tela que fazia a Jogress. `POST /api/fusion`, `api.fuse` e os textos
+`fuse*` ficaram sem uso na interface de propósito, à espera do lugar novo, que precisa trazer de volta
+a prévia do resultado e a trava de 5 s do favorito (J2, INV8), com o teste.
+
+### 2026-12-22 — O Livro do Conhecimento guarda só o que a conta deixou de ter
+
+**Pedido do responsável:** uma página na coleção com as espécies que o jogador tem ou já derrotou.
+**Escolha:** o livro é a união das espécies dos Digimon da conta com a tabela `known_species`. A tabela
+só recebe o que a coleção não prova: a espécie derrotada, a forma deixada na evolução e os dois pais de
+uma Jogress (`learnSpecies`, em `state.ts`). Caminho novo que tire um Digimon da conta chama a mesma
+função, ou a espécie some do livro.
+**Contas antigas:** a migration 0029 preenche a tabela com formas anteriores, pais de Jogress, chefes
+vencidos e inimigos comuns deduzidos do DNA. O DNA do Gabumon fica de fora, porque o Garurumon chefe
+também o paga: quem só derrotou Gabumon comum o reencontra na próxima vitória.
+**Armadilha:** num grid, um item mais largo que a coluna automática vaza só para a direita, mesmo com
+`place-items: center`. O recorte de 132px saía do centro no ladrilho de 92px do celular; a coluna
+`minmax(0, 1fr)` resolve.
+
+### 2026-12-22 — Quantos Altares a conta fez sai do Histórico
+
+**Pedido do responsável:** ver no painel quantos Altares o convidado fez, e não só o último.
+**Escolha:** somar as linhas `huntEnded` do Histórico (`huntTotals`, em `activity.ts`), sem coluna
+nem migration nova. Por isso a limpeza dos 30 dias pula essas linhas: apagá-las faria o total cair.
+**Limite:** a soma começa na versão que trouxe o Histórico. De antes dela a conta só guarda o último
+relatório, que conta como uma vez quando não há linha nenhuma.
+**Armadilha:** num fundo com várias camadas, `cover border-box` só no chão do mapa deixava o degradê
+na caixa de dentro, repetido sob a borda: aparecia um fio claro no pé do cartão. As duas camadas
+levam `border-box`.
+
+### 2026-12-22 — A volta ao Hub cura todos os Digimon
+
+**Decisão do responsável:** também quem está fora da equipe. Antes, só o botão do Hub curava todos; a
+derrota e o fim do Altar curavam só quem lutava, e um ferido do banco entrava machucado no Hub.
+**Regra:** todo caminho que leva a equipe ao Hub chama `healAll` (`state.ts`).
+
 ### 2026-12-22 — Uma sombra só: o próprio quadro deitado no chão
 
 **Pedido do responsável:** sombra igual para Digimon, Tamer, NPC e ovo, na batalha e no Hub, sem

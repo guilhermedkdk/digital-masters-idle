@@ -474,7 +474,7 @@ Cada item segue este formato:
   para parte das formas.
 - **O que o GDD diz:** `docs/game-design/art/emblems/`.
 - **O que o jogo faz hoje:** usa os emblemas como vieram, sem molduras extras nem papel.
-- **Pergunta:** a arte pode ser revista nesses três pontos? O papel vai ser definido para as 64 formas?
+- **Pergunta:** a arte pode ser revista nesses três pontos? O papel das formas segue no DEV-74.
 
 ### DEV-60 · A interface do jogo em marinho e ciano, fora da paleta da landing
 
@@ -642,24 +642,40 @@ Cada item segue este formato:
   produtividade de tickets. A HUNT6 fala em "não acumular rolagens offline" e "fronteira exata da
   rolagem".
 - **O que o jogo faz hoje (provisório):** o clique larga a batalha comum em curso, que não paga nada, e
-  o chefe entra depois do intervalo de 2 s; depois do clique, sair do mapa ou trocar de equipe já
-  conta como desistência; no Hub a barra cheia aparece pausada, sem o botão.
+  o chefe entra depois do intervalo de 2 s; depois do clique, sair do mapa já conta
+  como desistência e a equipe fica travada (DEV-73); no Hub a barra cheia aparece pausada, sem o botão.
 - **Perguntas:** (1) publicar a HUNT5 e corrigir os trechos acima; (2) com `b = 1`, o teto ideal de
   tickets por hora (`6 × b × p`) sobe de 0,59, 0,99 e 1,39 para 0,90, 1,50 e 2,10 nos Mapas 1 a 3, e
   DNA, ovos, bits e XP de chefe sobem na mesma proporção (até 52%): é o que se quer, ou as chances
   mudam junto? (3) o clique interrompe a batalha comum, como hoje, ou espera ela acabar?
 
-### DEV-73 · A ordem de habilidades ficou sem tela própria
+### DEV-73 · A ordem de habilidades tem tela própria, e a equipe trava contra o chefe
 
-- **Origem:** pedido do responsável pelo desenvolvimento, 2026-12-21.
-- **O que acontece:** arrastar um Digimon na equipe mudava só a ordem de habilidades, e o jogador
-  esperava mudar a posição em campo. O arrasto agora muda a posição.
+- **Origem:** pedido do responsável pelo desenvolvimento, 2026-12-21; retorno dos testers e nova decisão
+  dele, 2026-12-23.
+- **O que acontece:** arrastar um Digimon muda a posição em campo, e os testers pediram um lugar próprio
+  para a ordem de habilidades. Ela agora se arrasta numa fila ao lado da mão e na tela de equipe.
 - **O que o GDD diz:** C16: formação e ordem de habilidades são permutações independentes; a ordem de
   campo é o padrão se não houver outra configurada.
-- **O que o jogo faz hoje (provisório):** as habilidades saem na ordem de campo. O motor e o servidor
-  seguem aceitando uma ordem separada, sem tela que a edite.
-- **Pergunta:** o jogador precisa de um controle próprio para a ordem de habilidades, ou ela passa a
-  seguir a formação?
+  O GDD trava a equipe só na Hunt (HUNT10), não no chefe do Digimundo.
+- **O que o jogo faz hoje (provisório):** enquanto as duas ordens são iguais, a de habilidades acompanha
+  a formação; depois de editada, fica como o jogador deixou, quem entra herda a vez de quem saiu e quem
+  entra numa vaga dispara por último. Do clique em "Enfrentar" ao fim da batalha do chefe, equipe,
+  posição e ordem de habilidades ficam travadas. Trocar de Tamer, evoluir quem está em campo e sair do
+  mapa continuam valendo como desistência.
+- **Perguntas:** (1) ratificar a fila e a regra de quem entra; (2) ratificar a trava contra o chefe; (3) o
+  Tamer trava junto, como na Hunt, ou trocá-lo segue sendo desistência?
+
+### DEV-74 · O papel de cada forma: tanque, DPS, suporte
+
+- **Origem:** pedido do responsável pelo desenvolvimento, no Livro do Conhecimento, 2026-12-22; separado
+  do DEV-59.
+- **O que acontece:** o livro existe para o jogador escolher quais Digimon fazer pela função de cada um,
+  e não há função cadastrada por forma.
+- **O que o GDD diz:** Digi-C10.2: tanque, DPS e suporte são funções, com composição livre. Só as duplas
+  iniciais têm uma identidade escrita ("Bruiser + debuff DEF", "Cura e escudo").
+- **O que o jogo faz hoje:** mostra o perfil de atributos, a habilidade e a passiva, sem etiqueta.
+- **Pergunta:** quais são os papéis, e qual é o de cada uma das 64 formas?
 
 ## Encerrados
 
