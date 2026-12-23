@@ -4290,6 +4290,14 @@
   opacity: 0.5;
 }
 
+/* Short of room for both, the bar takes a line of its own: beside the words it shrank to its knob. */
+@container potion-main (width < 560px) {
+  .potion-threshold {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+
 /* The threshold drawn as the HP bar it watches. */
 .threshold-range {
   height: 10px;
@@ -4438,6 +4446,12 @@
   }
 }
 
+@container potion-shelf (width < 300px) {
+  .potion-heal {
+    font-size: 10.5px;
+  }
+}
+
 .stepper {
   display: inline-flex;
   align-items: center;
@@ -4509,6 +4523,7 @@
 }
 
 .potion-main {
+  container: potion-main / inline-size;
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -4634,7 +4649,7 @@
 /* The bag: chips, energy, protections and DNA in compact tiles. */
 .bag-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   align-content: start;
   gap: 8px;
   margin: 0;
@@ -9178,7 +9193,7 @@ button.incubator-pod[data-state="free"]:hover {
 
 .dna-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
   align-content: start;
   gap: 10px 8px;
   margin: 0;
@@ -9369,7 +9384,7 @@ button.incubator-pod[data-state="free"]:hover {
   }
 
   .collection.screen-fit {
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   /* The picked Tamer never gets less than its sheet: taller than the window, the screen scrolls whole. */
@@ -9445,8 +9460,8 @@ button.incubator-pod[data-state="free"]:hover {
   }
 }
 
-/* A narrow PC window (the chat column shown, 1280 to about 1380) has no room for three columns:
-   the pod and the tray share the row, the egg's card goes under them. */
+/* A narrow window has no room for three columns: the pod and the tray share the row, the egg's card
+   goes under them. */
 @container eggs (400px <= width < 700px) {
   .egg-bay,
   .egg-bay:not(:has(.egg-detail)) {
@@ -10098,6 +10113,23 @@ button.incubator-pod[data-state="free"]:hover {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: 0;
   container: hunt-arena / inline-size;
+}
+
+/* In a short window the arena keeps the fighters' height, and the screen scrolls instead. */
+@media (min-width: 561px) and (max-height: 799px) {
+  .hunt-flow {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .hunt-entry,
+  .hunt-report {
+    flex: 1 0 auto;
+  }
+
+  .hunt-arena {
+    flex: 1 0 336px;
+  }
 }
 
 .hunt-arena-side {
@@ -10843,20 +10875,94 @@ button.incubator-pod[data-state="free"]:hover {
   font-size: 13px;
 }
 
-/* Without room for the chat, its column waits for a wider screen. */
-@media (max-width: 1279px) {
+/* Without room for the chat, its column waits for a wider screen: any narrower and it would squeeze
+   the field and every window to under 770px. */
+@media (max-width: 1439px) {
   .game {
     grid-template:
       "logo center" auto
       "plate center" auto
-      "left center" minmax(0, 1fr) / 240px minmax(0, 1fr);
+      "left center" minmax(0, 1fr) / 260px minmax(0, 1fr);
   }
 
   .game-chat {
     display: none;
   }
+}
+
+@media (max-width: 1279px) {
+  .game {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
 
   .tamer-nick {
+    font-size: 17px;
+  }
+}
+
+/* A short PC window (a scaled laptop, a browser not maximised): the left column tightens, or the menu
+   would leave the incubator no height at all. */
+@media (min-width: 1081px) and (max-height: 799px) {
+  .game {
+    row-gap: 10px;
+  }
+
+  .game-logo {
+    height: 46px;
+  }
+
+  .game-left {
+    gap: 10px;
+  }
+
+  .menu-button {
+    height: clamp(42px, 7dvh, 56px);
+  }
+
+  /* The bag would be a slit under the potions: it shows whole and the window scrolls instead. */
+  .screen-fit:has(> .bag) {
+    height: auto;
+  }
+
+  .bag-grid {
+    overflow: visible;
+  }
+
+  .map-hub {
+    --dwellers: 1;
+  }
+
+  /* The way into the sheet stays in reach while the peek scrolls under it. */
+  .collection-peek-foot {
+    position: sticky;
+    bottom: -12px;
+    z-index: 2;
+    margin: 0 -16px -12px;
+    padding: 10px 16px 12px;
+    background: linear-gradient(transparent, var(--felt-deep) 10px);
+  }
+}
+
+/* Shorter still, the pod lies beside its status. */
+@media (min-width: 1081px) and (max-height: 699px) {
+  .incubator-panel {
+    grid-template: "pod status" minmax(0, 1fr) / auto auto;
+    justify-content: center;
+    gap: 14px;
+    padding: 6px 12px;
+  }
+
+  .incubator-panel .incubator-pod {
+    --pod: min(calc((100cqh - 4px) / 23.6), 5px);
+  }
+
+  .incubator-panel .incubator-pod-status {
+    justify-items: start;
+    text-align: left;
+  }
+
+  .incubator-panel .incubator-pod-line {
+    flex-wrap: wrap;
     font-size: 17px;
   }
 }
@@ -10938,6 +11044,7 @@ button.incubator-pod[data-state="free"]:hover {
     order: 3;
     padding: 0;
     background: none;
+    clip-path: none;
     box-shadow: none;
   }
 
@@ -11000,19 +11107,9 @@ button.incubator-pod[data-state="free"]:hover {
     padding: 12px 10px;
   }
 
-  .potion-threshold {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-
   .dna-option-art > .art-icon {
     width: 44px;
     height: auto;
-  }
-
-  .dna-grid,
-  .bag-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 
   .map-card {
@@ -11360,6 +11457,61 @@ button.incubator-pod[data-state="free"]:hover {
   .stage-head .hunt-pill .art-icon + .art-icon,
   .stage-head .hunt-pill .hunt-short + .art-icon {
     margin-left: 3px;
+  }
+}
+
+/* The one column in a wide but short window (a small browser on a PC, a phone on its side): the
+   incubator shares the menu's row and the keys stand beside the hand, so the field keeps its height. */
+@media (min-width: 700px) and (max-width: 1080px) and (max-height: 760px) {
+  .game-left {
+    grid-template-rows: auto;
+    grid-template-columns: 214px minmax(0, 1fr);
+  }
+
+  .incubator-panel .incubator-pod-status {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+    text-align: left;
+  }
+
+  .dock {
+    grid-template-columns: minmax(0, 1fr) 160px;
+  }
+
+  .dock-side {
+    align-content: center;
+  }
+
+  .dock .skill-queue-title {
+    display: flex;
+  }
+}
+
+/* Where the strip is narrow, the newborn's facts go under its name. */
+@media (min-width: 700px) and (max-width: 1080px) and (max-height: 760px),
+  (min-width: 1081px) and (max-height: 699px) {
+  .incubator-nest[data-strip] {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 10px;
+    text-align: left;
+  }
+
+  .incubator-nest[data-strip] .incubator-nest-stand {
+    grid-row: 1 / 3;
+  }
+}
+
+/* Two to a row, a long name takes a second line. */
+@media (max-width: 560px) {
+  .dna-grid,
+  .bag-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+
+  .dna-tile-name,
+  .bag-tile-name {
+    line-height: 1.15;
+    white-space: normal;
   }
 }
 
@@ -12041,8 +12193,8 @@ button.incubator-pod[data-state="free"]:hover {
   border: 2px solid var(--rim);
   border-radius: 4px;
   background:
-    linear-gradient(rgb(7 15 28 / 0.05) 20%, rgb(7 15 28 / 0.94) 72%),
-    var(--ground, none) center / cover,
+    linear-gradient(rgb(7 15 28 / 0.05) 20%, rgb(7 15 28 / 0.94) 72%) border-box,
+    var(--ground, none) center / cover border-box,
     var(--raised-lo);
 }
 
