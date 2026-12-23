@@ -133,7 +133,7 @@ export function Projected<T>(props: {
         const parts = [...event.currentTarget.children]
         if (!(event.target instanceof Element) || !parts.includes(event.target)) return
         const busy = parts.some((part) =>
-          part.getAnimations().some((each) => each.playState === 'running'),
+          part.getAnimations().some((each) => each.playState !== 'finished'),
         )
         if (!busy) setLeaving(null)
       }}

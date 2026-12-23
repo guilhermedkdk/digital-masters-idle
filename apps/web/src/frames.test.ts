@@ -4,32 +4,21 @@ import { frameOf, retimed, strideOf } from './frames'
 const hz = (rate: number) => 1000 / rate
 
 describe('strideOf', () => {
-  it('draws every display frame when the display is no faster than the rate asked', () => {
-    expect(strideOf(hz(60), 60)).toBe(1)
-    // A 60 Hz display never measures as exactly 16.67 ms.
-    expect(strideOf(16.2, 60)).toBe(1)
-    expect(strideOf(17.1, 60)).toBe(1)
-    expect(strideOf(hz(75), 60)).toBe(1)
+  it('skips whole display frames down to 30 a second, so the frames stay evenly spaced', () => {
+    expect(strideOf(hz(60))).toBe(2)
+    expect(strideOf(hz(120))).toBe(4)
+    expect(strideOf(hz(144))).toBe(5)
+    expect(strideOf(hz(240))).toBe(8)
   })
 
-  it('skips whole display frames on a faster display, so the frames stay evenly spaced', () => {
-    expect(strideOf(hz(144), 60)).toBe(2)
-    expect(strideOf(hz(120), 60)).toBe(2)
-    expect(strideOf(hz(240), 60)).toBe(4)
-    expect(strideOf(hz(144), 30)).toBe(5)
-    expect(strideOf(hz(60), 30)).toBe(2)
+  it('reads through a display that never measures as exactly its rate', () => {
+    expect(strideOf(16.2)).toBe(2)
+    expect(strideOf(17.1)).toBe(2)
   })
 
-  it('follows the display when asked to', () => {
-    expect(strideOf(hz(144), 'display')).toBe(1)
-    expect(strideOf(hz(60), 'display')).toBe(1)
-  })
-
-  it('gives the stage its 30 frames out of whatever the clock ticks at', () => {
-    // 144 Hz capped at 60 ticks every second display frame; at 30, every fifth.
-    expect(strideOf(2 * hz(144), 30)).toBe(2)
-    expect(strideOf(5 * hz(144), 30)).toBe(1)
-    expect(strideOf(hz(60), 30)).toBe(2)
+  it('draws every display frame when the display is no faster than the game', () => {
+    expect(strideOf(hz(30))).toBe(1)
+    expect(strideOf(hz(24))).toBe(1)
   })
 })
 
@@ -57,8 +46,7 @@ describe('frameOf', () => {
     // Frames 6.94 ms apart, each stamp cut to the whole millisecond.
     const gaps = [6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7]
     expect(frameOf(gaps)).toBeCloseTo(hz(144), 1)
-    expect(strideOf(frameOf(gaps), 60)).toBe(2)
-    expect(strideOf(frameOf(gaps), 30)).toBe(5)
+    expect(strideOf(frameOf(gaps))).toBe(5)
   })
 
   it('leaves dropped frames out of the reading', () => {

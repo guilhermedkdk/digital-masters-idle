@@ -152,7 +152,7 @@ export function useStageLoot(input: {
   return {
     landed,
     layer: drops.length ? (
-      <div className="stage-loot" data-paced aria-hidden="true">
+      <div className="stage-loot" aria-hidden="true">
         {drops.map((drop) => (
           <LootDrop key={drop.id} drop={drop} onDone={onDone} />
         ))}

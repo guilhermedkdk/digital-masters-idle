@@ -39,7 +39,6 @@ export const DefeatShow = memo(function DefeatShow(props: { fall: Fall; serverNo
       data-mood="defeat"
       data-outro={phase === 'out' ? 'out' : 'in'}
       data-counting={!told}
-      data-paced
     >
       <div className="boss-outro">
         <OutcomeBand />

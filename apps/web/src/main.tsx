@@ -4,7 +4,7 @@ import { App } from './App'
 import { httpApi } from './api'
 import { PixiBattle } from './battle/PixiBattle'
 import { PixiHub } from './hub/PixiHub'
-import { paceIdleMotion } from './idle-motion'
+import { pacePageMotion } from './page-motion'
 import './index.css'
 import './layout.css'
 
@@ -25,7 +25,7 @@ const fontsReady = Promise.race([
   new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS)),
 ]).catch(() => undefined)
 
-paceIdleMotion()
+pacePageMotion()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html has no #root element')

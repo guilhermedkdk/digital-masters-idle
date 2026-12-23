@@ -2,37 +2,14 @@ import { beforeFrame, displayTimed, onPace, skipsFrames } from './frames'
 
 // A step longer than this is a pause (a stall, a long task), not motion to catch up on.
 const MAX_STEP_MS = 100
-// Marks motion that plays on its own while the player only watches: a bar moving, loot flying.
-const PACED = '[data-paced]'
-
-const ends = new WeakMap<Animation, number | null>()
-
-// When the animation is over, in its own time: never for an endless one, and null for one the
-// clock leaves with the browser.
-function endOf(animation: Animation): number | null {
-  const known = ends.get(animation)
-  if (known !== undefined) return known
-  let end: number | null = null
-  const effect = animation.effect
-  if (effect instanceof KeyframeEffect) {
-    const timing = effect.getComputedTiming()
-    if (animation instanceof CSSAnimation && timing.iterations === Number.POSITIVE_INFINITY)
-      end = Number.POSITIVE_INFINITY
-    else if (effect.target?.closest(PACED) && typeof timing.endTime === 'number')
-      end = timing.endTime
-  }
-  ends.set(animation, end)
-  return end
-}
 
 /**
- * Moves the page's idle motion on the game's frame clock while it skips display frames, and returns
- * what hands it back: the endless CSS animations, and whatever plays under `data-paced`. Left
- * alone, one of them makes the browser put the whole screen together on every display frame, 144
- * times a second on a fast monitor. What the player sets off (openings, hovers) stays with the
- * browser, which keeps it smooth while the page is busy.
+ * Moves every animation of the page (CSS animations, transitions and `element.animate`) on the
+ * game's frame clock while it skips display frames, and returns what hands them back. Left alone, a
+ * single one makes the browser put the whole screen together on every display frame, 144 times a
+ * second on a fast monitor. An animation needs nothing of its own to be on the clock.
  */
-export function paceIdleMotion(): () => void {
+export function pacePageMotion(): () => void {
   if (typeof document.getAnimations !== 'function') return () => {}
   const held = new WeakSet<Animation>()
   let last = 0
@@ -47,12 +24,11 @@ export function paceIdleMotion(): () => void {
     // moved makes the browser work the styles out again, once for each.
     const moving: { animation: Animation; end: number }[] = []
     for (const animation of document.getAnimations()) {
-      const end = endOf(animation)
-      if (end === null) continue
       const state = animation.playState
       // One the page itself paused is not ours to move, nor is one that is over.
-      if (held.has(animation) ? state === 'paused' : state === 'running')
-        moving.push({ animation, end })
+      if (held.has(animation) ? state !== 'paused' : state !== 'running') continue
+      const end = animation.effect?.getComputedTiming().endTime
+      if (typeof end === 'number') moving.push({ animation, end })
     }
     for (const { animation, end } of moving) {
       if (!held.has(animation)) {

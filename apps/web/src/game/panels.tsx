@@ -508,7 +508,6 @@ export function DigimonFace(props: {
             className="member-back"
             style={{ '--risen': risen } as CSSProperties}
             aria-hidden="true"
-            data-paced=""
           >
             <span className="member-art">
               <Portrait species={digimon.species} height={104} />

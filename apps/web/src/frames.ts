@@ -1,13 +1,7 @@
-import { useSyncExternalStore } from 'react'
+// How many frames a second the game draws, everywhere: the stage, the Hub and every animation of
+// the page. New motion is made for this rate.
+const GAME_FPS = 30
 
-/** How many frames a second the game asks of the browser; `display` is every one the monitor has. */
-export type FrameRate = 30 | 60 | 'display'
-
-/** The rates the player can pick, slowest first. */
-export const FRAME_RATES: readonly FrameRate[] = [30, 60, 'display']
-
-const STORE_KEY = 'dmi.frameRate'
-const DEFAULT_RATE: FrameRate = 60
 // Display frames in a row taken to time the monitor.
 const SAMPLES = 12
 // The display is timed again this often, sooner after the first reading: a page still loading
@@ -18,12 +12,11 @@ const FIRST_RETIME_MS = 2000
 const SAME = 0.1
 
 /**
- * How many frames of `frameMs` go by for each frame at `rate`: whole frames, so what is drawn stays
- * evenly spaced on any display.
+ * How many display frames of `frameMs` go by for each frame of the game: whole frames, so what is
+ * drawn stays evenly spaced on any display.
  */
-export function strideOf(frameMs: number, rate: FrameRate): number {
-  if (rate === 'display') return 1
-  return Math.max(1, Math.round(1000 / rate / frameMs))
+export function strideOf(frameMs: number): number {
+  return Math.max(1, Math.round(1000 / GAME_FPS / frameMs))
 }
 
 /**
@@ -55,16 +48,6 @@ export function retimed(known: Timing, reading: number): Timing {
 
 type Listener = (now: number) => void
 
-function stored(): FrameRate {
-  try {
-    const saved = window.localStorage.getItem(STORE_KEY)
-    return FRAME_RATES.find((rate) => String(rate) === saved) ?? DEFAULT_RATE
-  } catch {
-    return DEFAULT_RATE
-  }
-}
-
-let rate: FrameRate = typeof window === 'undefined' ? DEFAULT_RATE : stored()
 // Zero until the display has been timed: until then every display frame is taken.
 let timing: Timing = { ms: 0, doubted: false }
 // While sampling, every display frame is taken, to time the gaps between them.
@@ -83,7 +66,7 @@ const listeners = new Set<Listener>()
 const early = new Set<Listener>()
 const watchers = new Set<() => void>()
 
-const stride = () => (timing.ms ? strideOf(timing.ms, rate) : 1)
+const stride = () => (timing.ms ? strideOf(timing.ms) : 1)
 const visible = () => document.visibilityState !== 'hidden'
 
 const unheard = () => listeners.size === 0 && early.size === 0
@@ -199,11 +182,6 @@ export function beforeFrame(listener: Listener): () => void {
   }
 }
 
-/** The time between two frames of the clock, in ms. */
-export function frameMs(): number {
-  return timing.ms ? stride() * timing.ms : 1000 / 60
-}
-
 /** Whether the clock is skipping frames of the display, which a CSS animation would not. */
 export function skipsFrames(): boolean {
   return stride() > 1
@@ -214,31 +192,10 @@ export function displayTimed(): boolean {
   return timing.ms > 0
 }
 
-/** Calls `watcher` when the rate or the display changes. */
+/** Calls `watcher` when the display's rate changes. */
 export function onPace(watcher: () => void): () => void {
   watchers.add(watcher)
   return () => {
     watchers.delete(watcher)
   }
-}
-
-/** The rate the player picked, kept in this browser. */
-export function frameRate(): FrameRate {
-  return rate
-}
-
-/** Changes the rate for everything on the clock, at once. */
-export function setFrameRate(next: FrameRate) {
-  rate = next
-  try {
-    window.localStorage.setItem(STORE_KEY, String(next))
-  } catch {
-    // A browser that refuses storage still keeps the rate until the page closes.
-  }
-  changed()
-}
-
-/** The picked rate, for the screen that changes it. */
-export function useFrameRate(): FrameRate {
-  return useSyncExternalStore(onPace, frameRate)
 }

@@ -2254,21 +2254,6 @@
   line-height: 1.3;
 }
 
-.stage-option-rate {
-  display: grid;
-  gap: 8px;
-}
-
-.stage-option-chips {
-  display: flex;
-  gap: 6px;
-}
-
-.stage-option-chips .chip {
-  min-height: 32px;
-  padding: 0 12px;
-}
-
 /* What a victory paid flies over the field and the head, and catches no pointer. */
 .stage-loot {
   position: absolute;

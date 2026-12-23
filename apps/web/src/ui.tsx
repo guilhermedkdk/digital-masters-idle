@@ -229,7 +229,7 @@ export function Bar(props: {
           : 'var(--hp)'
   // A span, so the bar can sit inside a button.
   return (
-    <span className="bar" data-paced>
+    <span className="bar">
       <meter
         className="visually-hidden"
         aria-label={props.label}

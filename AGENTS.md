@@ -49,9 +49,10 @@ Os motivos estão em `docs/DECISIONS.md`.
 
 - Nomes de domínio seguem `docs/GLOSSARY.md`. Código em inglês; interface e documentação em pt-BR,
   com os textos de interface em `packages/content`.
-- O que se move sozinho na tela anda no relógio de quadros (`onFrame` de `apps/web/src/frames.ts`, ou
-  `data-paced` no elemento para animação CSS): um laço ou desfoque por fora refaz a tela inteira a cada
-  quadro do monitor. O que o jogador dispara segue nativo.
+- O jogo inteiro anda a 30 quadros por segundo, sem opção para o jogador: monte e confira todo
+  movimento novo nessa taxa. Animação e transição CSS e `element.animate` já entram sozinhas no relógio
+  (`apps/web/src/frames.ts`); laço em JavaScript usa `onFrame`, nunca `requestAnimationFrame` em laço.
+  Sem `backdrop-filter`: ele é refeito a cada quadro.
 - Vite, React 19, PixiJS 8, Fastify 5 e Drizzle mudaram APIs recentes. Consulte a documentação atual
   (context7) antes de escrever configuração ou usar uma API que você não viu neste repositório.
 
