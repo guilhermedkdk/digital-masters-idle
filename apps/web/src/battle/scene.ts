@@ -55,6 +55,8 @@ export interface BattleScene {
   from?: number
   /** Set when who fights changed under a battle: the stage closes and opens on the team walking. */
   fresh?: boolean
+  /** Set when the page opened before the battle, in the count after a defeat. */
+  waits?: boolean
   /** Set on the battle that ends its Hunt, whose outcome the report tells. */
   huntEnds?: boolean
 }
@@ -289,19 +291,4 @@ export function nextAction(state: GameState): NextAction {
   }
   if (!state.incubator && state.eggs.length > 0) return { kind: 'incubate' }
   return { kind: 'nothing' }
-}
-
-/**
- * Whether the stopped stage stamps a defeat: the latest response with any news decides, so a
- * quiet heartbeat keeps the stamp and the next victory clears it.
- */
-export function defeatAfter(stamped: boolean, state: GameState): boolean {
-  const earned = state.sinceLastVisit
-  const quiet =
-    earned.victories === 0 &&
-    earned.bossDefeats === 0 &&
-    !earned.defeated &&
-    earned.bits === 0 &&
-    !earned.hatched.length
-  return quiet ? stamped : earned.defeated || earned.bossDefeats > 0
 }

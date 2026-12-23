@@ -262,12 +262,14 @@ export const MapEarningsPeek = memo(function MapEarningsPeek(props: {
 
 /**
  * A map's boss clock: what it reads at `since` on the server clock, or for good when stopped.
- * `resetsAt` marks a clock paused out of the map, and when the absence will reset it.
+ * `resetsAt` marks a clock paused out of the map, and when the absence will reset it; `called`, a
+ * boss that comes right after the battle under way.
  */
 export interface BossClock {
   ms: number
   since: number | null
   resetsAt: number | null
+  called: boolean
 }
 
 // The clock as it reads now, read again each time it crosses a whole second: it ticks on its own
@@ -306,29 +308,39 @@ function useBossClock(clock: BossClock, serverNow: () => number): number {
 
 /**
  * The map's boss bar: a line over the field, the boss itself on a look. Full, it holds still with
- * the button that calls the boss, which never comes on its own (HUNT5).
+ * the button that calls the boss, which never comes on its own (HUNT5). With no potion left the
+ * button first asks, under itself; a press elsewhere closes the question.
  */
 export const BossComing = memo(function BossComing(props: {
   map: string
   clock: BossClock
   serverNow: () => number
+  /** Whether the team would enter with no potion to drink before the fight. */
+  dry: boolean
   onCall: () => Promise<unknown>
+  onOpen: Open
 }) {
   const [calling, setCalling] = useState(false)
+  const { pinned: asking, setPinned: setAsking, box: askBox } = usePeek()
+  const askId = useId()
   const words = texts.ui.boss
   const boss = world.maps.find(({ id }) => id === props.map)?.boss ?? []
+  const { called } = props.clock
   const clockMs = useBossClock(props.clock, props.serverNow)
   const left = BOSS_CYCLE_MS - clockMs
   const paused = props.clock.resetsAt !== null
-  const full = left <= 0
+  const full = called || left <= 0
   const ready = full && !paused
-  const filled = Math.min(1, Math.max(0, clockMs / BOSS_CYCLE_MS))
-  const long = full
-    ? paused
-      ? words.pausedReady
-      : words.ready
-    : fill(paused ? words.paused : words.clock, { time: formatDuration(left) })
+  const filled = called ? 1 : Math.min(1, Math.max(0, clockMs / BOSS_CYCLE_MS))
+  const long = called
+    ? words.called
+    : full
+      ? paused
+        ? words.pausedReady
+        : words.ready
+      : fill(paused ? words.paused : words.clock, { time: formatDuration(left) })
   const call = async () => {
+    setAsking(false)
     setCalling(true)
     await props.onCall()
     setCalling(false)
@@ -337,7 +349,7 @@ export const BossComing = memo(function BossComing(props: {
     <div className="boss-bar">
       <Peek
         label={words.about}
-        className={`boss-coming ${ready ? 'boss-coming-ready' : ''}`}
+        className={`boss-coming ${called ? 'boss-coming-called' : ready ? 'boss-coming-ready' : ''}`}
         trigger={
           <span
             className="stage-figure boss-figure"
@@ -353,7 +365,9 @@ export const BossComing = memo(function BossComing(props: {
               {
                 // A phone's head is one line: the clock alone tells it there.
               }
-              <Steady text={full ? words.readyShort : formatClock(left)} />
+              <Steady
+                text={called ? words.calledShort : full ? words.readyShort : formatClock(left)}
+              />
             </span>
           </span>
         }
@@ -374,15 +388,49 @@ export const BossComing = memo(function BossComing(props: {
         <p className="peek-note">{words.howItWorks}</p>
         <p className="peek-note muted">{words.defeat}</p>
       </Peek>
-      {ready ? (
-        <button
-          className="button button-primary button-small"
-          type="button"
-          disabled={calling}
-          onClick={() => void call()}
-        >
-          {words.call}
-        </button>
+      {ready && !called ? (
+        <div className="boss-ask" ref={askBox.ref}>
+          <button
+            className="button button-primary button-small"
+            type="button"
+            disabled={calling}
+            aria-expanded={props.dry ? asking : undefined}
+            aria-controls={props.dry ? askId : undefined}
+            onClick={() => {
+              if (props.dry) setAsking((current) => !current)
+              else void call()
+            }}
+          >
+            {words.call}
+          </button>
+          {asking && props.dry ? (
+            <section id={askId} className="peek-panel boss-ask-panel" aria-label={words.noPotions}>
+              <ArtIcon name="potion" size={40} />
+              <header className="peek-head">
+                <strong>{words.noPotions}</strong>
+                <p className="peek-note">{words.noPotionsNote}</p>
+              </header>
+              <button
+                className="button button-small"
+                type="button"
+                onClick={() => {
+                  setAsking(false)
+                  props.onOpen('items')
+                }}
+              >
+                {words.buyPotions}
+              </button>
+              <button
+                className="button button-primary button-small"
+                type="button"
+                disabled={calling}
+                onClick={() => void call()}
+              >
+                {words.callAnyway}
+              </button>
+            </section>
+          ) : null}
+        </div>
       ) : null}
     </div>
   )

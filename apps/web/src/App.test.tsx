@@ -404,23 +404,50 @@ test('out of the map the boss clock holds what it saved, paused, until ten minut
   )
 })
 
-test('a full boss bar waits with its button, and the click calls the boss onto the field (HUNT5)', async () => {
+test('a full boss bar waits with its button, and the click calls the boss for the next battle (HUNT5)', async () => {
   const state = sampleState()
   state.farm.bossClocks = { forest: 10 * 60_000 }
   const called = sampleState()
-  called.farm = { ...called.farm, bossCalled: true, nextBattleAt: NOW + 2000 }
+  called.farm = { ...state.farm, bossCalled: true }
   const callBoss = vi.fn(() => Promise.resolve(called))
   render(<App api={fakeApi({ me: () => Promise.resolve(state), callBoss })} Battle={Battle} />)
   const stage = await screen.findByRole('region', { name: texts.maps.forest ?? '' })
-  expect(within(stage).getByRole('button', { name: texts.ui.boss.about }).textContent).toContain(
-    texts.ui.boss.ready,
-  )
+  const about = within(stage).getByRole('button', { name: texts.ui.boss.about })
+  expect(about.textContent).toContain(texts.ui.boss.ready)
+  const fighting = screen.getByTestId('battle').textContent
 
   fireEvent.click(within(stage).getByRole('button', { name: texts.ui.boss.call }))
   expect(callBoss).toHaveBeenCalledTimes(1)
-  // The boss takes the stage, and with it on the field there is no bar nor button.
-  await waitFor(() => expect(screen.queryByRole('button', { name: texts.ui.boss.call })).toBeNull())
-  expect(screen.getByTestId('battle').textContent).toContain(`@${NOW + 2000}`)
+  // The battle under way goes on; the head says the boss is next, with nothing left to click.
+  await waitFor(() => expect(about.textContent).toContain(texts.ui.boss.called))
+  expect(screen.queryByRole('button', { name: texts.ui.boss.call })).toBeNull()
+  expect(screen.getByTestId('battle').textContent).toBe(fighting)
+})
+
+test('with no potion left the button asks first: buy some, or go in anyway', async () => {
+  const words = texts.ui.boss
+  const state = sampleState()
+  state.farm.bossClocks = { forest: 10 * 60_000 }
+  state.inventory.potions = { small: 0, medium: 0, large: 0, superior: 0, ultimate: 0 }
+  const callBoss = vi.fn(() => Promise.resolve(state))
+  render(<App api={fakeApi({ me: () => Promise.resolve(state), callBoss })} Battle={Battle} />)
+  const button = await screen.findByRole('button', { name: words.call })
+  const question = () => screen.queryByRole('region', { name: words.noPotions })
+
+  fireEvent.click(button)
+  expect(question()).not.toBeNull()
+  fireEvent.pointerDown(document.body)
+  expect(question()).toBeNull()
+
+  fireEvent.click(button)
+  fireEvent.click(screen.getByRole('button', { name: words.buyPotions }))
+  expect(question()).toBeNull()
+  expect(await screen.findByRole('heading', { name: texts.ui.potions.title })).toBeDefined()
+  expect(callBoss).not.toHaveBeenCalled()
+
+  fireEvent.click(button)
+  fireEvent.click(screen.getByRole('button', { name: words.callAnyway }))
+  expect(callBoss).toHaveBeenCalledTimes(1)
 })
 
 test('a full boss bar out of the map is paused, with no button to call the boss', async () => {
@@ -491,7 +518,9 @@ test('a farm boss holds the stage through its outcome, then the farm that moved 
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {
     const boss = sampleState()
+    for (const each of boss.digimon) each.level = 60
     boss.farm.bossCalled = true
+    expect(farmScene(boss, world)?.log.outcome).toBe('victory')
     // The fight ended on the server half a second ago: the next answer already moved on.
     const endMs = farmScene(boss, world)?.log.endMs ?? 0
     boss.farm.nextBattleAt = NOW - endMs - 500
@@ -625,18 +654,65 @@ test('going to the Hub stops the farm from the maps screen, which gets out of th
   expect(screen.queryByRole('button', { name: texts.ui.mapsScreen.goHub })).toBeNull()
 })
 
-test('after a defeat the stage says so and sends the team back to the same map at once', async () => {
-  const fallen = sampleState()
-  fallen.farm.status = 'stopped'
-  fallen.sinceLastVisit.defeated = true
-  const farm = vi.fn(() => Promise.resolve(sampleState()))
-  render(<App api={fakeApi({ me: () => Promise.resolve(fallen), farm })} Battle={Battle} />)
+test('after a defeat the stage tells it, counts down and the farm goes on by itself', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const { battle } = texts.ui
+    // A level-1 team against the boss: the fight ended on the server half a second ago.
+    const lost = sampleState()
+    for (const each of lost.digimon) each.level = 1
+    lost.farm.map = 'glacier'
+    lost.farm.bossCalled = true
+    const fought = farmScene(lost, world)?.log
+    expect(fought?.outcome).toBe('defeat')
+    lost.farm.nextBattleAt = NOW - (fought?.endMs ?? 0) - 500
+    const after = sampleState()
+    after.farm = { ...after.farm, map: 'glacier', battleIndex: 1, nextBattleAt: NOW + 13_500 }
+    const openedAt = Date.now()
+    const me = vi
+      .fn<Api['me']>()
+      .mockResolvedValueOnce(lost)
+      .mockImplementation(() => Promise.resolve({ ...after, now: NOW + Date.now() - openedAt }))
+    render(<App api={fakeApi({ me })} Battle={Instant} />)
+    await screen.findByTestId('battle')
 
-  const stage = await screen.findByRole('region', { name: texts.maps[fallen.farm.map] ?? '' })
-  expect(within(stage).getByText(texts.ui.battle.defeat)).toBeDefined()
-  fireEvent.click(within(stage).getByRole('button', { name: texts.ui.battle.resume }))
+    await act(() => vi.advanceTimersByTimeAsync(800))
+    const stage = screen.getByRole('region', { name: texts.maps.glacier ?? '' })
+    expect(within(stage).getByText(battle.kicker.defeat)).toBeDefined()
+    expect(within(stage).getByText(battle.defeat)).toBeDefined()
+    // Neither the Hub nor a button to come back: the count does it.
+    expect(within(stage).queryByRole('button', { name: battle.resume })).toBeNull()
 
-  await waitFor(() => expect(farm).toHaveBeenCalledWith(fallen.farm.map))
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    expect(within(stage).getByText(battle.kicker.restart)).toBeDefined()
+    const left = () => Number(document.querySelector('.defeat-count .visually-hidden')?.textContent)
+    const first = left()
+    expect(first).toBeGreaterThan(7)
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    expect(first - left()).toBeGreaterThanOrEqual(3)
+
+    await act(() => vi.advanceTimersByTimeAsync(9000))
+    expect(within(stage).queryByText(battle.kicker.restart)).toBeNull()
+    expect(screen.getByTestId('battle').textContent).toBe('farm')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('a hidden tab keeps telling the server it is there, so the farm stays online', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+  try {
+    const me = vi.fn(() => Promise.resolve(sampleState()))
+    render(<App api={fakeApi({ me })} Battle={Battle} />)
+    await screen.findByTestId('battle')
+    const before = me.mock.calls.length
+    await act(() => vi.advanceTimersByTimeAsync(95_000))
+    expect(me.mock.calls.length - before).toBe(3)
+  } finally {
+    hidden.mockRestore()
+    vi.useRealTimers()
+  }
 })
 
 test('a team stopped in the Hub can also pick another map from the stage', async () => {

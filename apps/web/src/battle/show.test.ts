@@ -1,7 +1,7 @@
 import type { BattleLog } from '@dmi/game'
 import { expect, test } from 'vitest'
 import type { BattleScene } from './scene'
-import { heldUntil, INTRO_MS, showAt, stageScene, walkWindow } from './show'
+import { fallAt, fallOf, heldUntil, INTRO_MS, showAt, stageScene, walkWindow } from './show'
 
 function log(outcome: BattleLog['outcome'] = 'victory'): BattleLog {
   return {
@@ -81,8 +81,9 @@ test('a farm boss holds the stage through its outcome, though the farm moved on'
   const next = scene({ mode: 'farm', index: 5, startsAt: 20_000 })
   const reallyEnded = 10_000 + 8_000
   expect(stageScene({ shown: boss, live: next, now: reallyEnded + 100 })).toBe(boss)
-  expect(stageScene({ shown: boss, live: null, now: heldUntil(boss) - 1 })).toBe(boss)
-  expect(stageScene({ shown: boss, live: null, now: heldUntil(boss) })).toBeNull()
+  expect(stageScene({ shown: boss, live: next, now: heldUntil(boss) - 1 })).toBe(boss)
+  // Only the player stops the farm: the Hub never waits for an outcome.
+  expect(stageScene({ shown: boss, live: null, now: heldUntil(boss) - 1 })).toBeNull()
   expect(heldUntil(boss)).toBe(boss.startsAt + 8_000 + 4_420)
 })
 
@@ -203,10 +204,62 @@ test('a farm boss ends on its outcome: the plates leave, the band holds and goes
   expect(after(4_100)).toMatchObject({ outro: 'out', mood: 'none' })
   expect(after(4_500)).toMatchObject({ outro: null })
 
+  // A defeat is told apart, the same way after any farm battle.
   const lost = { ...boss, log: log('defeat') }
-  expect(showAt(lost, 18_000 + 2_000).mood).toBe('defeat')
-  // The field stays drained while the band leaves, for the Hub that follows.
-  expect(showAt(lost, 18_000 + 4_100)).toMatchObject({ outro: 'out', mood: 'defeat' })
+  expect(showAt(lost, 18_000 + 2_000)).toMatchObject({ hud: false, outro: null, mood: 'none' })
+})
+
+// The server puts the battle after a defeat 14 s away: 2.4 s for the word, 10 s for the count and
+// the walk back in.
+const lostFarm = scene({ mode: 'farm', log: log('defeat') })
+const afterLoss = scene({ mode: 'farm', index: 5, startsAt: 18_000 + 14_000 })
+
+test('a lost farm battle holds the stage through its count, then the farm opens afresh', () => {
+  const at = (now: number) => stageScene({ shown: lostFarm, live: afterLoss, now })
+  expect(at(18_100)).toBe(lostFarm)
+  expect(at(18_000 + 12_399)).toBe(lostFarm)
+  expect(at(18_000 + 12_400)).toEqual({ ...afterLoss, fresh: true })
+  // The Hub and an Altar never wait for it.
+  expect(stageScene({ shown: lostFarm, live: null, now: 20_000 })).toBeNull()
+  const hunt = scene({ kind: 'hunt', index: 0, startsAt: 20_000 })
+  expect(stageScene({ shown: lostFarm, live: hunt, now: 20_000 })).toMatchObject({ kind: 'hunt' })
+})
+
+test('a boss staged late and lost still counts its ten seconds whole', () => {
+  const boss = stageScene({ shown: null, live: scene({ log: log('defeat') }), now: 8_900 })
+  if (!boss) throw new Error('not staged')
+  const until = boss.startsAt + 8_000 + 12_400
+  expect(fallOf(boss, 20_000)).toEqual({
+    opensAt: until - 11_600,
+    countsAt: until - 10_000,
+    endsAt: until,
+  })
+  const next = stageScene({ shown: boss, live: afterLoss, now: until })
+  expect(next).toMatchObject({ startsAt: until + 1_500, fresh: true })
+})
+
+test('a page opened in the middle of the count joins it', () => {
+  const waiting = stageScene({ shown: null, live: afterLoss, now: 25_000 })
+  expect(waiting).toEqual({ ...afterLoss, waits: true })
+  const fall = fallOf(waiting, 25_000)
+  expect(fall?.endsAt).toBe(18_000 + 12_400)
+  expect(fall && fallAt(fall, 25_000)).toMatchObject({ phase: 'count', left: 6 })
+  // Once the battle starts, only its own defeat counts; an ordinary rest is no defeat.
+  expect(fallOf(waiting, afterLoss.startsAt)).toBeNull()
+  expect(fallOf(stageScene({ shown: null, live: scene(), now: 8_000 }), 8_000)).toBeNull()
+})
+
+test('the count goes from ten to one, a second each, and brings the team back whole', () => {
+  const fall = fallOf(lostFarm, 18_000)
+  if (!fall) throw new Error('no fall')
+  const at = (ms: number) => fallAt(fall, 18_000 + ms)
+  expect(at(500)).toMatchObject({ phase: 'before', nextAt: 18_800 })
+  expect(at(800)).toMatchObject({ phase: 'told', risen: 0, nextAt: 20_400 })
+  expect(at(2_400)).toEqual({ phase: 'count', left: 10, risen: 0.1, nextAt: 21_400 })
+  expect(at(3_400)).toMatchObject({ phase: 'count', left: 9 })
+  expect(at(11_400)).toMatchObject({ phase: 'count', left: 1, risen: 1 })
+  expect(at(12_300)).toMatchObject({ phase: 'out', left: 1, nextAt: 30_400 })
+  expect(at(12_400)).toMatchObject({ phase: 'over', nextAt: null })
 })
 
 test('a Hunt battle keeps its plates up and plays no outcome', () => {

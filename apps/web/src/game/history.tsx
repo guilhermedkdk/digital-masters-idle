@@ -48,10 +48,12 @@ function lineOf(event: AccountEvent): Line {
           map: mapName(event.map),
           count: formatNumber(event.victories),
         }),
-        detail: Object.entries(event.beaten)
-          .sort(([, a], [, b]) => b - a)
-          .map(([species, count]) => `${nameOf(species)}\u00a0×${formatNumber(count)}`)
-          .join(' · '),
+        detail: [
+          ...Object.entries(event.beaten)
+            .sort(([, a], [, b]) => b - a)
+            .map(([species, count]) => `${nameOf(species)}\u00a0×${formatNumber(count)}`),
+          ...(event.defeats ? [fill(lines.defeats, { count: formatNumber(event.defeats) })] : []),
+        ].join(' · '),
       }
     case 'boss':
       return {
@@ -62,8 +64,6 @@ function lineOf(event: AccountEvent): Line {
           ...event.eggs.map(eggName),
         ].join(' · '),
       }
-    case 'fell':
-      return { art: 'maps', text: fill(lines.fell, { map: mapName(event.map) }) }
     case 'returned':
       return { art: 'log', text: fill(lines.returned, { time: formatSpan(event.awayMs) }) }
     case 'map':
