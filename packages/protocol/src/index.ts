@@ -107,6 +107,12 @@ export const portraitRequest = z.object({ portrait: portrait.nullable() })
 export const farmRequest = z.object({ map: id })
 
 /**
+ * Calls the boss of the farmed map (HUNT5). `seen` is the index of the last battle begun on the
+ * player's stage, which may run behind the farm.
+ */
+export const bossRequest = z.object({ seen: z.number().int().min(-1).optional() })
+
+/**
  * Enters a Hunt with the farm team, skill order and Tamer, locked until it ends: a number of
  * victories, or every ticket the account holds (HUNT10).
  */

@@ -37,6 +37,14 @@ test('a battle that starts again is another battle, even with the same count', (
   expect(farmScene(restarted, world)?.key).not.toBe(farmScene(fighting, world)?.key)
 })
 
+test('a boss called in the count after a defeat is another battle, though it starts when the common one would', () => {
+  const waiting = sampleState()
+  const called = sampleState()
+  called.farm.bossCalled = true
+  expect(farmScene(called, world)?.startsAt).toBe(farmScene(waiting, world)?.startsAt)
+  expect(farmScene(called, world)?.key).not.toBe(farmScene(waiting, world)?.key)
+})
+
 test('an egg ready before the battle counts as the first hatch, as the server will record it', () => {
   // PVE14: the server hatches the egg on the next request and dates the hatch at its readyAt.
   const waiting = sampleState()

@@ -25,6 +25,7 @@ import {
   type AccountEvent,
   buyPotionsRequest,
   conversionRequest,
+  bossRequest,
   type EvolveResponse,
   evolveRequest,
   farmRequest,
@@ -318,7 +319,8 @@ export function registerGameRoutes(app: FastifyInstance, deps: Deps, activity: A
   app.post('/api/boss', GAME_LIMIT, (request) =>
     stateOnly(request, async ({ tx, accountId, now, world }) => {
       await refuseWhileHunting(tx, accountId)
-      const called = callBoss({ farm: await farmOf(tx, accountId), world, now })
+      const called = callBoss({ farm: await farmOf(tx, accountId), world, now, seen })
+      const { seen } = bossRequest.parse(request.body ?? {})
       if (!called) throw new HttpError(409, 'boss-not-ready')
       await tx.update(farms).set(called).where(eq(farms.accountId, accountId))
     }),

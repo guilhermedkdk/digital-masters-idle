@@ -167,8 +167,10 @@ export function Game(props: {
   const restartAt = useRef<number | null>(null)
   const [spoils, setSpoils] = useState<(BossSpoils & { key: string }) | null>(null)
 
+  // When the request behind the state on screen left.
+  const appliedAt = useRef(0)
+
   const apply = useCallback((next: GameState, sentAt: number) => {
-    setState(next)
     // The server read its clock somewhere between the request leaving and its answer arriving. The
     // offset holds still while it fits that window, so no clock on the screen twitches with each
     // answer's delay.
@@ -182,7 +184,11 @@ export function Game(props: {
       setSpoils({ key: boss.key, bits, dna, tickets, eggs })
     }
     const before = stateRef.current
+    // An answer overtaken by a later request tells the farm as it was before it.
+    if (sentAt <= appliedAt.current && next.now < before.now) return
+    appliedAt.current = sentAt
     stateRef.current = next
+    setState(next)
     if (before.farm.status === 'farming' && lineupOf(before) !== lineupOf(next)) {
       restartAt.current = next.farm.nextBattleAt
     }
@@ -506,7 +512,13 @@ export function Game(props: {
       (await act(() => api.setTeam(team, skillOrder))) !== null,
     [act, api],
   )
-  const onCallBoss = useCallback(() => act(() => api.callBoss()), [act, api])
+  const onCallBoss = useCallback(() => {
+    const shown = stagedRef.current
+    if (shown?.kind !== 'farm') return act(() => api.callBoss())
+    // A battle the team still walks to has not been seen: the boss may take its place.
+    const seen = serverNow() < shown.startsAt ? shown.index - 1 : shown.index
+    return act(() => api.callBoss(seen))
+  }, [act, api, serverNow])
 
   const now = serverNow()
   // The count after a defeat brings the team back whole, so there the boss is met with full HP. A

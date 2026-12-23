@@ -213,8 +213,9 @@ export function farmScene(state: GameState, world: World): BattleScene | null {
   return {
     // The count goes on across maps, so the map tells a battle on the new one from the old. A
     // battle the player started again (another team, order or Tamer) keeps its count, so its
-    // start tells it from the one it replaced.
-    key: `farm-${state.farm.id}-${state.farm.map}-${battle.index}@${battle.startsAt}`,
+    // start tells it from the one it replaced. A boss called in the count after a defeat takes the
+    // start of the common battle, so only the mode tells the two apart.
+    key: `farm-${state.farm.id}-${state.farm.map}-${battle.index}@${battle.startsAt}:${battle.mode}`,
     index: battle.index,
     kind: 'farm',
     mode: battle.mode,

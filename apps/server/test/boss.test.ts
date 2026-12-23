@@ -117,6 +117,20 @@ test('losing to the boss starts the farm over on the map, healed, with the clock
   expect(after.sinceLastVisit.bossDefeats).toBe(0)
 })
 
+test('a call from a stage running late puts the boss in place of the battle it has not shown', async () => {
+  await server.db.update(digimon).set({ level: 50 })
+  await fullBar('forest')
+  server.advance(100)
+  const { battleIndex } = (await me()).farm
+  const called = await browser.request('POST', '/api/boss', { seen: battleIndex - 1 })
+  expect(called.json<GameState>().farm).toMatchObject({
+    battleIndex,
+    nextBattleAt: server.now() + 2000,
+    bossClocks: {},
+    bossCalled: true,
+  })
+})
+
 test('leaving while the called boss still waits keeps the bar full', async () => {
   await server.db.update(digimon).set({ level: 50 })
   await fullBar('forest')

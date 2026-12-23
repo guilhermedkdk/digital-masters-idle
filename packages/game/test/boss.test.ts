@@ -109,6 +109,19 @@ test('called between two battles, the boss takes the one ahead, a rest away from
   })
 })
 
+test('a battle the player has not seen yet gives its place to the called boss', () => {
+  // The stage may run some battles late: the one under way here is still ahead there.
+  const start = farm({
+    map: 'lair',
+    nextBattleAt: 50_000,
+    battleIndex: 7,
+    bossClocks: { lair: CYCLE },
+  })
+  const call = (seen: number) => callBoss({ farm: start, world: testWorld, now: 51_000, seen })
+  expect(call(6)).toEqual({ nextBattleAt: 53_000, bossClocks: {}, bossCalled: true })
+  expect(call(7)).toMatchObject({ nextBattleAt: 50_000, bossClocks: { lair: CYCLE } })
+})
+
 test('a team that falls before its called boss comes starts over on a common battle, the bar full', () => {
   const start = farm({
     map: 'arena',

@@ -334,7 +334,7 @@ test('the game shows the team, the resources and the battle being farmed', async
   expect(within(team).getByText(texts.ui.team.fallen)).toBeDefined()
   const plate = screen.getByRole('region', { name: 'Taichi' })
   expect(within(plate).getByText('500')).toBeDefined()
-  expect(screen.getByTestId('battle').textContent).toBe(`farm-farm-1-forest-0@${NOW - 1000}`)
+  expect(screen.getByTestId('battle').textContent).toBe(`farm-farm-1-forest-0@${NOW - 1000}:farm`)
 })
 
 test('over the field the map shows only its name, its earnings and the boss, each opening on a look', async () => {
@@ -427,6 +427,40 @@ test('a full boss bar waits with its button, and the click calls the boss for th
 })
 
 test('with no potion left the button asks first: buy some, or go in anyway', async () => {
+test('an answer overtaken by the boss call never puts the common battle back on the stage', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    // The battle on the stage is over: the game asks for the next while the player calls the boss.
+    const full = sampleState()
+    full.farm.nextBattleAt = NOW + 1500
+    full.farm.bossClocks = { forest: 10 * 60_000 + 1500 }
+    const called = sampleState()
+    called.now = NOW + 1000
+    called.farm = { ...full.farm, nextBattleAt: NOW + 3000, bossClocks: {}, bossCalled: true }
+    let late = (_: GameState) => {}
+    const me = vi
+      .fn<Api['me']>()
+      .mockResolvedValueOnce(full)
+      .mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
+    const callBoss = vi.fn((_seen?: number) => Promise.resolve(called))
+    render(<App api={fakeApi({ me, callBoss })} Battle={Instant} />)
+    const button = await screen.findByRole('button', { name: texts.ui.boss.call })
+    await act(() => vi.advanceTimersByTimeAsync(900))
+    expect(me).toHaveBeenCalledTimes(2)
+
+    fireEvent.click(button)
+    await act(() => vi.advanceTimersByTimeAsync(50))
+    expect(screen.getByTestId('battle').textContent).toBe('boss')
+    // The team was still walking to its battle, so the player had seen none of it.
+    expect(callBoss).toHaveBeenCalledWith(-1)
+
+    await act(async () => late({ ...full, now: NOW + 800 }))
+    expect(screen.getByTestId('battle').textContent).toBe('boss')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
   const words = texts.ui.boss
   const state = sampleState()
   state.farm.bossClocks = { forest: 10 * 60_000 }

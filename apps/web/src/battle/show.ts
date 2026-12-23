@@ -99,10 +99,12 @@ export function fallAt(fall: Fall, now: number): FallMoment {
  * The scene to put on the stage, given the one on it and the one the state now tells.
  *
  * A boss fight seen before it starts opens with the VS cut and so runs up to `INTRO_MS` late; a
- * Hunt keeps that lag through all its battles. A scene stays on the stage until it is over there,
- * though the state has moved on: a farm boss through its outcome too. The farm battle that follows
- * is then staged whole, from the walk to it, as late as that takes; the battles after it win the
- * lag back on their rests. A lost farm battle stays through its count too, and the stage opens
+ * Hunt keeps that lag through all its battles. A farm boss that follows a battle on the stage always
+ * opens with it, however long ago the fight began on the server: the player called it. It also takes
+ * the place of a common battle the stage has not begun yet. A scene stays on the stage until it is
+ * over there, though the state has moved on: a farm boss through its outcome too. The farm battle
+ * that follows is then staged whole, from the walk to it, as late as that takes; the battles after it
+ * win the lag back on their rests. A lost farm battle stays through its count too, and the stage opens
  * afresh on the battle after it. A state that changes before the battle really ended is the player's
  * doing, and takes the stage at once; so does leaving the map, even from an outcome, and so does the
  * battle that starts at `restartAt`, which the stage opens afresh.
@@ -121,14 +123,18 @@ export function stageScene(input: {
   if (live?.kind === 'farm' && live.startsAt === input.restartAt) return { ...live, fresh: true }
   const over = shown !== null && now >= endOf(shown) - lagOf(shown)
   const moved = shown?.kind === 'farm' && (live?.kind !== 'farm' || live.map !== shown.map)
-  if (shown && over && !moved && now < heldUntil(shown)) return shown
+  const ahead = shown !== null && now < shown.startsAt
+  const bossNext = live?.kind === 'farm' && live.mode === 'boss'
+  if (shown && over && !moved && now < heldUntil(shown) && !(ahead && bossNext)) return shown
   if (!live) return null
   const postponed = live.kind === 'farm' && live.startsAt - now > LONG_REST_MS
   if (live.mode === 'boss') {
     const carried =
       shown?.staging && live.kind === 'hunt' && runOf(shown) === runOf(live) ? lagOf(shown) : null
+    const follows = bossNext && shown !== null && runOf(shown) === runOf(live)
     const opens =
-      carried === null && now < live.startsAt && (live.kind === 'farm' || live.index === 0)
+      follows ||
+      (carried === null && now < live.startsAt && (live.kind === 'farm' || live.index === 0))
     const lagMs = carried ?? (opens ? Math.max(0, now + INTRO_MS - live.startsAt) : 0)
     const startsAt = live.startsAt + lagMs
     return {

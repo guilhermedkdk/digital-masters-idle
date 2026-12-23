@@ -75,6 +75,26 @@ test('a boss joined under way has no cut and no lag', () => {
   })
 })
 
+test('a called boss opens with the cut whole, however late the stage gets to it', () => {
+  const live = scene({ index: 5, startsAt: 20_000 })
+  const cut = { lagMs: INTRO_MS + 700, staging: { introAt: 20_700, outro: true } }
+  // The answer that tells the boss took longer than the rest.
+  const onTime = scene({ mode: 'farm' })
+  expect(stageScene({ shown: onTime, live, now: 20_700 })).toMatchObject(cut)
+  // The stage itself runs late: its battle ends there after the boss began on the server.
+  const late = scene({ mode: 'farm', startsAt: 12_700, lagMs: 2_700 })
+  expect(stageScene({ shown: late, live, now: 20_699 })).toBe(late)
+  expect(stageScene({ shown: late, live, now: 20_700 })).toMatchObject(cut)
+})
+
+test('a common battle still ahead on a late stage gives its place to the boss', () => {
+  // The server fought it already; the player only saw the team walking there.
+  const ahead = scene({ mode: 'farm', startsAt: 30_000, lagMs: 20_000 })
+  const live = scene({ index: 5, startsAt: 29_000 })
+  expect(stageScene({ shown: ahead, live, now: 28_000 })).toMatchObject({ mode: 'boss', index: 5 })
+  expect(stageScene({ shown: ahead, live, now: 30_000 })).toBe(ahead)
+})
+
 test('a farm boss holds the stage through its outcome, though the farm moved on', () => {
   const boss = stageScene({ shown: null, live: scene(), now: 8_900 })
   if (!boss?.staging) throw new Error('not staged')

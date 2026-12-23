@@ -116,19 +116,23 @@ function bossClockAt(
 /**
  * The farm once the player calls the boss of its map at `now` (HUNT5): the battle under way goes on
  * to its end and the boss is the next one, a new cycle waiting for that fight to end. Between two
- * battles the boss takes the one ahead, never sooner than a rest from the call. Null while the bar
- * is not full, the boss was already called or the team is out of the map. Call it on a settled farm.
+ * battles the boss takes the one ahead, never sooner than a rest from the call. So it does with a
+ * battle the player has not `seen` yet, which is dropped: a stage running late would show it whole
+ * before the boss. Null while the bar is not full, the boss was already called or the team is out of
+ * the map. Call it on a settled farm.
  */
 export function callBoss(input: {
-  farm: Pick<Farm, 'map' | 'status' | 'nextBattleAt' | 'bossClocks' | 'bossCalled'>
+  farm: Pick<Farm, 'map' | 'status' | 'nextBattleAt' | 'battleIndex' | 'bossClocks' | 'bossCalled'>
   world: World
   now: number
+  /** The last battle begun on the player's stage, by its index; the one under way when not told. */
+  seen?: number | undefined
 }): Pick<Farm, 'nextBattleAt' | 'bossClocks' | 'bossCalled'> | null {
-  const { farm, now } = input
+  const { farm, now, seen = farm.battleIndex } = input
   if (farm.status !== 'farming' || !hasBossClock(mapOf(input.world, farm.map))) return null
   if (farm.bossCalled || bossClockAt(farm, now) < BOSS_CYCLE_MS) return null
   const { [farm.map]: _, ...bossClocks } = farm.bossClocks
-  if (farm.nextBattleAt < now) {
+  if (farm.nextBattleAt < now && seen >= farm.battleIndex) {
     return {
       nextBattleAt: farm.nextBattleAt,
       bossClocks: { ...bossClocks, [farm.map]: BOSS_CYCLE_MS },
