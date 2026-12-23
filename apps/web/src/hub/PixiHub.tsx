@@ -22,11 +22,11 @@ import {
 import { useEffect, useRef } from 'react'
 import { castShadow, createShadow } from '../battle/figure'
 import { usePlace } from '../motion'
+import { runStage } from '../stage-loop'
 import { textures as cache } from '../textures'
 import type { HubView } from './view'
 import { createGrid, facingOf, groundDistance, route, type Spot, step, type Walker } from './walk'
 
-const MAX_FPS = 30
 // How close, on the ground, the Tamer has to be to talk to a point.
 const REACH = 150
 // The farm's zoom: the city at its own size on a PC, a little smaller on a phone.
@@ -114,6 +114,7 @@ export const PixiHub: HubView = ({ tamer, onPoint }) => {
         antialias: true,
         autoDensity: true,
         resolution: window.devicePixelRatio,
+        autoStart: false,
       }),
       loading,
       fonts,
@@ -125,10 +126,14 @@ export const PixiHub: HubView = ({ tamer, onPoint }) => {
         return
       }
       element.appendChild(app.canvas)
-      app.ticker.maxFPS = MAX_FPS
       observer.observe(element)
       const textures = new Map(urls.map((url, index) => [url, loaded[index] ?? Texture.EMPTY]))
-      detach = play(app, element, art, textures, (id) => callbacks.current.onPoint(id))
+      const leave = play(app, element, art, textures, (id) => callbacks.current.onPoint(id))
+      const stop = runStage(app)
+      detach = () => {
+        stop()
+        leave()
+      }
       arrive()
     })
 
@@ -330,14 +335,9 @@ function play(
   }
   const onKeyUp = (event: KeyboardEvent) => held.delete(event.code)
   const onBlur = () => held.clear()
-  const onVisibility = () => {
-    if (document.visibilityState === 'hidden') app.ticker.stop()
-    else app.ticker.start()
-  }
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onBlur)
-  document.addEventListener('visibilitychange', onVisibility)
 
   app.ticker.add((ticker) => {
     const seconds = Math.min(0.05, ticker.deltaMS / 1000)
@@ -434,7 +434,6 @@ function play(
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
     window.removeEventListener('blur', onBlur)
-    document.removeEventListener('visibilitychange', onVisibility)
   }
 }
 

@@ -23,6 +23,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { onFrame } from './frames'
 import { useTurned } from './motion'
 
 const ICONS = {
@@ -230,7 +231,7 @@ export function Bar(props: {
           : 'var(--hp)'
   // A span, so the bar can sit inside a button.
   return (
-    <span className="bar">
+    <span className="bar" data-paced>
       <meter
         className="visually-hidden"
         aria-label={props.label}
@@ -647,17 +648,16 @@ export function useCountUp(target: number, ms = COUNT_MS): number {
       setShown(target)
       return
     }
-    const started = performance.now()
-    let frame = 0
-    const step = (now: number) => {
+    let started = 0
+    const stop = onFrame((now) => {
+      started ||= now
       const progress = Math.min(1, (now - started) / ms)
       const next = Math.round(from + (target - from) * (1 - (1 - progress) ** 3))
       current.current = next
       setShown(next)
-      if (progress < 1) frame = requestAnimationFrame(step)
-    }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
+      if (progress === 1) stop()
+    })
+    return stop
   }, [target, ms])
   return shown
 }

@@ -18,6 +18,7 @@ import { type Affinity, affinity } from '@dmi/game'
 import { Application, Container, Graphics, Rectangle, Sprite, Text, Texture } from 'pixi.js'
 import { type CSSProperties, memo, useEffect, useRef, useState } from 'react'
 import { usePlace } from '../motion'
+import { runStage } from '../stage-loop'
 import { textures as cache } from '../textures'
 import { BossShow } from './BossShow'
 import {
@@ -72,7 +73,6 @@ import {
   walkMsTo,
 } from './walk'
 
-const MAX_FPS = 30
 const FLOATS = 12
 const TAGS = 6
 const EFFECTS = 16
@@ -1049,10 +1049,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
     if (!element) return
     let disposed = false
     const app = new Application()
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') app.ticker.stop()
-      else app.ticker.start()
-    }
+    let stop = () => {}
     // resizeTo only follows window resizes; opening a screen shrinks the field without one. The
     // covered foot changes only with the layout, so it is read here and not every frame.
     const covered = { current: coveredOf(element) }
@@ -1074,6 +1071,7 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
         antialias: true,
         autoDensity: true,
         resolution: window.devicePixelRatio,
+        autoStart: false,
       }),
       fonts,
       // Without its sheet a chip still tells help from harm by its frame.
@@ -1084,7 +1082,6 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
         return
       }
       element.appendChild(app.canvas)
-      app.ticker.maxFPS = MAX_FPS
       const groundLayer = new Container()
       const shadowLayer = new Container()
       const dustLayer = new Container()
@@ -1237,13 +1234,24 @@ export const PixiBattle: BattleView = memo(function PixiBattle({
           callbacks: callbacks.current,
         }),
       )
-      document.addEventListener('visibilitychange', onVisibility)
+      // With no battle on (the Hub, a report) the empty stage is drawn once and then left alone.
+      let blank = false
+      stop = runStage(app, () => {
+        const empty =
+          !sceneRef.current &&
+          actorsRef.current.length === 0 &&
+          !leaving.current &&
+          !tamerRef.current
+        const drawn = empty && blank
+        blank = empty
+        return drawn
+      })
     })
 
     return () => {
       disposed = true
       observer.disconnect()
-      document.removeEventListener('visibilitychange', onVisibility)
+      stop()
       for (const actor of actorsRef.current) freeActor(actor)
       actorsRef.current = []
       for (const actor of leaving.current?.actors ?? []) freeActor(actor)

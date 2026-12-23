@@ -1,6 +1,7 @@
 import { texts } from '@dmi/content'
 import { memo, useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { StageEffects } from '../battle/scene'
+import { FRAME_RATES, setFrameRate, useFrameRate } from '../frames'
 import { ArtIcon } from '../ui'
 
 const STORE_KEY = 'dmi.stageEffects'
@@ -42,7 +43,10 @@ const SWITCHES = [
   { effect: 'ambient', label: 'ambient', hint: 'ambientHint' },
 ] as const
 
-/** The gear in the stage's corner: the battle's effects, each on a switch. */
+/**
+ * The gear in the stage's corner: the battle's effects, each on a switch, and how many frames a
+ * second the game draws.
+ */
 export const StageOptions = memo(function StageOptions(props: {
   effects: StageEffects
   onChange: (next: StageEffects) => void
@@ -52,6 +56,7 @@ export const StageOptions = memo(function StageOptions(props: {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const id = useId()
+  const rate = useFrameRate()
   useEffect(() => {
     if (!open) return
     const away = (event: PointerEvent) => {
@@ -97,6 +102,25 @@ export const StageOptions = memo(function StageOptions(props: {
               </span>
             </label>
           ))}
+          <div className="stage-option stage-option-rate">
+            <span className="stage-option-words">
+              <strong id={`${id}-rate`}>{words.frames}</strong>
+            </span>
+            {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot sit in this one's grid. */}
+            <div className="stage-option-chips" role="group" aria-labelledby={`${id}-rate`}>
+              {FRAME_RATES.map((each) => (
+                <button
+                  key={each}
+                  type="button"
+                  className="chip"
+                  aria-pressed={each === rate}
+                  onClick={() => setFrameRate(each)}
+                >
+                  {each === 'display' ? words.framesMax : each}
+                </button>
+              ))}
+            </div>
+          </div>
         </fieldset>
       ) : null}
     </div>

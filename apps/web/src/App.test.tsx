@@ -487,6 +487,29 @@ test('the gear on the stage switches an effect off, and the browser remembers it
   window.localStorage.clear()
 })
 
+test('the gear on the stage picks how many frames a second the game draws, and the browser remembers it', async () => {
+  const api = fakeApi({ me: () => Promise.resolve(sampleState()) })
+  const first = render(<App api={api} Battle={Dressed} />)
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.stageOptions.open }))
+  const rates = screen.getByRole('group', { name: texts.ui.stageOptions.frames })
+  expect(within(rates).getByRole('button', { name: '60' }).getAttribute('aria-pressed')).toBe(
+    'true',
+  )
+
+  fireEvent.click(within(rates).getByRole('button', { name: '30' }))
+  expect(within(rates).getByRole('button', { name: '30' }).getAttribute('aria-pressed')).toBe(
+    'true',
+  )
+  expect(window.localStorage.getItem('dmi.frameRate')).toBe('30')
+
+  first.unmount()
+  render(<App api={api} Battle={Dressed} />)
+  fireEvent.click(await screen.findByRole('button', { name: texts.ui.stageOptions.open }))
+  expect(screen.getByRole('button', { name: '30' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: '60' }))
+  window.localStorage.clear()
+})
+
 test('a farm boss holds the stage through its outcome, then the farm that moved on takes it', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   try {

@@ -212,11 +212,11 @@ export const MapEarningsPeek = memo(function MapEarningsPeek(props: {
       className="map-earnings"
       trigger={
         <>
-          <span className="stage-figure" data-loot="bits">
+          <span className="stage-figure" data-loot="bits" data-paced>
             <ArtIcon name="bits" size={24} />
             <Steady text={formatNumber(bits)} />
           </span>
-          <span className="stage-figure" data-loot="dna">
+          <span className="stage-figure" data-loot="dna" data-paced>
             <ArtIcon name="data" size={24} />
             <Steady text={formatNumber(dna)} />
           </span>

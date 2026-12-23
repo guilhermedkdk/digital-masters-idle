@@ -344,6 +344,8 @@ const ui = {
     impactHint: 'Tremor e poeira a cada golpe',
     ambient: 'Ambiente',
     ambientHint: 'O que voa no ar e a sombra das nuvens',
+    frames: 'Quadros por segundo',
+    framesMax: 'Máx.',
   },
   incubator: {
     title: 'Incubadora',
