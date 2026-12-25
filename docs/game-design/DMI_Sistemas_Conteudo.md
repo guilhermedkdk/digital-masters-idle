@@ -1,10 +1,41 @@
 # Digital Masters Idle — Sistemas e Conteúdo
 
-**Revisão 1.18 | Alpha/Beta — 64 fichas ratificadas**
+**Revisão 1.20 | 25/12/2026 | Alpha/Beta — 64 fichas ratificadas**
 
-Documentos oficiais: [Digimon e Combate](Digimon_Combate.md), [Sistemas e Conteúdo](DMI_Sistemas_Conteudo.md), [Fórmulas Universais](Digimon_Formulas_Universais_Transicao.md), [Localização](DMI_Localizacao.md), [Resumo PR](https://github.com/guilhermedkdk/digital-masters-idle/pull/38).
+## Revisão 1.20 — deliberações de bosses e ENE04 (25/12/2026)
+
+Aprovado para desenvolvimento; não implica implementação ou homologação. Prevalece sobre referências históricas de MVP/Alpha incompatíveis. BOSS01–05 e BOSS07 ratificados; BOSS06 (dificuldade/composição) adiado. Chips continuam universais até deliberação específica.
+
+- BOSS01: encontro automático ao completar 600 s de atividade online elegível no mapa; sem clique, sem sorteio, sem backlog. Proposta operacional para homologação: concluir e pagar batalha convencional corrente antes de iniciar boss; não bloquear automação com pop-up de compra. Novo ciclo após resolução do boss. Sem bosses offline.
+- BOSS02: por integrante, DNA da espécie Rookie de origem, média (m+4) × [1+0,5 min(1,(s−1)/29)], s é número da vitória atual no streak de volume, começando em 1. Inteiro garantido e Bernoulli da fração. Sem drop direto de energia.
+- BOSS03: ovo +0 por integrante, sorteio independente com p=0,05+0,005(m−1), M1–M10. Fila INV17. Grade por contador e de vitórias anteriores desde último reset de qualidade: e=0–143 D/C/B/A/S 49/30/15/5/1; 144–287 C/B/A/S pesos 30/15/5/1 normalizados por 51; 288–431 B/A/S pesos 15/5/1 por 21; 432–575 A/S pesos 5/1 por 6; ≥576 S garantido se houver drop. Ambos os ovos usam estado anterior à recompensa; após consolidar drops, se houver S, e=0, senão e+=1. Ovo S por conversão não reseta. Grades convencionais preservadas. A fronteira usa vitórias anteriores, conforme tabela ratificada.
+- BOSS04: XP por integrante = XP convencional aplicável ao nível × [3+min(s−1,9)/9]; Bits = sorteio convencional do nível × [5+2 min(s−1,9)/9]. Crédito universal preservado; arredondamento final conforme precisão vigente, detalhes de crédito inteiro a homologar.
+- BOSS05: uma rolagem independente por vitória, p=0,10+0,05(m−1)+0,0025 min(s,20), M1–M10; primeira vitória já recebe 0,25 pp; M10 máximo 60%. Expansão além M10 pendente. Ticket universal, demais regras HUNT8 preservadas.
+- BOSS07: dois contadores vinculados ao mapa, volume e qualidade; vitórias acumuladas, não necessariamente consecutivas. Derrotas comuns/boss não avançam nem resetam. Hub, Altar, entrada/saída e vigência do farm offline preservam. Offline sem farm ativo por mais de 3600 s reseta ambos; até 3600 s preserva. Troca efetiva de mapa reseta ambos, mediante pop-up mostrando bônus e progresso de qualidade, cancelamento imediato e confirmação bloqueada 5 s. Cancelar não reseta. Drop S direto reseta somente qualidade. Persistência/atomicidade e relógio após esgotar cota offline a homologar (contar período sem farm ativo).
+- HUNT6/BOSS07-E: relógio de disponibilidade por mapa pausa fora de atividade elegível, inclusive Hub, outro mapa e offline; ausência contínua ≥600 s reseta o relógio daquele mapa; retorno antes disso retoma. Não transferir progresso. Não avançar durante boss. Esta tolerância não altera buffs, streaks nem automaticamente a regra de retomada de combate interrompido por desconexão (homologar separadamente).
+- ENE04: DNA é recurso por espécie, energia de aprimoramento por subespécie (não elemento), distinta da energia de combate ENG. Converter 1 DNA em 1 energia da subespécie do Rookie correspondente, sem Bits; reciclar ovo na subespécie do Rookie do ovo, quantidades INV3 preservadas; aprimorar ovo exclusivamente com energia correspondente. Sem energia genérica para novas operações. Dez categorias aprovadas no cadastro: Aquatic, Demon, Insect, Celestial, Beast, Dragon, Plant, Rock, Bird, Fire. Migração de saldo genérico legado pendente de decisão; não apagar nem converter arbitrariamente. Custos e chances preservados. Chips evolutivos permanecem universais até decisão sobre especialização, fontes, receitas e migração.
+
+
+Documentos oficiais: [Digimon e Combate](Digimon_Combate.md), [Sistemas e Conteúdo](DMI_Sistemas_Conteudo.md), [Fórmulas Universais](Digimon_Formulas_Universais_Transicao.md), [Localização](DMI_Localizacao.md), [Índice](Digimon_Game_Design_Consolidado.md).
 
 **Mapa de referências:** a numeração original do GDD é preservada: §§3–7 e Apêndice A em Digimon e Combate (exceto AQ-O1–AQ-O7 e BAL1–BAL4, em Sistemas e Conteúdo §7); §§2, 8–12 em Sistemas e Conteúdo. Referências legadas a GDD designam esse conjunto de dois documentos. IDs permanecem estáveis.
+
+
+## Estado da implementação — 23/12/2026 (candidato a publicação)
+
+Fonte: dmi-mudancas-2026-12-23.md, Parte 2; Parte 1 apenas para detalhar o comportamento relatado. Esta seção distingue implementação relatada de design ratificado. As regras anteriores citadas abaixo continuam como referência de design até deliberação; não são descrição fiel do candidato. Não houve inspeção de código nem homologação nesta revisão.
+
+- **DEV-75 — divergência de B7/B7.1, PROG11–20 e recuperação:** derrota no Digital World convencional ou boss, inclusive offline quando aplicável, cura gratuitamente todos os Digimon da coleção e retoma o mesmo mapa. Contagem visível 10 s; espera real relatada 14 s incluindo encenação. Recompensas anteriores preservadas; derrota não paga vitória. Derrota contra boss zera sua barra. Retorno ao Hub também cura toda a coleção. Custo direto nulo e recuperação gratuita temporária ratificados; duração relatada e risco de exploração a homologar.
+- **Online/offline — divergência de HUNT6/PROG11–20:** aba aberta em segundo plano/minimizada rende integralmente e avança barra do boss; fechamento, suspensão, desligamento, perda de conexão ou descarte da aba contam como offline. Farm offline relatado como existente; OFF01 ratifica cota e multiplicador; reconexão pendente. Não inferir avanço de barra offline.
+- **HUNT5 — fluxo histórico relatado (substituído pelo acionamento automático 1.20):** botão de boss enfileira encontro após terminar e pagar a batalha corrente; sem poções, oferecer compra ou prosseguir. Se equipe cair antes de iniciar boss, barra permanece cheia e é necessário solicitar novamente. Disponibilidade garantida de 600 s preservada.
+- **DEV-47 — divergência de BAL2/XP9/XP10:** Tamer ativo recebe a mesma XP por inimigo que cada Digimon (crédito único); conta mantém XP-B por enquanto, pois desbloqueia mapas. XP e níveis existentes não são recalculados. Unificação futura ratificada em XP02; migração pendente.
+- **DEV-73 — formação:** arrastar cartas altera posição; fila de skills independente; troca/retirada de Digimon na mesa. Alterar equipe, posição ou Tamer no Digital World convencional reinicia encontro com novos inimigos, sem pagamento do encontro interrompido. Evolução de integrante em campo reinicia encontro. Durante boss, equipe, posições e fila bloqueadas; tentativa de troca de Tamer ainda conta como desistência. Ratificação pendente; não estender automaticamente a Altars.
+- **DEV-76 — divergência de INV16:** liberação permanente por 1.000 Bits, com confirmação; proibida para integrante da equipe, favorito ou último Digimon. Valor ratificado em 24/12; ver INV16.
+- **Jogress:** interface removida temporariamente no candidato, sem novo local ou data. Receitas e regras de design preservadas; decisão de publicar sem acesso à fusão pendente.
+- **DEV-74 — Knowledge Book / Livro do Conhecimento:** espécies já possuídas ou derrotadas, atributos, ativa e passiva; preenchimento retrospectivo parcial. Gabumon comum derrotado anteriormente pode exigir nova vitória. Papéis tanque/DPS/suporte dependem de classificação das 64 formas, ainda não entregue. Coleção destaca integrantes e mostra ativa/passiva na prévia.
+- **Admin:** consulta de contas convidadas, Digimon, ovos, itens, presença e histórico; ações retidas 30 dias, término de cada Altar indefinidamente segundo relato. Comunicação aos jogadores e política de retenção pendentes de decisão; não equivale a aprovação jurídica.
+- **Desempenho:** candidato limitado a 30 FPS sem opção. Teste em monitor 144 Hz, percentual de um núcleo, Digital World ativo: Chrome 74→22, Edge 96→35, Brave 62→23, Firefox 144→53. Resultados relatados, não garantia universal. Melhorias responsivas, sombras, barra de poções, menu de incubadora e animação Rapidmon relatadas.
+
 
 ## 1. Convenções e autoridade
 
@@ -45,7 +76,7 @@ Evolução, qualidade e Jogress: ver [Digimon e Combate §7](Digimon_Combate.md)
 
 **AQ-O1** — **Aprovado.** 100 DNA da espécie + 1.000 Bits por ovo dessa espécie, sorteio de grade uma vez na conversão, INV17.
 
-**AQ-O2** — **Aprovado.** 1 DNA → 1 energia genérica de aprimoramento, sem Bits, válida para todos os ovos no MVP. Conversão alternativa à criação de ovo; não receber ambos. Famílias específicas fora do MVP.
+**AQ-O2** — **Aprovado.** 1 DNA → 1 energia de aprimoramento da subespécie do Rookie correspondente, sem Bits, conforme ENE04; alternativa à criação de ovo.
 
 **AQ-O3** — **Aprovado.** Distribuição e faixas abaixo. Sorteio uniforme dentro da faixa após aprimoramento; sem pity aprovado.
 
@@ -59,7 +90,7 @@ Evolução, qualidade e Jogress: ver [Digimon e Combate §7](Digimon_Combate.md)
 | SS | 0% (futuro) | 150–170 | 160–170 | 170 |
 | SSS | 0% (futuro) | 170–180 | 175–180 | 180 |
 
-**AQ-O4** — **Aprovado.** Tabela de custos e chances por tentativa. +1 a +5 sem quebra. Custos não cumulativos; energia genérica consumida em cada tentativa. Probabilidades mutuamente exclusivas, sem distinção D–S. Ver Q12/ECO24/BAL4 e Fórmulas.
+**AQ-O4** — **Aprovado.** Tabela de custos e chances por tentativa preservada. +1 a +5 sem quebra; consumir energia da subespécie do ovo em cada tentativa. Probabilidades mutuamente exclusivas, sem distinção D–S. Ver Q12/ECO24/BAL4 e Fórmulas.
 
 | Destino | Energia/tentativa | Sucesso | Falha | Quebra |
 | --- | ---: | ---: | ---: | ---: |
@@ -82,7 +113,7 @@ Evolução, qualidade e Jogress: ver [Digimon e Combate §7](Digimon_Combate.md)
 
 **BAL1** — **Aprovado.** Eclodidos Nv1 com HP cheio; starters Nv5 com HP cheio. Jogress segue J4 e nasce com HP cheio. Level up conserva percentual de HP atual; evolução recupera integralmente o HP (VIT1).
 
-**BAL2** — **Aprovado.** Em vitória, cada integrante vivo ao início recebe integralmente a XP base aplicável, inclusive se derrotado durante a luta; desmaiados antes do início não recebem XP. Conta e Tamer ativo recebem uma vez cada, independentemente da quantidade de integrantes elegíveis (XP9). No MVP o valor x é idêntico entre progressões; a integração da nova XP de Digimon com conta/Tamer no Alpha permanece em aberto (XP10). KO mútuo integral PvE é derrota, sem recompensa de vitória.
+**BAL2** — **Aprovado.** Em vitória, cada integrante vivo ao início recebe integralmente a XP base aplicável, inclusive se derrotado durante a luta; desmaiados antes do início não recebem XP. Conta e Tamer ativo recebem uma vez cada, independentemente da quantidade de integrantes elegíveis (XP9). No MVP o valor x é idêntico entre progressões; a unificação futura de XP-Alpha está aprovada (XP10); conta XP-B temporária no candidato. KO mútuo integral PvE é derrota, sem recompensa de vitória.
 
 **BAL3** — **Aprovado.** Tamanho individual persistido com duas casas decimais, arredondando sempre para cima qualquer fração além da segunda casa (teto decimal). Aplicar no resultado persistido da operação, não em etapas intermediárias. Mesma política para média de tamanho J5, XP média J4 e cura fracionária ECO37. Utilizar tamanho persistido nos atributos e INV13.
 
@@ -94,19 +125,19 @@ Evolução, qualidade e Jogress: ver [Digimon e Combate §7](Digimon_Combate.md)
 
 **XP3** — **Aprovado (Alpha/Beta).** Digimon: nível inteiro 1–100, level up automático; XP excedente armazenada conforme XP5. Conta e Tamer fora desta revisão, sem novo cap.
 
-**XP4** — **Aprovado.** Curva universal quadrática nas Fórmulas, ID XP4; mesmos custos para conta, Tamer e Digimon. Conta e cada Tamer começam Nv1; starters Nv5, eclodidos Nv1 (BAL1). XP acumulada inicial correspondente ao nível, sem parcial (XP5).
+**XP4** — **Aprovado.** XP01/XP02/XP03: custo 10(N+9)² até Nv100; a partir de N=100, 120.000 XP por nível exclusivamente para conta e Tamers, sem cap. Digimon cap 100, reserva XP5. Inicialização e crédito conforme XP5/XP9.
 
-**XP8** — **Aprovado (meta Alpha/Beta).** Starter Nv5 → Nv20 em 1–2 dias e Nv5 → Nv100 em 14–21 dias. Perfil de referência: 6 h online/dia, 6 h offline/dia a 50% (hipótese, PROG12–14), 300 abates por hora equivalente, conteúdo apropriado. Meta de quatro níveis/h permanece exclusiva da baseline MVP; não é meta vigente para Digimon no Alpha. Tempos por nível não incluem materiais ou interrupções; validar com conteúdo real.
+**XP8** — **Aprovado (meta Alpha/Beta).** Starter Nv5 → Nv20 em 1–2 dias e Nv5 → Nv100 em 14–21 dias. Perfil de referência: 6 h online/dia, 6 h offline/dia a 50% (OFF01, PROG12–14), 300 abates por hora equivalente, conteúdo apropriado. Meta de quatro níveis/h permanece exclusiva da baseline MVP; não é meta vigente para Digimon no Alpha. Tempos por nível não incluem materiais ou interrupções; validar com conteúdo real.
 
-**XP9** — **Aprovado.** XP base integral a cada Digimon elegível, sem divisão por contribuição ou número de integrantes; conta e Tamer ativo recebem uma vez cada, não nx (BAL2). Alpha permite power leveling pelas regras normais, sem penalidade por diferença de nível. Valores de crédito de conta/Tamer não recalibrados nesta rodada (XP10).
+**XP9** — **Aprovado.** XP base integral a cada Digimon elegível, sem divisão por contribuição ou número de integrantes; conta e Tamer ativo recebem uma vez cada, não nx (BAL2). Alpha permite power leveling pelas regras normais, sem penalidade por diferença de nível. Unificação futura aprovada (XP10).
 
-**XP10** — **Aprovado (Alpha/Beta).** XP de Digimon por abate convencional depende exclusivamente do nível inimigo M: XP-Alpha (XP-B dividido por 2,7 + 8,9 × max(0,(M−5)/95)), conforme Fórmulas §5. Normalizador 95 fixo até revisão deliberada; precisão de duas casas decimais, ponto de arredondamento a homologar. Boss de Digital World 3× por integrante (HUNT3); Altar sem XP (HUNT11). Conta/Tamer: impacto e política de crédito na transição a avaliar separadamente; preservar regra de distribuição XP9/BAL2 e baseline XP-B para essas progressões até revisão explícita.
+**XP10** — **Aprovado.** XP01/XP02: XP-Alpha = XP-B / [2,5364219200190843 + 8,360798180803648 × max(0,(M−5)/95)]. Unificar futuramente o crédito base de conta, Tamer e Digimon; candidato DEV-47 mantém conta XP-B temporariamente, Tamer igual ao Digimon, sem recálculo retroativo. Normalizador 95 fixo; precisão e migração a homologar. Boss conforme BOSS04, Altar zero.
 
 **XP5** — **Aprovado.** Preservar todo excedente após level up; múltiplos níveis por crédito até o cap. Inicialização sem parcial: conta/Tamer Nv1=0, starter Nv5=5.340, eclodido Nv1=0. Alpha: XP de progressão do Digimon limitada a C(100), todo excesso (inclusive último crédito) persistido integralmente em reserva ilimitada e sem expiração, sem efeito de poder; XP histórica total = progressão + reserva. Uso futuro da reserva (prestígio/aumento de cap) não aprovado; não converter automaticamente. J4/J10: regra de média preservada para XP de progressão; tratamento da reserva na fusão em aberto, não descartar nem converter por inferência. Precisão de crédito e persistência a homologar.
 
 **XP7** — **Aprovado.** Elegibilidade resolvida por BAL2; XP de derrota não inferida.
 
-Conta, cada Tamer e cada Digimon têm progressões distintas. Regra de crédito único preservada (XP9/BAL2); integração dos valores de XP-Alpha nas progressões de conta/Tamer em aberto. Ausência de Tamer ativo não gera crédito de Tamer. Jogress J4/J10 não ajusta retroativamente XP de conta/Tamers.
+Conta, cada Tamer e cada Digimon têm progressões distintas. Regra de crédito único preservada (XP9/BAL2); integração futura de XP-Alpha em conta/Tamer aprovada; migração pendente. Ausência de Tamer ativo não gera crédito de Tamer. Jogress J4/J10 não ajusta retroativamente XP de conta/Tamers.
 
 **PROG1** — **Aprovado.** Início hands-on, exploração, reorganização e otimização; sem cliques repetitivos ou penalizar idle; autonomia crescente.
 
@@ -159,17 +190,17 @@ Totais da conta até 100: 17.000 Bits, 60 chips, 60 poções (20 de cada Small/M
 
 **PROG8** — **Adiado (pós-MVP).** Tutorial/jornada guiada fora do MVP; direção de referência na revisão 0.52 arquivada.
 
-**PROG11** — **Adiado (pós-MVP).** Digital World offline fora do MVP; direção para eventual Alpha.
+**PROG11** — **Aprovado.** Offline convencional relatado no candidato; OFF01 aprova parâmetros abaixo, implementação/homologação pendentes.
 
-**PROG12** — **Adiado (pós-MVP).** No eventual Alpha, somente Digital World convencional offline, sem bosses/combate avançado.
+**PROG12** — **Aprovado.** Somente Digital World convencional offline; sem bosses ou Altares offline.
 
-**PROG13** — **Adiado (pós-MVP).** Referência provisória Alpha: 50% das recompensas do Digital World efetivo.
+**PROG13** — **Aprovado.** OFF01: 50% das recompensas convencionais online.
 
-**PROG14** — **Adiado (pós-MVP).** Referência provisória Alpha: 6 h/dia por conta.
+**PROG14** — **Aprovado.** OFF01: limite de 6 h/dia por conta.
 
 **PROG15** — **Adiado (pós-MVP).** Benefício pago futuro fora do MVP; possibilidade de 100% das recompensas offline, sem preço ou cota adicional definidos.
 
-**PROG16** — **Adiado (pós-MVP).** Referência provisória Alpha: poções consumidas integralmente.
+**PROG16** — **Aprovado.** OFF01: consumo integral de poções e, quando implementados, Revives; sem desconto offline.
 
 **PROG17** — **Adiado (pós-MVP).** Referência provisória Alpha: derrota integral interrompe Digital World offline, recuperação no Hub e sem reinício automático.
 
@@ -179,9 +210,16 @@ Totais da conta até 100: 17.000 Bits, 60 chips, 60 poções (20 de cada Small/M
 
 **PROG20** — **Adiado (pós-MVP).** Referência provisória Alpha: entrega automática ao reconectar, com relatório.
 
-No MVP só há Digital World enquanto o jogo está aberto e conectado; desconexão não produz recompensas nem progresso de combate. Incubação continua em tempo real (INV12). HUNT6 rege desconexões e relógios de Digital World; HUNT10 rege desconexão na Altar. Regras offline provisórias não são requisitos de implementação do MVP.
+OFF01 prevalece sobre a baseline sem offline. Aba aberta em segundo plano rende integralmente; offline convencional conforme PROG11–16. Reconexão, reset diário e falta de consumíveis ainda pendentes; incubação em tempo real INV12; relógios de boss não avançam offline.
 
 ## 9. Economia e recursos
+
+**POT01 / ECO-P02–04 — Aprovado.** Preservar preços e curas ECO37, conversão 100 DNA + 1.000 Bits ECO11 e liberação INV16. Nenhum outro serviço pago em Bits aprovado atualmente; não abrir revisão geral de preços.
+
+**REV01/REV02 — Aprovado para implementação futura.** Revives de 1%/50%/100% do HP máximo por 50/500/1.000 Bits. O primeiro permite retomar sem interromper o farm. Substituir recuperação gratuita quando o sistema estiver pronto; até lá DEV-75 tem custo direto zero. Nomes, prioridade, momento de uso, falta de estoque, derrota total, Hub e integração com Altares ainda pendentes. Não inferir implementação.
+
+**BIT02 — Referência de teste.** Linhagem Gabumon → Garurumon → WereGarurumon → MetalGarurumon teórico, tamanho 160%; Mega projetado com 675 pontos e distribuição proporcional ao Ultimate, não ficha aprovada. Cenário: 300 abates/h, uma poção e um Revive de 50 Bits por batalha, recuperação nominal de 25% HP por poção. Não é medição de combate; não pressupõe que 1% de revive + uma poção restaure saúde suficiente. Sem necessidade de testar tamanhos menores nesta etapa.
+
 
 **ECO1** — **Aprovado.** Bits é a moeda convencional.
 
@@ -205,13 +243,13 @@ No MVP só há Digital World enquanto o jogo está aberto e conectado; desconex�
 
 **ECO11** — **Aprovado.** Converter 100 DNA de uma espécie em um ovo dessa espécie custa também 1.000 Bits, independentemente do grade sorteado.
 
-**ECO12** — **Aprovado.** Converter DNA em energia genérica (1:1) sem custo em Bits. Eclosão gratuita, aprimoramento com energia e, quando aplicável, proteção.
+**ECO12** — **Aprovado.** Conversão 1:1 em energia da subespécie correspondente, sem Bits. Eclosão gratuita; aprimoramento com energia correspondente e proteção quando aplicável.
 
-**ECO13 / ECO13.1** — **Aprovado.** Metas brutas de Digital World comum: 3.000/9.000/24.000 Bits/h, respectivamente Rookie nível 5, Champion nível 20 e Ultimate nível 75. Solo, tamanho 100%, sem modificadores, conteúdo apropriado e otimizado para cada referência, não necessariamente mesmo mapa. Altars adicionais separadas.
+**ECO13 / ECO13.1** — **Aprovado.** BIT01: referência de poupança online de pelo menos 50% da receita bruta após manutenção simulada; substitui metas brutas antigas de 3.000/9.000/24.000 Bits/h. Não é garantia individual.
 
 **ECO14** — **Aprovado.** Bits e DNA creditados à conta uma vez por inimigo abatido, sem multiplicação pelo número de Digimons da equipe; equipe ganha eficiência por abates. Não altera crédito integral de XP por Digimon.
 
-**ECO15** — **Aprovado.** Meta de custo operacional de poções de 10–25% da receita bruta em Digital World apropriado, principalmente early game. Não é regra de cobrança, limite, imposto, nem obrigação. Equipes eficientes podem gastar menos, conteúdo difícil mais; custos tendem a ficar triviais em níveis altos. Sem indexação automática de preço por nível.
+**ECO15** — **Aprovado.** BIT01: dimensionar manutenção de poções e Revives em conjunto; meta de poupança online de 50%. Sem indexação automática; validar consumo real.
 
 **ECO18** — **Aprovado.** DNA da espécie desejada: 150 unidades/h como referência central de aquisição inicial (100 em 40 min); faixa desejada 100–200/h, correspondente a 60–30 min, não garantia.
 
@@ -231,17 +269,40 @@ No MVP só há Digital World enquanto o jogo está aberto e conectado; desconex�
 
 **ECO28** — **Aprovado.** A conta inicia com 20 Small HP Potions.
 
-**ECO29** — **Aprovado.** Demais poções, DNA de todas as espécies, energia genérica, chips evolutivos, proteções de ovos e tickets de Altar começam zerados.
+**ECO29** — **Aprovado.** Demais poções, DNA de todas as espécies, energia por subespécie, chips evolutivos, proteções de ovos e tickets de Altar começam zerados.
 
 **ECO30** — **Aprovado.** Bits e recursos econômicos são compartilhados pela conta, independentemente do Digimon ou Tamer equipado; não há saldos individuais desses recursos. A progressão individual de XP permanece inalterada.
 
-**ECO31** — **Aprovado.** Sem limite de armazenamento definido pelo game design para Bits, DNA, energia genérica, chips evolutivos, proteções de ovos, poções e tickets de Altar (HUNT8).
+**ECO31** — **Aprovado.** Sem limite de armazenamento definido pelo game design para Bits, DNA, energia por subespécie, chips evolutivos, proteções de ovos, poções e tickets de Altar (HUNT8).
 
 **ECO32** — **Aprovado (referência de validação).** 300 abates creditáveis/h em Digital World convencional (12 s/abate equivalente), sujeito a homologação. A referência anterior de 180 abates/h em Digital World de desafio está substituída para a Altar por tickets; produtividade será medida por entradas, vitórias e recompensas.
 
-**ECO33** — **Aprovado.** Recompensas de Bits por nível inimigo: 8–11 no N1 e 950–1.050 no N200, duas retas sem teto; limites inteiros e sorteio uniforme inclusivo conforme Fórmulas §7. Metas ECO13 preservadas; validação integrada pendente.
+**ECO33** — **Aprovado.** BIT03-B/ECO-P01: média B(N)=130+2,5(N−1), sem teto; sorteio uniforme inclusivo de floor(0,9B) a ceil(1,1B). Média exata; arredondamento pode ampliar marginalmente a faixa. Boss conforme BOSS04. Ver Fórmulas §7.
 
-**ECO34** — **Aprovado.** Inimigo convencional de Digital World concede DNA próprio: rolagem única 60% de 1, 30% de 2, 10% de 3; sem zero. Pesos iguais PVE2/PVE5; produtividade efetiva a validar.
+**ECO34 / DNA01 / DNA02-A–C** — **Aprovado.** Cada inimigo convencional abatido concede DNA da própria espécie, uma vez à conta (ECO14), sem zero. Preservar sorteio base X=1/2/3 com 60/30/10%. Para mapa de índice inteiro m≥1, bônus b=0,3(m−1); conceder floor(b) unidades garantidas e uma unidade adicional com probabilidade b−floor(b), em sorteio independente de X. Média 1,5+0,3(m−1). Objetivo: compensar batalhas mais longas na progressão, sem garantia de produtividade por hora. M1 inalterado; pesos de espécies PVE2/PVE5 preservados. Não aplicar aos bosses (HUNT2) nem aos Altares. Mapas futuros são projeções, não aprovação de conteúdo. Homologação de produtividade pendente.
+
+| Mapa | 1 DNA | 2 DNA | 3 DNA | 4 DNA | 5 DNA | 6 DNA | Média |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| M1 | 60% | 30% | 10% | — | — | — | 1,50 |
+| M2 | 42% | 39% | 16% | 3% | — | — | 1,80 |
+| M3 | 24% | 48% | 22% | 6% | — | — | 2,10 |
+| M4 | 6% | 57% | 28% | 9% | — | — | 2,40 |
+| M5 | — | 48% | 36% | 14% | 2% | — | 2,70 |
+| M6 | — | 30% | 45% | 20% | 5% | — | 3,00 |
+| M7 | — | 12% | 54% | 26% | 8% | — | 3,30 |
+| M8 | — | — | 54% | 33% | 12% | 1% | 3,60 |
+| M9 | — | — | 36% | 42% | 18% | 4% | 3,90 |
+| M10 | — | — | 18% | 51% | 24% | 7% | 4,20 |
+
+**DNA03 / ENE01–02 — Aprovado.** Preservar grades universais AQ-O3, fontes de energia exclusivamente por conversão de DNA e reciclagem de ovos (AQ-O2/INV3), conversão 1:1 e valores de reciclagem vigentes. Sem drop direto de energia.
+
+**ENE03 — Em observação.** Preservar custos, chances e proteções de AQ-O4–5. Relato do MVP: um jogador obteve três ou quatro ovos +10 usando apenas uma proteção; não constitui estimativa populacional. Medir tentativas, quebras, energia, proteções e tempo por sucesso antes de alterar regras.
+
+**ENE04 — Futuro.** Discutir segregação da energia por subespécie de Digimon; nenhuma taxonomia, migração de estoques ou regra de conversão especializada aprovada. Energia genérica permanece vigente.
+
+**INC01 — Em análise pela equipe.** Possível incubadora adicional; INV11 permanece vigente, sem alteração de capacidade ou tempos.
+
+**DNA04 — Adiado.** Sustentabilidade integrada, demanda por Digimon fortes e Marketplace serão avaliados quando houver conteúdo e dados suficientes.
 
 **ECO37** — **Aprovado.** Valores de cura e preços vigentes abaixo. Cura fracionária persistida com duas casas decimais, arredondando para cima conforme BAL3, limitada ao HP faltante. Ultimate cura 50% do HP máximo derivado.
 
@@ -261,7 +322,7 @@ Altar por tickets deve ser acessível antes da evolução-alvo, com dificuldade 
 
 **INV2** — **Aprovado.** Inventário de ovos com capacidade de 100 ovos simultâneos, excluindo ovos em incubadoras.
 
-**INV3** — **Aprovado.** Reciclagem de ovos em energia genérica, por grade, inclusive seleção múltipla; tabela abaixo.
+**INV3** — **Aprovado.** Reciclagem de ovos em energia da subespécie do Rookie do ovo, por grade, inclusive seleção múltipla; tabela abaixo.
 
 **INV4** — **Aprovado.** Retorno independente do aprimoramento; não devolver DNA, Bits ou energia investidos. Ex.: D +2 e D +0 retornam igualmente 10 energias.
 
@@ -287,7 +348,7 @@ Altar por tickets deve ser acessível antes da evolução-alvo, com dificuldade 
 
 **INV15** — **Aprovado.** ECO16 revisado: 30–60 min para obter o primeiro ovo (DNA e Bits), antes da incubação. Sem exceção de incubação para o primeiro ovo.
 
-**INV16** — **Aprovado.** Liberação/eliminação de Digimon não implementada no MVP; ao tentar usar a função, apresentar notificação de funcionalidade ainda não implementada. Prever qualitativamente compensação futura pela eliminação, sem valor/material aprovado.
+**INV16** — **Aprovado.** DEV-76/ECO-P03: liberação permanente por 1.000 Bits, com confirmação; não permitir integrante equipado, favorito ou último Digimon. Não devolver DNA, energia ou tempo. Valor preservado.
 
 **INV17** — **Aprovado.** Inventário cheio impede conversão em ovo sem consumir DNA/Bits; recompensas de marcos aguardam resgate. Todos os ovos de boss entram em fila de resgate, mesmo havendo espaço; espécie, grade e +0 definidos no drop e persistidos sem novo sorteio. Sem expiração; ordem de aquisição (mais antigos primeiro). Tela acessível ao clicar no relógio do boss explica funcionamento do encontro e inclui botão Resgatar ovos. Resgate transfere até preencher capacidade disponível; restantes ficam na fila; se já cheio ao clicar, pop-up informa inventário cheio. Digital World e acumulação continuam; atomicidade/idempotência a homologar. Escopo global/por mapa da fila na interface a definir.
 
@@ -299,7 +360,7 @@ Altar por tickets deve ser acessível antes da evolução-alvo, com dificuldade 
 | A | 50 | 9 h |
 | S | 100 | 24 h |
 
-Tempos aprovados na tabela, não extrapolar para SS/SSS. Ovo +0..+10 pode entrar em incubadora livre, libera imediatamente vaga do inventário; uma incubadora permite 100 ovos na mochila mais um incubando. Incubação continua mesmo desconectado, eclode automaticamente para coleção ilimitada, sem equipar. Tamanho sorteado na faixa do grade/aprimoramento e persistido conforme BAL3; eclodido Nv1 HP cheio (BAL1); grade original preservado. Recompensa de ovo não é perdida nem marcada resgatada se não houver vaga. Favoritos não podem ser reciclados enquanto protegidos; descarte de Digimon fora do MVP.
+Tempos aprovados na tabela, não extrapolar para SS/SSS. Ovo +0..+10 pode entrar em incubadora livre, libera imediatamente vaga do inventário; uma incubadora permite 100 ovos na mochila mais um incubando. Incubação continua mesmo desconectado, eclode automaticamente para coleção ilimitada, sem equipar. Tamanho sorteado na faixa do grade/aprimoramento e persistido conforme BAL3; eclodido Nv1 HP cheio (BAL1); grade original preservado. Recompensa de ovo não é perdida nem marcada resgatada se não houver vaga. Favoritos não podem ser reciclados enquanto protegidos; liberação conforme INV16.
 
 Exemplos: Gabumon + Garurumon + WereGarurumon é permitido; Garurumon + Garurumon não. Evolução permanente não é bloqueada por colisão de forma. Após evoluir, comparar as duas identidades que agora compartilham a mesma forma atual: (1) remover a de menor nível; (2) se níveis iguais, remover a de menor tamanho; (3) se ambos iguais, remover a de menor grade original do ovo (D<C<B<A<S no MVP); (4) se todos iguais, retirar as duas. A retirada é somente da formação, nunca da coleção, sem perda de XP, tamanho, grade ou evolução. Não usar ordem de aquisição, slot ou identidade como desempate adicional. O pop-up posterior informa motivo da remoção por sobreposição e precisa ser fechado manualmente. Não há aviso prévio de conflito. Preservar slots dos demais integrantes e independência entre formação e ordem de habilidades (C16).
 
@@ -327,9 +388,9 @@ Presets referenciam ID do indivíduo, não espécie; validar INV14 na edição e
 
 **PVE20** — **Aprovado.** Níveis inteiros por encontro de Digital World convencional: M1 1–5, M2 10–15, M3 20–25, sorteio uniforme de um nível compartilhado por todos os inimigos do encontro. Tamanho 100%, todos Rookie. Acesso por nível mínimo da conta: 1/10/20 respectivamente. Pesos e quantidade PVE2/PVE5/PVE6/PVE14.
 
-**B7.1** — **Aprovado.** Derrota/desistência contra boss de Digital World: Hub, ressurreição de todos e cura integral gratuita, retomada manual, zerar relógio daquele boss. Vitória: retorno automático ao mapa, HP atual mantido, poções e descarte de efeitos Digi-C11/ECO10, novo ciclo HUNT5. Desistência equivale a derrota. Item de ressurreição em luta fora do MVP. Possível aumento de drops/chances em vitórias consecutivas: direção futura, não implementar agora.
+**B7.1** — **Aprovado.** Vitória retorna automaticamente ao mapa, HP mantido, poções e descarte de efeitos conforme Digi-C11/ECO10; derrota conforme DEV-75 vigente, sem recompensa, novo ciclo. Derrota não reseta streak. Desistência equivale a derrota.
 
-**PVE1** — **Aprovado.** inimigos e jogadores compartilham a mesma definição por forma, orçamento, distribuição, atributos, nível, tamanho, afinidade, intervalos, energia, habilidades e fórmulas; no Alpha, também as passivas conforme PAS17. Não criar multiplicador oculto exclusivo de inimigos. Parâmetros do encontro (nível, tamanho, quantidade, passivas aplicáveis e configuração explícita) podem variar. Digital World convencional permanece sem skills e sem barra, com básicos e, no Alpha, passivas aplicáveis; Altars/bosses usam combate avançado; Digital World offline fora do MVP. Inimigos comuns dos três mapas têm tamanho 100% (PVE20).
+**PVE1** — **Aprovado.** inimigos e jogadores compartilham a mesma definição por forma, orçamento, distribuição, atributos, nível, tamanho, afinidade, intervalos, energia, habilidades e fórmulas; no Alpha, também as passivas conforme PAS17. Não criar multiplicador oculto exclusivo de inimigos. Parâmetros do encontro (nível, tamanho, quantidade, passivas aplicáveis e configuração explícita) podem variar. Digital World convencional permanece sem skills e sem barra, com básicos e, no Alpha, passivas aplicáveis; Altars/bosses usam combate avançado; Digital World offline conforme OFF01. Inimigos comuns dos três mapas têm tamanho 100% (PVE20).
 
 **PVE2** — **Aprovado.** composição, formação e ordem de skills sorteadas independentemente por padrão; conteúdo explicitamente desenhado pode sobrescrever a geração. Espécies de cada mapa com pesos exatos iguais (1/3), sem reposição dentro do encontro convencional; nível compartilhado sorteado PVE20. A formação e a ordem de skills permanecem independentes, conforme C16.
 
@@ -351,23 +412,23 @@ Presets referenciam ID do indivíduo, não espécie; validar INV14 na edição e
 
 **PVE22.2** — **Aprovado.** Ordem de skills Fox Fire (Garurumon) → Iceball Bomb (Icemon), energia inicial bilateral 60/100 (B6).
 
-**PVE23** — **Aprovado.** No MVP, bosses evoluídos de Digital World têm as mesmas regras de recompensas dos demais: 5 DNA e 5% ovo por integrante, vinculados ao Rookie de origem (Icemon→Gotsumon; Garurumon→Gabumon), grade universal; HUNT2–HUNT4, com chance de ticket por mapa HUNT8. Multiplicadores de XP/Bits iguais, valores absolutos dependem do nível. Para eventual Alpha, revisar drops pelo nível do mapa, não necessariamente pelo estágio do boss. Sem aumento especial no MVP.
+**PVE23** — **Aprovado.** Bosses evoluídos concedem DNA e ovos do Rookie de origem (Icemon→Gotsumon; Garurumon→Gabumon); aplicar HUNT2/3/8 conforme mapa e streak.
 
 **TERM1** — **Aprovado.** Digital World = mapas convencionais de XP, Bits e DNA com bosses intermitentes. Altar = dungeon/desafio de entrada limitada por ticket, voltada a recursos evolutivos, não Digital World irrestrito. Ver HUNT7/HR1–HC3. Não transferir automaticamente regras de boss de Digital World às Altars.
 
 **HUNT1** — **Aprovado.** Espécies de boss de Digital World têm aquisição inicialmente vinculada aos bosses no MVP; outras fontes de DNA podem surgir futuramente. Não impor exclusividade permanente.
 
-**HUNT2** — **Aprovado.** Na vitória, cada integrante de boss de Digital World concede 5 DNA próprios garantidos e rola independentemente 5% para um ovo da própria espécie. Possível drop de dois ovos na mesma vitória de boss duplo. Ovo direto destinado à fila de resgate, com distribuição universal D/C/B/A/S = 49/30/15/5/1%, aprimoramento +0, sem custo de conversão nem consumo de DNA; regras usuais de inventário, aprimoramento e incubação. Nenhum pity aprovado. 20 vitórias concedem 100 DNA por espécie quando há um integrante daquela espécie por boss (10 vitórias para os dois Dracomon), suficientes para converter um ovo mediante custo vigente de 1.000 Bits; não é garantia de ovo direto. Todos os ovos vão à fila de resgate INV17, inclusive com espaço disponível.
+**HUNT2** — **Aprovado.** Aplicar BOSS02/03 da revisão 1.20: DNA por integrante, ovos independentes, Egg Streak e fila INV17.
 
-**HUNT3** — **Aprovado.** Na vitória de boss de Digital World, cada integrante concede 5× os Bits convencionais correspondentes ao próprio nível e 3× sua XP base; regras de crédito universais preservadas. Valores de Bits conforme ECO33; XP base aplicável conforme XP10 (XP-B MVP; XP-Alpha para Digimon Alpha).
+**HUNT3** — **Aprovado.** Aplicar BOSS04 da revisão 1.20: multiplicadores sobre recompensas convencionais do nível de cada integrante.
 
 **HUNT4** — **Aprovado.** Bosses de Digital World não concedem chips nem proteção; concedem ticket conforme HUNT8, além de HUNT2/3. Recompensas de Altar em HUNT11; não aplicar por analogia recompensas de boss de Digital World.
 
-**HUNT5** — **Aprovado.** Aprovado para bosses de Digital World: a cada 10 minutos completos de Digital World ativo online, rolagem independente de 66%; sem aparecimento garantido/pity. Em falha, iniciar novo ciclo; em sucesso, novo ciclo após o encontro. Não contar tempo durante combate de boss, offline ou fora de atividade elegível. Tutorial fora do MVP. Não aplicar este relógio automaticamente às Altars por tickets.
+**HUNT5** — **Aprovado.** Disponibilidade garantida e acionamento automático após 600 s ativos online, conforme BOSS01; sem backlog; novo ciclo após resolução. Não aplicar a Altars.
 
-**HUNT6** — **Aprovado.** Relógios próprios de cada mapa de Digital World, não transferíveis. Pausar ao sair do mapa; não avançar durante boss ou desconexão. Ausência offline >60 s ou fora de qualquer zona de combate elegível >600 s zera TODOS os relógios da conta. Troca direta entre mapas elegíveis não transfere nem zera progresso. Durante desconexão, sem Digital World, recompensa ou progresso de combate no MVP. Desconexão durante boss ≤60 s preserva estado para retomada; >60 s = derrota, retorno ao Hub B7.1. Não acumular rolagens offline. Na reconexão após Digital World comum, permitir retomada da atividade. Fronteira exata da rolagem/desconexão e persistência transacional a homologar.
+**HUNT6** — **Aprovado.** Relógios por mapa, pausa fora de atividade elegível, reset após ausência contínua de 600 s; sem avanço offline ou durante boss. Ver BOSS07-E. Desconexão durante encontro: regra de retomada a homologar separadamente.
 
-No eventual Alpha, desconexão poderá iniciar Digital World offline sem bosses (PROG11–20, adiados). Não implementar antecipadamente.
+Offline convencional conforme OFF01; reconexão e demais detalhes PROG17–20 pendentes.
 
 ### 11.1 Altars por tickets
 
@@ -384,7 +445,7 @@ No eventual Alpha, desconexão poderá iniciar Digital World offline sem bosses 
 
 Fichas vigentes §5; nenhum bônus oculto de boss (PVE1). Composições aprovadas para design, não homologação definitiva de dificuldade. Validar em E60 bilateral conforme B6, incluindo HC2-A ainda não simulada na rodada de seleção.
 
-**HUNT8** — **Aprovado.** Ticket universal, saldo inicial zero, compartilhado por conta, ilimitado e sem expiração. Única fonte no MVP: vitória contra boss de Digital World, uma rolagem independente das rolagens de ovos/DNA por vitória da dupla (não por integrante), concedendo um ticket com chance M1 15%, M2 25%, M3 35%. Meta de referência de 1 ticket/h, não garantia; taxas por mapa aprovadas, cálculo nas Fórmulas §7. Exigir saldo ≥1 para iniciar. Cada vitória de Altar consome exatamente um ticket; derrota, desistência, desconexão e falha técnica não consomem. Sem compra, recompensa periódica ou outras fontes no MVP.
+**HUNT8** — **Aprovado.** Ticket universal por conta, inicial zero, ilimitado, sem expiração; uma rolagem independente por vitória conforme BOSS05; fonte exclusiva bosses de Digital World.
 
 **HUNT9** — **Aprovado.** Desbloqueio simultâneo das três Altars Rookie com conta Nv15 e das três Champion com conta Nv60. Apenas nível de conta; sem requisito de vitória anterior, restrição de estágio, cooldown ou limite diário. Formação válida de um a três Digimon, conforme INV7/H24/J13, inclusive desfalcada.
 
@@ -402,4 +463,3 @@ Fichas vigentes §5; nenhum bônus oculto de boss (PVE1). Composições aprovada
 64/64 fichas Alpha aprovadas; PC01–PC12 ratificadas conceitualmente. HT01–HT16 e PA01–PA14 permanecem aguardando implementação, balanceamento e testes; backlog no PR Summary. Não inferir homologação do motor nem aprovação de conteúdo novo. PS21 dispensada; nenhuma nova simulação nesta revisão. Cleanse genérico e Redirect sobre seletores complexos serão especificados quando houver ficha. Conteúdo Mega, novas Jogress, plataformas, comércio/RMT e outras expansões não são aprovados por esta revisão.
 
 **SIM1:** preservar simulador, roster, exportação de fichas e testes reproduzíveis; limite computacional é censura, não derrota.
-
