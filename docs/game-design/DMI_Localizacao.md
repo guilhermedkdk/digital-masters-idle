@@ -1,14 +1,23 @@
 # Digital Masters Idle — Localization / Localização
 
-**Revisão 1.18 | EN / PT-BR | 64 formas, 128 habilidades, 256 textos**
+**Revisão 1.20 | 25/12/2026 | EN / PT-BR | 64 formas, 128 habilidades, 256 textos**
 
-**Revisão 1.18 | Alpha/Beta — 64 fichas ratificadas**
+## ENE04 — termos técnicos (rótulos PT-BR propostos, não homologados)
 
-Documentos oficiais: [Digimon e Combate](Digimon_Combate.md), [Sistemas e Conteúdo](DMI_Sistemas_Conteudo.md), [Fórmulas Universais](Digimon_Formulas_Universais_Transicao.md), [Localização](DMI_Localizacao.md), [Resumo PR](https://github.com/guilhermedkdk/digital-masters-idle/pull/38).
+DNA por espécie; Energy / Energia de aprimoramento por subespécie, distinta de ENG de combate. Categorias: Aquatic/Aquático, Demon/Demônio, Insect/Inseto, Celestial/Celestial, Beast/Besta, Dragon/Dragão, Plant/Planta, Rock/Rocha, Bird/Pássaro, Fire/Fogo. Chips ainda universais.
+
+
+Documentos oficiais: [Digimon e Combate](Digimon_Combate.md), [Sistemas e Conteúdo](DMI_Sistemas_Conteudo.md), [Fórmulas Universais](Digimon_Formulas_Universais_Transicao.md), [Localização](DMI_Localizacao.md), [Índice](Digimon_Game_Design_Consolidado.md).
 
 **Mapa de referências:** a numeração original do GDD é preservada: §§3–7 e Apêndice A em Digimon e Combate (exceto AQ-O1–AQ-O7 e BAL1–BAL4, em Sistemas e Conteúdo §7); §§2, 8–12 em Sistemas e Conteúdo. Referências legadas a GDD designam esse conjunto de dois documentos. IDs permanecem estáveis.
 
 EN é referência técnica ASCII; PT-BR é somente localização. IDs mecânicos e forma são chaves estáveis, mesmo se nomes mudarem. Draconic Bond I/II/III é exceção por estágio. Nomes aprovados para DMI, não alegação de canonicidade oficial externa. Fonte mecânica: [Game Design](Digimon_Combate.md) e [Universal Formulas](Digimon_Formulas_Universais_Transicao.md). Em divergência, corrigir a tradução, não a mecânica.
+
+
+## Termos de interface relatados em 23/12/2026
+
+Propostas editoriais EN/PT-BR para novas interfaces, ainda não ratificadas como glossário: Knowledge Book / Livro do Conhecimento; Release Digimon / Liberar Digimon; Skill Queue / Fila de Habilidades; Tank / Tanque; DPS / DPS; Support / Suporte. Nenhum nome ou descrição das 128 habilidades foi alterado. Papéis individuais pendentes (DEV-74).
+
 
 ## 1. Glossário aprovado
 
